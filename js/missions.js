@@ -1,0 +1,177 @@
+/* GTArge - missie-runtime */
+(function () {
+  'use strict';
+  const GT = window.GT, S = GT.S, A = GT.audio;
+  const MS = (GT.missions = {});
+  const toast = (t, ms) => GT.ui.toast(t, ms);
+
+  const cur = () => (S.mission ? S.mission.m.steps[S.mission.i] : null);
+  const stepCity = (st) => st.city || S.mission.m.city;
+  const poiPos = (name, off) => { const o = S.M.pois[name]; return o ? { x: o.x + (off ? off[0] : 0), y: o.y + (off ? off[1] : 0) } : { x: S.p.x, y: S.p.y }; };
+
+  MS.start = function (m) {
+    GT.ui.dialog(m.intro, () => {
+      S.mission = { m, i: 0, n: 0, hits: 0, car: null, t: 0, ramCd: 0, ents: [] };
+      A.sfx('ok');
+      toast('MISSIE: ' + m.title, 2600);
+      begin();
+    });
+  };
+
+  function begin() {
+    const st = cur(); if (!st) return;
+    const ms = S.mission; ms.n = 0; ms.hits = 0; ms.t = 0;
+    if (stepCity(st) !== S.city) return; // pas starten als je in de goede stad bent
+    const M = S.M;
+    switch (st.t) {
+      case 'kill': {
+        const o = poiPos(st.at);
+        for (let i = 0; i < st.n; i++) {
+          const sp = GT.findSpot(M, o.x, o.y, st.who === 'security' ? 70 : 34, { walk: true });
+          const e = GT.spawnPed(st.who, sp.x, sp.y, { state: 'guard', hostile: true, mission: true, noCrime: st.who === 'thug', weapon: st.who === 'security' ? 'pistol' : null });
+          ms.ents.push(e);
+        }
+        break;
+      }
+      case 'ram': {
+        const o = poiPos(st.at);
+        const c = GT.spawnTraffic(o.x, o.y, { type: st.car, mode: 'flee', mission: true });
+        if (c) { c.mission = true; ms.car = c; c.hp = c.maxHp = 400; }
+        break;
+      }
+      case 'getcar': {
+        const o = poiPos(st.at, st.off), sp = GT.findSpot(M, o.x, o.y, 24, { walk: true });
+        const c = GT.spawnCar(st.car, undefined, sp.x, sp.y, Math.PI / 2, { parked: true, mission: true });
+        ms.car = c; if (st.car === 'sport') c.col = '#f5a623';
+        break;
+      }
+      case 'collect': {
+        for (let i = 0; i < st.n; i++) {
+          let sp = null;
+          for (let k = 0; k < 40; k++) {
+            const x = 80 + Math.random() * (M.pw - 160), y = 80 + Math.random() * (M.ph - 160);
+            const q = GT.findSpot(M, x, y, 30, { walk: true });
+            const tx = Math.floor(q.x / 16), ty = Math.floor(q.y / 16);
+            if (!GT.solidAt(M, q.x, q.y) && M.tiles[ty * M.w + tx] !== GT.TL.ROAD && Math.hypot(q.x - S.p.x, q.y - S.p.y) > 160 && !S.pickups.some((p) => Math.hypot(p.x - q.x, p.y - q.y) < 120)) { sp = q; break; }
+          }
+          if (sp) S.pickups.push({ x: sp.x, y: sp.y, kind: 'hoed', t: Math.random() * 5 });
+        }
+        break;
+      }
+      case 'escape': if (st.level && S.wanted < st.level) { GT.setWanted(st.level); GT.ui.wanted(); } break;
+      case 'wanted': GT.setWanted(st.level); GT.ui.wanted(); next(); break;
+      case 'rap': GT.ui.rap(st.foe, (win) => { if (win) { A.sfx('win'); next(); } else { toast('Verloren! Praat opnieuw met Big Bitterbal om het nog eens te proberen.', 4000); S.mission = null; } }); break;
+      default: break;
+    }
+  }
+  function next() {
+    const ms = S.mission; if (!ms) return;
+    ms.i++; A.sfx('ok');
+    if (ms.i >= ms.m.steps.length) return complete();
+    begin();
+  }
+  function complete() {
+    const m = S.mission.m;
+    GT.ui.dialog(m.outro, () => {
+      S.mission = null;
+      GT.addMoney(m.reward, true);
+      S.mIdx++;
+      GT.ui.banner('MISSIE GESLAAGD', m.title + '  +$' + m.reward);
+      A.sfx('win');
+      if (m.unlock && !S.unlocked[m.unlock]) { S.unlocked[m.unlock] = true; setTimeout(() => toast('Nieuwe stad ontgrendeld: ' + GT.CITIES[m.unlock].name + '! Via het station of de snelweg.', 5500), 2600); }
+      if (m.finale) { S.finished = true; setTimeout(() => GT.ui.ending(), 3200); }
+      GT.save();
+    });
+  }
+  MS.fail = function (msg) {
+    if (!S.mission) return;
+    const ms = S.mission;
+    ms.ents.forEach((e) => { if (!e.dead) e.rm = true; });
+    if (ms.car) ms.car.mission = false;
+    S.mission = null;
+    setTimeout(() => { toast('MISSIE MISLUKT: ' + msg, 4500); }, 300);
+  };
+  MS.onCity = function () { if (S.mission && stepCity(cur()) === S.city) begin(); };
+  MS.onKill = function (e) { if (S.mission && cur() && cur().t === 'kill') { S.mission.n++; } };
+  MS.onCollect = function () {
+    if (S.mission && cur() && cur().t === 'collect') { S.mission.n++; toast('Hoed ' + S.mission.n + '/' + cur().n, 1200); }
+  };
+  MS.onEnterCar = function () {};
+  MS.onCarLost = function (c) {
+    if (!S.mission) return;
+    if (c === S.mission.car) { if (cur() && cur().t === 'ram') return MS.fail('Het busje is totaal vernield!'); MS.fail('De missie-auto is vernield!'); }
+  };
+  MS.onRam = function (o, rel) {
+    const ms = S.mission, st = cur();
+    if (!ms || !st || st.t !== 'ram' || o !== ms.car || ms.ramCd > 0 || rel < 45) return;
+    ms.hits++; ms.ramCd = 0.9; A.sfx('boom');
+    toast('BENG! (' + ms.hits + '/' + st.n + ')', 900);
+    if (ms.hits >= st.n) {
+      o.ai = null; o.sp = 0; o.driver = null; o.mission = false;
+      const e = GT.spawnPed('civ', o.x + 14, o.y + 8, { look: GT.CAST.piet.look });
+      e.state = 'flee'; e.t = 6; e.fx = S.p.x; e.fy = S.p.y;
+      next();
+    } else { o.sp *= 0.3; }
+  };
+
+  MS.update = function (dt) {
+    const ms = S.mission; if (!ms) return;
+    const st = cur(); if (!st) return;
+    ms.ramCd = Math.max(0, ms.ramCd - dt); ms.t += dt;
+    if (stepCity(st) !== S.city) return;
+    const P = GT.ppos();
+    switch (st.t) {
+      case 'goto': {
+        const o = poiPos(st.at);
+        const inCar = !!S.p.car && (!ms.car || S.p.car === ms.car);
+        if (Math.hypot(P.x - o.x, P.y - o.y) < (st.r || 30) && (!st.needCar || inCar)) next();
+        break;
+      }
+      case 'kill': if (ms.n >= st.n) next(); break;
+      case 'getcar': if (S.p.car === ms.car && ms.car) next(); break;
+      case 'collect': if (ms.n >= st.n) next(); break;
+      case 'escape': if (S.wanted === 0 && ms.t > 1) next(); break;
+      case 'wait': if (ms.t > (st.secs || 2)) next(); break;
+      default: break;
+    }
+  };
+
+  /* teksten en markers voor HUD en wereld */
+  MS.objective = function () {
+    const ms = S.mission;
+    if (!ms) {
+      const m = GT.MISSIONS[S.mIdx];
+      if (!m) return '';
+      return (m.city === S.city ? 'Volgende missie: ' : 'Volgende missie in ' + GT.CITIES[m.city].name + ': ') + m.title;
+    }
+    const st = cur(); if (!st) return '';
+    if (stepCity(st) !== S.city) return 'Reis naar ' + GT.CITIES[stepCity(st)].name + (st.hint ? ' (' + st.hint + ')' : '');
+    let t = st.text || '';
+    if (st.t === 'kill') t += ' (' + ms.n + '/' + st.n + ')';
+    if (st.t === 'ram') t += ' (' + ms.hits + '/' + st.n + ')';
+    if (st.t === 'collect') t += ' (' + ms.n + '/' + st.n + ')';
+    if (st.t === 'goto' && st.needCar && !(S.p.car && (!ms.car || S.p.car === ms.car))) t = ms.car ? 'Stap terug in de missie-auto' : 'Stap in een auto en ' + t.toLowerCase();
+    if (st.t === 'ram' && !S.p.car) t += ' - pak een auto!';
+    return t;
+  };
+  MS.target = function () {
+    const ms = S.mission;
+    if (!ms) {
+      const m = GT.MISSIONS[S.mIdx];
+      if (m && m.city === S.city && S.M.pois[m.start]) return { x: S.M.pois[m.start].x, y: S.M.pois[m.start].y, kind: 'start' };
+      return null;
+    }
+    const st = cur(); if (!st || stepCity(st) !== S.city) return null;
+    if (st.t === 'goto') { const o = poiPos(st.at); return { x: o.x, y: o.y, kind: 'goto' }; }
+    if ((st.t === 'ram' || st.t === 'getcar') && ms.car && !(S.p.car === ms.car)) return { x: ms.car.x, y: ms.car.y, kind: 'car' };
+    if (st.t === 'kill') { const e = ms.ents.find((q) => !q.dead && !q.rm); if (e) return { x: e.x, y: e.y, kind: 'enemy' }; }
+    return null;
+  };
+  MS.giver = function () {
+    if (S.mission || S.state === 'over') return null;
+    const m = GT.MISSIONS[S.mIdx];
+    if (!m || m.city !== S.city || !S.M.pois[m.start]) return null;
+    const o = S.M.pois[m.start];
+    return { id: m.giver, x: o.x + (m.start === 'frietkot' ? 22 : 18), y: o.y + 4 };
+  };
+})();

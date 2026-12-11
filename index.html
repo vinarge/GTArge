@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GTArge">
+<meta name="description" content="GTArge - een pixel art open-wereld spel in De Kets, Tilly en Eindje. Speel direct in je browser.">
+<title>GTArge</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="hudL">
+      <div id="miniBox"><canvas id="mini" width="64" height="64"></canvas><span id="nlabel">N</span></div>
+      <div id="cityName"></div>
+      <div id="clock">17:30</div>
+      <div id="radioName"></div>
+    </div>
+    <div id="objective"></div>
+    <div id="hudR">
+      <div id="wep"><img id="wepImg" alt=""><span id="wepAmmo"></span></div>
+      <div id="stats"><div class="bar hp"><i id="hpBar"></i></div><div class="bar ar"><i id="arBar"></i></div></div>
+      <div id="money">$500</div>
+      <div id="stars"></div>
+    </div>
+    <div id="prompt"></div>
+    <div id="bust"><i></i></div>
+    <div id="toasts"></div>
+  </div>
+
+  <div id="banner" class="hidden"><div id="bannerT"></div><div id="bannerS"></div></div>
+
+  <div id="dlg" class="hidden">
+    <div id="dlgBox"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgNext">▼</div></div>
+    <canvas id="dlgPort" width="32" height="32"></canvas>
+  </div>
+
+  <div id="over" class="hidden"><div id="overTitle"></div><div id="overText"></div><div id="overHint">Druk op E of tik om verder te gaan</div></div>
+
+  <!-- winkels -->
+  <div id="shop" class="panel hidden">
+    <div class="ph"><canvas id="shopPort" width="32" height="32"></canvas><div><h2 id="shopTitle"></h2><p id="shopMsg"></p></div><div id="shopMoney"></div></div>
+    <div id="shopItems"></div>
+    <button id="shopClose" class="btn">Sluiten</button>
+  </div>
+
+  <div id="slots" class="panel hidden">
+    <h2>KANSINO - GOKKAST</h2>
+    <div id="reels"><span id="r0">🍟</span><span id="r1">🍺</span><span id="r2">💰</span></div>
+    <p id="slotMsg"></p>
+    <div id="bets"><button class="bet btn" data-bet="10">$10</button><button class="bet btn" data-bet="50">$50</button><button class="bet btn" data-bet="100">$100</button></div>
+    <div class="row"><button id="slotSpin" class="btn go">DRAAI</button><button id="slotClose" class="btn">Sluiten</button></div>
+    <div id="slotMoney"></div>
+  </div>
+
+  <div id="rap" class="panel hidden">
+    <h2 id="rapTitle"></h2>
+    <div id="rapLine"></div>
+    <canvas id="rapCv" width="360" height="200"></canvas>
+    <div id="rapPad"><button data-lane="0">◀</button><button data-lane="1">▼</button><button data-lane="2">▲</button><button data-lane="3">▶</button></div>
+    <p class="small">Druk op de pijltjes (of WASD) precies als ze op de gele lijn zijn!</p>
+  </div>
+
+  <div id="ending" class="panel hidden"><div id="endText"></div><button id="endClose" class="btn go">Verder spelen</button></div>
+
+  <div id="pause" class="panel hidden">
+    <h2>PAUZE</h2>
+    <button id="btnResume" class="btn go">Verder spelen</button>
+    <button id="btnSave" class="btn">Opslaan</button>
+    <button id="btnSound" class="btn">Geluid</button>
+    <button id="btnHelp2" class="btn">Besturing</button>
+    <button id="btnQuit" class="btn">Naar titelscherm</button>
+  </div>
+
+  <div id="help" class="panel hidden">
+    <h2>BESTURING</h2>
+    <div class="cols">
+      <div><h3>Te voet</h3><p><b>WASD / pijltjes</b> lopen<br><b>Shift</b> rennen<br><b>Spatie / J</b> slaan of schieten<br><b>E</b> praten, winkelen, instappen<br><b>Q</b> ander wapen</p></div>
+      <div><h3>In de auto</h3><p><b>W / ↑</b> gas<br><b>S / ↓</b> remmen en achteruit<br><b>A D / ← →</b> sturen<br><b>Spatie</b> handrem<br><b>H</b> claxon - <b>R</b> radio - <b>E</b> uitstappen</p></div>
+      <div><h3>Op je telefoon</h3><p>Sleep links op het scherm om te lopen en te sturen. Rechts staan de knoppen <b>ACTIE</b>, <b>SLA</b>, <b>REN/REM</b>, <b>WAPEN</b> en <b>RADIO</b>.</p></div>
+    </div>
+    <p class="small">Doel: werk de missies af van De Kets naar Tilly en Eindje. Vind de gouden frikandellen, eet niet te veel en trap niet in de politie.</p>
+    <button id="btnHelpClose" class="btn go">Sluiten</button>
+  </div>
+
+  <!-- titelscherm -->
+  <div id="title">
+    <canvas id="titleArt"></canvas>
+    <div id="titleShade"></div>
+    <div id="titleBox">
+      <h1><span>GT</span>Arge</h1>
+      <p class="tag">Pixel-crime in De Kets, Tilly en Eindje</p>
+      <div id="menu">
+        <button id="btnContinue" class="btn go">Doorgaan</button>
+        <button id="btnNew" class="btn">Nieuw spel</button>
+        <button id="btnHelp" class="btn">Besturing</button>
+        <button id="btnSound0" class="btn">Geluid</button>
+      </div>
+    </div>
+    <div id="devCredit"><span>een spel van</span><div id="devBadge"><img src="assets/arge-logo.svg" alt="Arge. logo"></div></div>
+    <div id="legal">Alle personages in dit spel zijn verzonnen. Overeenkomsten met bestaande personen berusten op toeval.</div>
+  </div>
+
+  <!-- touch -->
+  <div id="touch">
+    <div id="joyzone"><div id="joybase"><div id="joyknob"></div></div></div>
+    <div id="btns">
+      <button data-btn="act" class="tb big" id="tbAct">ACTIE</button>
+      <button data-btn="atk" class="tb big red">SLA</button>
+      <button data-btn="sprint" class="tb">REN<br>REM</button>
+      <button data-btn="wpn" class="tb sm">WAPEN</button>
+      <button data-btn="radio" class="tb sm">RADIO</button>
+      <button data-btn="horn" class="tb sm">TOET</button>
+    </div>
+    <button id="btnPauseT" class="tb top">II</button>
+    <button id="btnFull" class="tb top two">⛶</button>
+  </div>
+
+  <div id="fade"></div>
+  <div id="rotate"><div>↻</div><p>Draai je telefoon voor de beste ervaring</p></div>
+</div>
+<script src="js/core.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/content.js"></script>
+<script src="js/game.js"></script>
+<script src="js/missions.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
