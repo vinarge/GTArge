@@ -606,6 +606,8 @@
       rect(x, '#6a5a2a', 2, 4, 8, 6); rect(x, '#caa84a', 3, 3, 2, 3); rect(x, '#caa84a', 6, 3, 2, 3); rect(x, '#8a7a3a', 2, 4, 8, 1);
     } else if (kind === 'case') {
       rect(x, '#222', 1, 3, 10, 7); rect(x, '#555', 1, 3, 10, 2); rect(x, '#f0c030', 5, 5, 2, 2);
+    } else if (kind === 'tape') {
+      rect(x, '#1c1424', 1, 2, 10, 8); rect(x, '#ff5aa8', 2, 3, 8, 3); rect(x, '#fff6e0', 3, 4, 2, 1); rect(x, '#fff6e0', 7, 4, 2, 1); rect(x, '#3a2c52', 3, 7, 6, 2); rect(x, '#ffe13c', 4, 8, 1, 1); rect(x, '#ffe13c', 7, 8, 1, 1);
     } else if (kind === 'beer') {
       rect(x, '#e8a820', 3, 3, 5, 7); rect(x, '#fff', 3, 2, 5, 2); rect(x, '#e8a820', 8, 4, 2, 4); rect(x, '#fff3b0', 4, 4, 1, 4);
     }

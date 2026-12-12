@@ -37,7 +37,7 @@
     const l = dlg.lines[dlg.i], c = GT.CAST[l[0]];
     $('dlgName').textContent = c.name;
     const pc = $('dlgPort').getContext('2d'); pc.imageSmoothingEnabled = false; pc.clearRect(0, 0, 32, 32); pc.drawImage(GT.spr.portrait(c.port), 0, 0);
-    dlg.pos = 0; dlg.full = false; dlg.text = l[1];
+    dlg.pos = 0; dlg.full = false; dlg.text = l[1]; dlg.lastB = 0; dlg.pitch = c.pitch || 200 + ((c.name || '').length * 37) % 160;
     $('dlgText').textContent = '';
     $('dlg').classList.toggle('right', l[0] === 'ketser');
   }
@@ -55,22 +55,17 @@
     overCb = cb; overReady = false;
     $('over').className = kind; $('overTitle').textContent = kind === 'busted' ? 'AANGEHOUDEN' : 'KO!';
     $('overText').textContent = text; show('over');
-    $('game').classList.toggle('gray', kind === 'busted');
+    $('view').classList.toggle('gray', kind === 'busted');
     setTimeout(() => { overReady = true; $('overHint').style.opacity = 1; }, 1400); $('overHint').style.opacity = 0;
   };
   function endOver() {
-    if (!overReady) return; overReady = false; hide('over'); $('game').classList.remove('gray');
+    if (!overReady) return; overReady = false; hide('over'); $('view').classList.remove('gray');
     const cb = overCb; overCb = null; UI.fade(() => cb && cb());
   }
 
   /* ---------- radio ---------- */
-  UI.radio = function () {
-    S.station = (S.station + 1) % 4; A.init();
-    if (S.p && S.p.car) A.setStation(S.station);
-    const st = A.STATIONS[S.station];
-    UI.toast(st ? 'RADIO: ' + st.name + ' - ' + st.desc : 'Radio uit', 1800);
-    UI.toast(GT.pick(GT.TXT.dj[S.station]), 3200); A.sfx('select');
-  };
+  UI.radio = function () { GT.radio.press(); };
+  UI.radioChanged = function () { last.rn = null; };
 
   /* ---------- winkels ---------- */
   function heal(n) { S.p.hp = Math.min(100, S.p.hp + n); }
@@ -190,8 +185,9 @@
     S.state = 'shop'; show('rap');
     const cvs = $('rapCv'), ctx = cvs.getContext('2d'); ctx.imageSmoothingEnabled = false;
     const beat = 0.58, notes = [], lanes = [0, 1, 2, 3];
-    let tt = 1.8;
-    for (let i = 0; i < 32; i++) { notes.push({ lane: GT.irand(0, 3), t: tt, hit: null }); tt += (i % 8 === 7) ? beat * 1.6 : beat * (Math.random() < 0.25 ? 0.5 : 1); }
+    let tt = beat * 4;   // vier tellen intro, daarna vallen de noten precies op de maat
+    for (let i = 0; i < 32; i++) { notes.push({ lane: GT.irand(0, 3), t: tt, hit: null }); tt += (i % 8 === 7) ? beat * 2 : beat * (Math.random() < 0.25 ? 0.5 : 1); }
+    A.init(); A.beat(true, beat);
     rap = { cb, ctx, notes, start: performance.now(), hits: 0, miss: 0, combo: 0, hpP: 100, hpF: 100, over: false, raf: 0, flash: [0, 0, 0, 0], total: notes.length, line: 0, foe };
     $('rapTitle').textContent = 'RAP BATTLE: Ketser vs Big Bitterbal';
     const loop = () => { if (!rap) return; rapFrame(); if (rap) rap.raf = requestAnimationFrame(loop); };
@@ -201,8 +197,8 @@
     if (!rap || rap.over) return; const now = (performance.now() - rap.start) / 1000; rap.flash[lane] = 0.15;
     let best = null, bd = 0.2;
     rap.notes.forEach((n) => { if (n.hit === null && n.lane === lane && Math.abs(n.t - now) < bd) { bd = Math.abs(n.t - now); best = n; } });
-    if (best) { best.hit = bd < 0.08 ? 2 : 1; rap.hits++; rap.combo++; rap.hpF = Math.max(0, rap.hpF - 100 / rap.total * 1.5); A.tone(520 + lane * 140, 0.08, 'square', 0.1); rap.msg = bd < 0.08 ? 'PERFECT!' : 'GOED'; rap.msgT = 0.4; }
-    else { rap.combo = 0; A.sfx('hurt'); rap.hpP = Math.max(0, rap.hpP - 3); }
+    if (best) { best.hit = bd < 0.08 ? 2 : 1; rap.hits++; rap.combo++; rap.hpF = Math.max(0, rap.hpF - 100 / rap.total * 1.5); A.sfx('rapHit', { lane, perfect: bd < 0.08 }); rap.msg = bd < 0.08 ? 'PERFECT!' : 'GOED'; rap.msgT = 0.4; }
+    else { rap.combo = 0; A.sfx('rapMiss'); rap.hpP = Math.max(0, rap.hpP - 3); }
   }
   function rapFrame() {
     const r = rap, c = r.ctx, now = (performance.now() - r.start) / 1000, W = 360, H = 200, hitY = 160, fall = 1.25;
@@ -237,7 +233,7 @@
     if (now < 1.6) { c.fillStyle = '#fff'; c.font = 'bold 20px monospace'; c.fillText(now < 0.8 ? 'KLAAR?' : 'BEATS!', 135, 100); }
     const done = now > r.notes[r.notes.length - 1].t + 0.6 || r.hpP <= 0 || r.hpF <= 0;
     if (done) {
-      r.over = true; cancelAnimationFrame(r.raf);
+      r.over = true; cancelAnimationFrame(r.raf); A.beat(false);
       const ratio = r.hits / r.total, win = (ratio >= 0.6 && r.hpP > 0) || r.hpF <= 0;
       const cb = r.cb; rap = null;
       c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(0, 0, W, H); c.fillStyle = win ? '#5aff8a' : '#ff5a5a'; c.font = 'bold 22px monospace'; c.fillText(win ? 'GEWONNEN!' : 'VERLOREN', 100, 90);
@@ -256,20 +252,20 @@
     S.state = 'shop'; show('ending');
     $('endText').innerHTML = GT.ENDING.map((t, i) => (i === 0 ? '<h2>' + esc(t) + '</h2>' : '<p>' + esc(t) + '</p>')).join('') + '<p class="stat">Kills: ' + S.stats.kills + ' - Aangehouden: ' + S.stats.busted + ' - KO: ' + S.stats.wasted + ' - Geld: $' + S.money + '</p>';
   };
+  const gfxLabel = () => 'Beeld: ' + (GT.gfx3d ? '3D' : 'Retro 2D');
   function pause(on) {
-    if (on) { S.state = 'paused'; show('pause'); $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); }
+    if (on) { S.state = 'paused'; show('pause'); $('btnGfx').textContent = gfxLabel(); $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); }
     else { hide('pause'); S.state = 'play'; }
   }
   UI.title = function () {
     S.state = 'title'; show('title'); hide('hud'); $('btnContinue').style.display = GT.hasSave() ? '' : 'none';
-    document.body.classList.remove('ingame');
-    if (A.ctx) A.setStation(1);
+    document.body.classList.remove('ingame'); A.quiet(); A.beat(false);
   };
   function startGame(cont) {
     A.init(); hide('title'); show('hud'); document.body.classList.add('ingame');
-    $('game').classList.remove('gray');
+    $('view').classList.remove('gray');
     if (cont) GT.loadGame(); else GT.newGame();
-    S.state = 'play'; A.setStation(0);
+    S.state = 'play';
   }
   function drawTitleArt() {
     const cv = $('titleArt'), c = cv.getContext('2d'); cv.width = 320; cv.height = 180; c.imageSmoothingEnabled = false;
@@ -292,7 +288,7 @@
   UI.tick = function (dt) {
     // dialoog
     if (dlg) {
-      if (!dlg.full) { dlg.pos = Math.min(dlg.text.length, dlg.pos + dt * 55); $('dlgText').textContent = dlg.text.slice(0, Math.floor(dlg.pos)); if (dlg.pos >= dlg.text.length) dlg.full = true; if (Math.floor(dlg.pos) % 3 === 0 && !dlg.full) A.sfx('beep'); }
+      if (!dlg.full) { dlg.pos = Math.min(dlg.text.length, dlg.pos + dt * 55); $('dlgText').textContent = dlg.text.slice(0, Math.floor(dlg.pos)); if (dlg.pos >= dlg.text.length) dlg.full = true; const n = Math.floor(dlg.pos); if (n - (dlg.lastB || 0) >= 3 && !dlg.full) { dlg.lastB = n; if (/[a-zA-Z]/.test(dlg.text[n - 1] || '')) A.blip(dlg.pitch); } }
       if (IN.hit('act') || IN.hit('atk')) advDlg();
     }
     if (S.state === 'over' && (IN.hit('act') || IN.hit('atk'))) endOver();
@@ -302,7 +298,9 @@
       else if (S.state === 'shop' && shopId !== undefined) { UI.closeShop(); hide('slots'); }
     }
     // audio volgt de situatie
-    if (A.ctx && S.state !== 'title') { const want = S.p && S.p.car ? S.station : 0; if (A.station !== want) A.setStation(want); if (!(S.p && S.p.car)) A.setEngine(false); }
+    if (A.ctx) { if (S.state !== 'play' || !(S.p && S.p.car)) A.setEngine(false); if (S.state !== 'play') A.setSiren(false); }
+    if (IN.hit('radiotog') && S.state === 'play') GT.radio.toggle();
+    GT.radio.tick(dt);
     if (!S.p || S.state === 'title') { IN.endFrame(); return; }
     const p = S.p;
     set('hpBar', 'hp', Math.round(p.hp), (e, v) => (e.style.width = Math.max(0, v) + '%'));
@@ -313,7 +311,7 @@
     const w = S.cur, ammo = w === 'fist' ? '' : S.ammo[w] || 0;
     set('wepImg', 'w', w, (e, v) => (e.src = GT.icons[v === 'fist' ? 'fist' : v]));
     set('wepAmmo', 'wa', ammo, (e, v) => (e.textContent = v === '' ? '∞' : v));
-    set('radioName', 'rn', p.car ? (A.STATIONS[S.station] ? '♪ ' + A.STATIONS[S.station].name : '♪ uit') : '', (e, v) => (e.textContent = v));
+    set('radioName', 'rn', GT.radio.hud(), (e, v) => (e.textContent = v));
     S.objT = (S.objT || 0) - dt;
     if (S.objT <= 0) { S.objT = 0.2; set('objective', 'ob', GT.missions.objective(), (e, v) => { e.textContent = v; e.style.display = v ? '' : 'none'; }); }
     set('prompt', 'pr', S.prompt, (e, v) => { e.textContent = v ? (touch() ? '▶ ' : '[E] ') + v : ''; e.style.display = v ? '' : 'none'; document.body.classList.toggle('canact', !!v); });
@@ -334,6 +332,10 @@
     $('btnSave').onclick = () => { GT.save(); UI.toast('Spel opgeslagen.', 1500); };
     $('btnSound').onclick = () => { A.setMuted(!A.muted); $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); };
     $('btnHelp2').onclick = () => show('help');
+    $('btnGfx').onclick = () => { GT.setGfx(GT.gfx3d ? '2d' : '3d'); $('btnGfx').textContent = gfxLabel(); };
+    $('btnRadio').onclick = () => { GT.radio.panel(); document.getElementById('radioNote').textContent = ''; show('radioPanel'); };
+    $('btnRadioOn').onclick = () => { GT.radio.toggle(); GT.radio.panel(); };
+    $('btnRadioClose').onclick = () => hide('radioPanel');
     $('btnQuit').onclick = () => { GT.save(); hide('pause'); UI.title(); };
     $('shopClose').onclick = () => UI.closeShop();
     $('slotClose').onclick = () => { if (spinning) return; hide('slots'); S.state = 'play'; };

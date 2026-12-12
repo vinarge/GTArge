@@ -5,8 +5,12 @@ html, body { margin: 0; height: 100%; background: #0c0714; overflow: hidden; ove
 body { font-family: "Courier New", Courier, ui-monospace, monospace; font-weight: 700; color: #fff; -webkit-font-smoothing: none; }
 .hidden { display: none !important; }
 #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0c0714; }
-#game { image-rendering: pixelated; image-rendering: crisp-edges; display: block; background: #1c2a1a; }
-#game.gray { filter: grayscale(1) contrast(1.15); }
+#view { position: relative; background: #1c2a1a; flex: none; }
+#view canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: crisp-edges; image-rendering: pixelated; display: block; }
+#view.g3 #game { display: none; }
+#view:not(.g3) #game3d, #view:not(.g3) #ov3d { display: none; }
+#ov3d { pointer-events: none; }
+#view.gray { filter: grayscale(1) contrast(1.15); }
 body.wanted #stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 6; box-shadow: inset 0 0 6rem rgba(255, 30, 60, .35); animation: wl 0.7s infinite alternate; }
 @keyframes wl { from { box-shadow: inset 0 0 5rem rgba(255, 30, 60, .38); } to { box-shadow: inset 0 0 5rem rgba(40, 90, 255, .38); } }
 
@@ -111,7 +115,7 @@ body.touch #toasts { width: 50%; left: 52%; top: 3.4rem; }
 #rapPad button:active { background: #55407f; }
 #endText h2 { font-size: 1.8rem; }
 #endText .stat { color: #6cff5a; }
-#help { width: min(94vw, 46rem); }
+#help { width: min(94vw, 46rem); z-index: 70; } /* boven het titelscherm (z 50) en het pauzemenu */
 .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; text-align: left; font-weight: 400; font-size: .92rem; }
 @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
 #pause { display: flex; flex-direction: column; align-items: stretch; min-width: 17rem; }
@@ -121,15 +125,14 @@ body.touch #toasts { width: 50%; left: 52%; top: 3.4rem; }
 #titleArt { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
 #titleShade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,8,40,.15), rgba(20,8,40,.55)); }
 #titleBox { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); text-align: center; }
-#titleBox h1 { margin: 0; font-size: clamp(3.5rem, 14vmin, 9rem); letter-spacing: .2rem; color: #fff2c8; text-shadow: .12em .12em 0 #e0508a, .24em .24em 0 #4a2a7a; line-height: 1; font-style: italic; }
-#titleBox h1 span { color: #ffd23f; }
+#titleBox h1 { margin: 0; line-height: 0; }
+.pix { image-rendering: crisp-edges; image-rendering: pixelated; display: block; margin: 0 auto; }
+#wordmark { filter: drop-shadow(0 .5rem 0 rgba(10,4,24,.45)); }
 .tag { margin: 1.4rem 0 1rem; font-size: 1.1rem; text-shadow: .12rem .12rem 0 #000; }
 #menu { display: flex; flex-direction: column; align-items: center; }
 #menu .btn { min-width: 13rem; }
-#devCredit { position: absolute; left: 1rem; bottom: 1rem; display: flex; align-items: center; gap: .7rem; text-shadow: .1rem .1rem 0 #000; font-size: .85rem; }
-/* het logo is donker (#1a1a1a) en heeft geen achtergrond: daarom op een crème badge, het logo zelf blijft ongewijzigd */
-#devBadge { background: #f3ead2; border: .22rem solid #1c1424; box-shadow: .2rem .2rem 0 rgba(0,0,0,.55); padding: .45rem .8rem; display: flex; align-items: center; }
-#devBadge img { display: block; height: 3.4rem; width: auto; max-width: 11rem; }
+#devCredit { position: absolute; left: 1rem; bottom: 1rem; display: flex; align-items: flex-end; gap: .7rem; text-shadow: .1rem .1rem 0 #000; font-size: .85rem; }
+#devLogo { margin: 0; }
 #legal { position: absolute; right: 1rem; bottom: 1rem; max-width: 22rem; font-size: .65rem; text-align: right; opacity: .7; font-weight: 400; }
 @media (max-width: 700px) { #legal { display: none; } }
 
@@ -174,3 +177,16 @@ body.touch #hudR { top: 5rem; }
 #rotate div { font-size: 5rem; animation: spin 2s infinite; }
 @keyframes spin { 50% { transform: rotate(90deg); } }
 @media (orientation: portrait) and (max-width: 700px) { body.touch.ingame #rotate { display: flex; } }
+
+/* ---------- Radio Arge. paneel ---------- */
+#radioPanel { width: min(94vw, 40rem); z-index: 75; max-height: 92vh; overflow: auto; }
+#radioList { display: flex; flex-direction: column; gap: .35rem; margin: .6rem 0; }
+#radioList .trk { display: grid; grid-template-columns: 1.6fr 1.4fr auto; gap: .6rem; align-items: center; text-align: left; font: inherit; color: #fff6e0; background: #2a1f3d; border: 2px solid #4a3a6a; padding: .45rem .6rem; cursor: pointer; }
+#radioList .trk:hover:not(:disabled) { border-color: #ff9ad8; background: #36274d; }
+#radioList .trk b { font-weight: 700; }
+#radioList .trk i { font-style: normal; opacity: .8; font-size: .85em; }
+#radioList .trk em { font-style: normal; font-size: .7em; padding: .1rem .35rem; border: 1px solid currentColor; }
+#radioList .trk.oud em { color: #ffd83a; } #radioList .trk.nieuw em { color: #8affc8; } #radioList .trk.onuitgebracht em { color: #ff9ad8; }
+#radioList .trk.locked { opacity: .6; cursor: default; border-style: dashed; }
+#radioNote { min-height: 1.2em; color: #8affc8; }
+@media (max-width: 560px) { #radioList .trk { grid-template-columns: 1fr auto; } #radioList .trk i { grid-column: 1 / -1; order: 3; } }

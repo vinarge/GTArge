@@ -1,6 +1,6 @@
 # GTArge
 
-Een pixel art open-wereld spel in de stijl van de klassieke top-down GTA's, dat zich afspeelt in **De Kets**, **Tilly** en **Eindje**. Draait volledig in de browser (HTML5 canvas, geen frameworks, geen build-stap), op pc én smartphone.
+Een open-wereld spel in een moderne pixel-3D-stijl (echte 3D, op lage resolutie gerenderd en pixelig opgeschaald, met één vaste camerahoek), dat zich afspeelt in **De Kets**, **Tilly** en **Eindje**. Draait volledig in de browser (WebGL via three.js, geen build-stap), op pc én smartphone.
 
 ## Direct proberen
 
@@ -20,7 +20,8 @@ Een pixel art open-wereld spel in de stijl van de klassieke top-down GTA's, dat 
 | Slaan / schieten | `Spatie` of `J` | SLA-knop |
 | Praten, winkelen, in- en uitstappen | `E` | ACTIE-knop |
 | Wapen wisselen | `Q` | WAPEN-knop |
-| Radio | `R` | RADIO-knop |
+| Radio Arge.: volgend nummer | `R` | RADIO-knop |
+| Radio Arge.: aan/uit | `T` | pauzemenu → Radio Arge. |
 | Claxon | `H` | TOET-knop |
 | Pauze | `Esc` of `P` | II-knop |
 
@@ -30,8 +31,10 @@ Een pixel art open-wereld spel in de stijl van de klassieke top-down GTA's, dat 
 - 9 verhaalmissies (te voet, met auto's, achtervolgingen, een rap battle) en 30 verzamelbare gouden frikandellen.
 - Wanted-systeem met 5 sterren, politie te voet en met auto's, ME-bussen op hoge niveaus.
 - Winkels: frietkot, kapper, sportschool, wapenwinkel, kledingwinkel, autospuiterij, casino (gokkast) en het NS-station.
-- Drie radiozenders (procedureel gegenereerd, dus geen auteursrechtelijke muziek).
-- Alle pixel art wordt in code getekend: er zijn geen externe afbeeldingen of geluiden nodig.
+- **Radio Arge.**: staat standaard aan in elke auto. Met `R` wissel je niet van zender maar van nummer. Een mix van oude tracks (Vin Arge), nieuwe tracks (Arge.) en onuitgebrachte tracks die je alleen hoort als je het verborgen cassettebandje in de stad vindt (easter eggs voor echte fans). Het pauzemenu heeft een Radio Arge.-scherm met de tracklijst.
+- Moderne, zachte geluidseffecten (procedureel gegenereerd, met galm en limiter) en dialoogblipjes per personage.
+- De wereld wordt in 3D getekend, maar op ongeveer 640×360 pixels gerenderd en pixelig opgeschaald (dat is de pixel-look). De oude 2D-weergave zit er nog als 'Retro' in: kies **Beeld** in het pauzemenu, of open de game met `?gfx=2d`.
+- Pixel-art titelscherm, wordmerk en Arge.-logo (`assets/*.png`); de originele SVG staat er nog bij.
 - Automatisch opslaan in de browser (`localStorage`), ook bij slapen thuis.
 
 Alle personages zijn verzonnen. Overeenkomsten met bestaande personen berusten op toeval.
@@ -76,6 +79,9 @@ Repository → *Settings → Pages* → *Deploy from a branch* → `main` / `/ (
 | Kaarten (straten, gebouwen, waar winkels staan) | `js/maps.js` (bovenaan `CITIES`) |
 | Auto's (snelheid, grip) | `js/sprites.js` (`GT.CARS`) |
 | Politie, wanted-niveaus, wapens | `js/game.js` |
+| Radio Arge.: tracks toevoegen of verplaatsen, cassettes verstoppen | `js/tracks.js` (en de bandjes zelf: `js/radio.js`) |
+| Geluidseffecten, motor, sirene, rap-beat | `js/core.js` (onderaan, `GT.audio`) |
+| 3D-weergave (belichting, gebouwen, auto's, personages) | `js/r3d*.js` |
 | Kleuren en HUD | `style.css` |
 | Logo van de ontwikkelaar | `assets/arge-logo.svg` (origineel bestand, ongewijzigd) |
 
@@ -83,4 +89,17 @@ De naam van de hoofdpersoon staat als tekst in `js/content.js` en `js/ui.js` en 
 
 ## Technisch
 
-Puur statisch: `index.html`, `style.css`, `manifest.webmanifest`, `sw.js` (offline), en de scripts in `js/`. Geen dependencies, geen build, geen server nodig. Getest in Chrome (desktop en mobiele emulatie met aanraakbediening); gebruikt alleen standaard webtechniek (canvas, Web Audio, pointer events), dus andere moderne browsers horen ook te werken.
+Puur statisch: `index.html`, `style.css`, `manifest.webmanifest`, `sw.js` (offline), en de scripts in `js/`. Geen build en geen server nodig voor het spel zelf (de muziek speelt wel alleen via http(s), dus gebruik `python3 -m http.server` of Netlify; direct vanuit `file://` zwijgt de radio-overgang soms).
+
+- **three.js** (r159, MIT-licentie) staat meegeleverd in `js/vendor/` (`three.min.js`, licentie in `three.LICENSE.txt`). Alle gebouwen, auto's en personages worden in code opgebouwd uit simpele vormen; er zijn geen 3D-modellen of afbeeldingen nodig (alleen de logo's en de muziek).
+- Als WebGL niet beschikbaar is (of de context verloren gaat) valt het spel vanzelf terug op de oude 2D-weergave.
+- **Muziek** staat in `assets/music/` (7 mp3-bestanden, samen ongeveer 18 MB). Let op: alles wat in de map staat is voor iedereen te downloaden die de site opent. 'Onuitgebracht' is dus alleen een spelmechanisme (een slot in het spel), geen beveiliging. Wil je een nummer echt geheimhouden, zet het dan niet online.
+- De onuitgebrachte nummers zijn teruggebracht naar 128 kbps mp3; de overige tracks zijn ongewijzigd (alleen omslag/metadata verwijderd). Het volume van alle tracks is bijgesteld naar dezelfde luidheid (zie `gain` in `js/tracks.js`).
+- Getest in Chrome (desktop en mobiele emulatie met aanraakbediening); gebruikt alleen standaard webtechniek (WebGL, Web Audio, pointer events), dus andere moderne browsers horen ook te werken. Op oudere telefoons kan de 3D-weergave zwaar zijn: kies dan **Beeld → Retro 2D** in het pauzemenu.
+
+## Nieuw nummer aan Radio Arge. toevoegen
+
+1. Zet het mp3-bestand in `assets/music/`.
+2. Voeg in `js/tracks.js` een regel toe met `id`, `file`, `title`, `artist` en `cat` (`'oud'`, `'nieuw'` of `'onuitgebracht'`). Met `gain` (in dB) stel je het volume bij.
+3. Een onuitgebracht nummer krijgt daarnaast `unlock: { city, anchor:[tegelx, tegely], hint }`: op die plek in die stad (de dichtstbijzijnde grasstrook of strand) ligt het bandje.
+4. Voeg het bestand toe aan de lijst in `sw.js` alleen als je het wilt laten cachen (standaard niet).

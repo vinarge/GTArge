@@ -16,7 +16,7 @@
 </head>
 <body>
 <div id="stage">
-  <canvas id="game"></canvas>
+  <div id="view"><canvas id="game"></canvas><canvas id="game3d"></canvas><canvas id="ov3d"></canvas></div>
 
   <!-- HUD -->
   <div id="hud" class="hidden">
@@ -78,6 +78,8 @@
     <button id="btnResume" class="btn go">Verder spelen</button>
     <button id="btnSave" class="btn">Opslaan</button>
     <button id="btnSound" class="btn">Geluid</button>
+    <button id="btnRadio" class="btn">Radio Arge.</button>
+    <button id="btnGfx" class="btn">Beeld</button>
     <button id="btnHelp2" class="btn">Besturing</button>
     <button id="btnQuit" class="btn">Naar titelscherm</button>
   </div>
@@ -86,7 +88,7 @@
     <h2>BESTURING</h2>
     <div class="cols">
       <div><h3>Te voet</h3><p><b>WASD / pijltjes</b> lopen<br><b>Shift</b> rennen<br><b>Spatie / J</b> slaan of schieten<br><b>E</b> praten, winkelen, instappen<br><b>Q</b> ander wapen</p></div>
-      <div><h3>In de auto</h3><p><b>W / ↑</b> gas<br><b>S / ↓</b> remmen en achteruit<br><b>A D / ← →</b> sturen<br><b>Spatie</b> handrem<br><b>H</b> claxon - <b>R</b> radio - <b>E</b> uitstappen</p></div>
+      <div><h3>In de auto</h3><p><b>W / ↑</b> gas<br><b>S / ↓</b> remmen en achteruit<br><b>A D / ← →</b> sturen<br><b>Spatie</b> handrem<br><b>H</b> claxon - <b>E</b> uitstappen<br><b>R</b> volgend nummer op Radio Arge. - <b>T</b> radio uit/aan</p></div>
       <div><h3>Op je telefoon</h3><p>Sleep links op het scherm om te lopen en te sturen. Rechts staan de knoppen <b>ACTIE</b>, <b>SLA</b>, <b>REN/REM</b>, <b>WAPEN</b> en <b>RADIO</b>.</p></div>
     </div>
     <p class="small">Doel: werk de missies af van De Kets naar Tilly en Eindje. Vind de gouden frikandellen, eet niet te veel en trap niet in de politie.</p>
@@ -98,7 +100,7 @@
     <canvas id="titleArt"></canvas>
     <div id="titleShade"></div>
     <div id="titleBox">
-      <h1><span>GT</span>Arge</h1>
+      <h1><img id="wordmark" class="pix" src="assets/title-gtarge.png" alt="GTArge" data-pixw="0.8" data-pixh="0.32" width="239" height="60"></h1>
       <p class="tag">Pixel-crime in De Kets, Tilly en Eindje</p>
       <div id="menu">
         <button id="btnContinue" class="btn go">Doorgaan</button>
@@ -107,11 +109,20 @@
         <button id="btnSound0" class="btn">Geluid</button>
       </div>
     </div>
-    <div id="devCredit"><span>een spel van</span><div id="devBadge"><img src="assets/arge-logo.svg" alt="Arge. logo"></div></div>
+    <div id="devCredit"><span>een spel van</span><img id="devLogo" class="pix" src="assets/arge-logo-pixel.png" alt="Arge." data-pixw="0.3" data-pixh="0.16" width="126" height="65"></div>
     <div id="legal">Alle personages in dit spel zijn verzonnen. Overeenkomsten met bestaande personen berusten op toeval.</div>
   </div>
 
   <!-- touch -->
+  <div id="radioPanel" class="panel hidden">
+    <h2>RADIO ARGE.</h2>
+    <p class="small">Staat aan in elke auto. <b>R</b> (of de RADIO-knop) = volgend nummer, <b>T</b> = radio uit/aan.</p>
+    <div id="radioList"></div>
+    <p id="radioCount" class="small"></p>
+    <p id="radioNote" class="small"></p>
+    <div class="row"><button id="btnRadioOn" class="btn">Radio: aan</button><button id="btnRadioClose" class="btn go">Sluiten</button></div>
+  </div>
+
   <div id="touch">
     <div id="joyzone"><div id="joybase"><div id="joyknob"></div></div></div>
     <div id="btns">
@@ -135,7 +146,15 @@
 <script src="js/content.js"></script>
 <script src="js/game.js"></script>
 <script src="js/missions.js"></script>
+<script src="js/tracks.js"></script>
+<script src="js/radio.js"></script>
 <script src="js/render.js"></script>
+<script src="js/vendor/three.min.js"></script>
+<script src="js/r3d_tex.js"></script>
+<script src="js/r3d_geo.js"></script>
+<script src="js/r3d_world.js"></script>
+<script src="js/r3d.js"></script>
+<script src="js/r3d_dyn.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>

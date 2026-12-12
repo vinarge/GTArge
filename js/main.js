@@ -16,10 +16,19 @@
     if (isTouch()) document.body.classList.add('touch');
     window.addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
     GT.initRender(GT.$('game'), GT.$('mini'));
+    GT.initGfx();
     GT.initTouch();
     GT.ui.init();
-    window.addEventListener('resize', () => GT.resize());
-    window.addEventListener('orientationchange', () => setTimeout(() => GT.resize(), 200));
+    // pixel-art plaatjes (titel, logo) altijd op een heel aantal keer vergroten, zodat de pixels egaal blijven
+    GT.fitPix = () => document.querySelectorAll('img.pix[data-pixw]').forEach((im) => {
+      const nw = im.naturalWidth || +im.getAttribute('width'), nh = im.naturalHeight || +im.getAttribute('height');
+      const k = Math.max(1, Math.floor(Math.min(innerWidth * +im.dataset.pixw / nw, innerHeight * +im.dataset.pixh / nh)));
+      im.style.width = nw * k + 'px'; im.style.height = nh * k + 'px';
+    });
+    document.querySelectorAll('img.pix').forEach((im) => im.addEventListener('load', GT.fitPix));
+    GT.fitPix();
+    window.addEventListener('resize', () => { GT.resize(); GT.fitPix(); });
+    window.addEventListener('orientationchange', () => setTimeout(() => { GT.resize(); GT.fitPix(); }, 200));
     document.addEventListener('visibilitychange', () => { if (document.hidden && S.state === 'play') GT.input.press('pause'); });
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('gesturestart', (e) => e.preventDefault());

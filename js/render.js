@@ -10,13 +10,32 @@
     GT.resize();
   };
   GT.resize = function () {
+    if (GT.gfx3d && GT.r3d && GT.r3d.active()) { GT.r3d.resize(); return; }
     const iw = window.innerWidth, ih = window.innerHeight;
     const h = iw < 700 && iw > ih ? 190 : 216;
     const w = Math.round(GT.clamp(h * (iw / ih), 288, 480));
     GT.view.w = cv.width = w; GT.view.h = cv.height = h;
     ctx.imageSmoothingEnabled = false;
     const sc = Math.min(iw / w, ih / h);
-    cv.style.width = Math.floor(w * sc) + 'px'; cv.style.height = Math.floor(h * sc) + 'px';
+    const vw = GT.$('view');
+    vw.style.width = Math.floor(w * sc) + 'px'; vw.style.height = Math.floor(h * sc) + 'px';
+  };
+  /* kies tussen de 3D-weergave en de oude 2D-weergave ('retro') */
+  GT.setGfx = function (mode) {
+    const want3d = mode === '3d' && GT.r3d && GT.r3d.active && GT.r3d.active();
+    GT.gfx3d = !!want3d;
+    GT.$('view').classList.toggle('g3', GT.gfx3d);
+    GT.store.set('gfx', GT.gfx3d ? '3d' : '2d');
+    GT.resize();
+    if (GT.S.p) { const P = GT.ppos(); GT.S.cam.x = P.x - GT.view.w / 2; GT.S.cam.y = P.y - GT.view.h / 2; }
+  };
+  GT.initGfx = function () {
+    let want = (location.search.match(/[?&]gfx=(2d|3d)/) || [])[1] || GT.store.get('gfx', '3d');
+    let ok = false;
+    if (want === '3d') {
+      try { ok = !!(window.THREE && GT.r3d && GT.r3d.init && GT.r3d.supported() && GT.r3d.init(GT.$('game3d'), GT.$('ov3d'))); } catch (e) { ok = false; if (window.console) console.warn('3D niet beschikbaar, retro-weergave:', e); }
+    }
+    GT.setGfx(ok ? '3d' : '2d');
   };
 
   /* dag/nacht */
@@ -28,6 +47,7 @@
     }
     return [255, 255, 255];
   }
+  GT.dayTint = tint;
   GT.nightFactor = () => { const c = tint(S.t); return GT.clamp(1 - (c[0] + c[1] + c[2]) / 600, 0, 1); };
   GT.clockText = () => { const h = Math.floor(S.t), m = Math.floor((S.t - h) * 60); return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; };
 
@@ -89,7 +109,7 @@
     if (c.wreck) { ctx.fillStyle = 'rgba(255,120,30,' + (0.4 + 0.3 * Math.sin(S.time * 14)) + ')'; ctx.fillRect(x - 2, y - 7, 4, 3); }
   }
 
-  GT.render = function () {
+  GT.render2d = function () {
     const M = S.M; if (!M) return;
     const W = GT.view.w, H = GT.view.h;
     const sh = S.shake;
@@ -198,6 +218,11 @@
     drawMini();
   };
 
+  GT.drawMini = drawMini;
+  GT.render = function () {
+    if (GT.gfx3d) { GT.r3d.render(); drawMini(); } else GT.render2d();
+  };
+
   function drawMini() {
     const M = S.M, P = GT.ppos(); if (!M || !P) return;
     const R = 16, tx = P.x / T, ty = P.y / T, sc = 64 / (R * 2);
@@ -210,6 +235,7 @@
       mctx.fillStyle = col; mctx.fillRect(Math.round(mx - s / 2), Math.round(my - s / 2), s, s); return true;
     };
     for (const e of S.peds) { if (e.dead) continue; if (e.kind === 'cop' || e.kind === 'me') bl(e.x, e.y, Math.floor(S.time * 6) % 2 ? '#ff4040' : '#4080ff', 3); else if (e.hostile && e.mission) bl(e.x, e.y, '#ff4040', 2); }
+    for (const k of S.pickups) if (k.kind === 'tape') bl(k.x, k.y, Math.floor(S.time * 3) % 2 ? '#ff5aa8' : '#ffe13c', 3);
     for (const c of S.cars) { if (c.ai && c.ai.mode === 'chase') bl(c.x, c.y, Math.floor(S.time * 6) % 2 ? '#ff4040' : '#4080ff', 3); }
     const tg = GT.missions.target();
     if (tg) {
