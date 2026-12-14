@@ -74,30 +74,35 @@
     const arr = [];
     const W = GT.WEAPONS, add = (t, d, price, go, ok) => arr.push({ t, d, price, go, ok });
     if (id === 'frietkot') {
-      add('Frikandel speciaal', '+25 HP, +2 vet', 8, () => { heal(25); fat(2); return 'Mmm. Speciaal. Met alles.'; });
-      add('Kapsalon', '+60 HP, +6 vet', 15, () => { heal(60); fat(6); return 'Kaas, shoarma, sla. Dat laatste is voor de sier.'; });
-      add('8 bitterballen', '+30 HP, +3 vet', 10, () => { heal(30); fat(3); return 'Pas op: ze zijn heet. Altijd. Altijd.'; });
-      add('Salade', '+10 HP, -2 vet', 12, () => { heal(10); fat(-2); return 'Een salade. Bij een frietkot. Raar, maar waar.'; });
+      add('Frikandel speciaal', '+25 HP, +2 vet', 8, () => { heal(25); fat(2); return 'Speciaal. Met alles. Ook met spijt.'; });
+      add('Kapsalon', '+60 HP, +6 vet', 15, () => { heal(60); fat(6); return 'Kaas, shoarma, sla. De sla is voor de sier. Net als je vader.'; });
+      add('8 bitterballen', '+30 HP, +3 vet', 10, () => { heal(30); fat(3); return 'Pas op: ze zijn heet. Altijd. Ik weet niet waarom. Niemand weet het.'; });
+      add('Salade', '+10 HP, -2 vet', 12, () => { heal(10); fat(-2); return 'Een salade. Bij een frietkot. Dat is geen keuze maar een noodkreet.'; });
     } else if (id === 'home') {
       add('Slapen tot 08:00 (opslaan)', 'Herstelt je HP en slaat het spel op', 0, () => {
         S.t = 8; S.day++; S.p.hp = 100; S.wanted = 0; S.heat = 0; GT.save(); return 'Je slaapt als een roos. Mama maakt ontbijt.';
       });
-      add('Mama\'s soep', '+50 HP (gratis)', 0, () => { heal(50); return 'Mama: "Je bent te mager. Eet nog wat."'; });
+      add('Mama\'s soep', '+50 HP (gratis)', 0, () => { heal(50); return 'Mama: "Je bent te mager. Eet nog wat. Ik kijk wel."'; });
     } else if (id === 'kapper') {
       add(S.hood ? 'Capuchon afdoen' : 'Capuchon opdoen', 'Gratis', 0, () => { S.hood = !S.hood; return S.hood ? 'Capuchon op. Mysterieus.' : 'Capuchon af. Daar is je kapsel!'; });
-      [['short', 'Kort'], ['afro', 'Afro'], ['wild', 'Wild'], ['long', 'Lang'], ['bald', 'Kaal']].forEach((h) => add('Kapsel: ' + h[1], 'Zichtbaar zonder capuchon', 30, () => { S.hairStyle = h[0]; S.hood = false; return 'Karin: "Mooi geworden, hè? Zeg het maar tegen je moeder."'; }, () => S.hairStyle !== h[0] || S.hood));
-      GT.HAIRCOLS.forEach((c, i) => add('Haarkleur ' + ['zwart', 'bruin', 'grijs', 'blond', 'roze', 'blauw', 'rood', 'wit'][i], '', 30, () => { S.hairCol = c; S.hood = false; return 'Dat staat je goed.'; }, () => S.hairCol !== c));
+      [['short', 'Kort'], ['afro', 'Afro'], ['wild', 'Wild'], ['long', 'Lang'], ['bald', 'Kaal']].forEach((h) => add('Kapsel: ' + h[1], 'Zichtbaar zonder capuchon', 30, () => { S.hairStyle = h[0]; S.hood = false; return 'Karin: "Mooi geworden. Beter dan je gezicht. Dat is geen compliment."'; }, () => S.hairStyle !== h[0] || S.hood));
+      GT.HAIRCOLS.forEach((c, i) => add('Haarkleur ' + ['zwart', 'bruin', 'grijs', 'blond', 'roze', 'blauw', 'rood', 'wit'][i], '', 30, () => { S.hairCol = c; S.hood = false; return 'Dat staat je. Niet goed. Wel stoer.'; }, () => S.hairCol !== c));
     } else if (id === 'gym') {
-      add('Bankdrukken', '+8 spieren, -4 vet', 50, () => { S.stats.muscle = Math.min(100, S.stats.muscle + 8); fat(-4); return 'Trainer Tjeerd: "Nog één! Of twee! Of ga naar huis!"'; });
-      add('Hardlopen', '-8 vet', 30, () => { fat(-8); return 'Je bent buiten adem. Maar wel lichter.'; });
-      add('Eiwitshake', '+20 HP, +2 spieren', 20, () => { heal(20); S.stats.muscle = Math.min(100, S.stats.muscle + 2); return 'Smaakt naar krijt en ambitie.'; });
+      add('Bankdrukken', '+8 spieren, -4 vet', 50, () => { S.stats.muscle = Math.min(100, S.stats.muscle + 8); fat(-4); return 'Trainer Tjeerd: "Nog één! Je vader zei dat ook. Toen ging hij weg."'; });
+      add('Hardlopen', '-8 vet', 30, () => { fat(-8); return 'Je bent buiten adem. Zo voelt dus leven.'; });
+      add('Eiwitshake', '+20 HP, +2 spieren', 20, () => { heal(20); S.stats.muscle = Math.min(100, S.stats.muscle + 2); return 'Smaakt naar krijt en ambitie. Meer krijt.'; });
     } else if (id === 'wapens') {
       [['pistol', 200, 30, 40], ['uzi', 500, 100, 80], ['shotgun', 700, 16, 60]].forEach((w) => {
         const have = S.wep[w[0]];
         if (!have) add(W[w[0]].n, 'Incl. ' + w[2] + ' kogels', w[1], () => { S.wep[w[0]] = 1; S.ammo[w[0]] = (S.ammo[w[0]] || 0) + w[2]; S.cur = w[0]; return 'Piet: "Niet tegen m\'n moeder zeggen."'; });
-        else add('Munitie ' + W[w[0]].n + ' (+' + w[2] + ')', 'Je hebt er nu ' + (S.ammo[w[0]] || 0), w[3], () => { S.ammo[w[0]] = Math.min(W[w[0]].max, (S.ammo[w[0]] || 0) + w[2]); return 'Gevuld. Gebruik met mate.'; });
+        else add('Munitie ' + W[w[0]].n + ' (+' + w[2] + ')', 'Je hebt er nu ' + (S.ammo[w[0]] || 0), w[3], () => { S.ammo[w[0]] = Math.min(W[w[0]].max, (S.ammo[w[0]] || 0) + w[2]); return 'Gevuld. Gebruik met mate. Of met buurman.'; });
       });
-      add('Kogelvrij vest', 'Pantser naar 100', 150, () => { S.p.armor = 100; return 'Piet: "Die zit als gegoten. Of niet. Teruggave kan niet."'; });
+      add('Kogelvrij vest', 'Pantser naar 100', 150, () => { S.p.armor = 100; return 'Piet: "Die zit als gegoten. Of niet. Teruggave kan niet. Doden ook niet."'; });
+    } else if (id === 'crackschuur') {
+      const IT = GT.extras.ITEMS;
+      GT.extras.KEYS.forEach((k) => add(IT[k].n + ' (1x)', IT[k].d + ' - je hebt er ' + ((S.inv && S.inv[k]) || 0), IT[k].price, () => { S.inv = S.inv || {}; S.inv[k] = (S.inv[k] || 0) + 1; if (!(S.inv[S.item] > 0)) S.item = k; return IT[k].buy + ' (Gebruiken: U of de GEBRUIK-knop.)'; }));
+      if (!S.wep.klapper) add('KLAPPERJONKO', 'Wapen. Blaast rook: wie het inademt wordt chill en valt in slaap. Agenten ook. Incl. 8 trekjes', 150, () => { S.wep.klapper = 1; S.ammo.klapper = (S.ammo.klapper || 0) + 8; S.cur = 'klapper'; return 'Menno: "Niet op je eigen mensen richten. Of wel. Dan heb je tenminste rust."'; });
+      else add('Navulling klapperjonko (+8 trekjes)', 'Je hebt er nu ' + (S.ammo.klapper || 0), 75, () => { S.ammo.klapper = Math.min(GT.WEAPONS.klapper.max, (S.ammo.klapper || 0) + 8); return 'Menno: "Gevuld. Ademt u maar rustig. Niet u. Hij."'; });
     } else if (id === 'kleren') {
       GT.OUTFITS.forEach((o, i) => {
         if (S.owned[i]) add(o.n, S.outfit === i ? 'Aan' : 'Aantrekken', 0, () => { S.outfit = i; return 'Kees: "Dat staat. Echt waar. Ik meen het."'; }, () => S.outfit !== i);
@@ -260,9 +265,14 @@
   UI.title = function () {
     S.state = 'title'; show('title'); hide('hud'); $('btnContinue').style.display = GT.hasSave() ? '' : 'none';
     document.body.classList.remove('ingame'); A.quiet(); A.beat(false);
+    // 3D: levende straat als achtergrond (laag vliegende camera); 2D: de oude getekende titelplaat
+    const t3 = !!(GT.gfx3d && GT.r3d && GT.r3d.active());
+    if (t3 && !S.p) { GT._demo = true; try { GT.newGame(); S.state = 'title'; S.t = 18.4; } catch (e) { /* */ } GT._demo = false; }
+    if (t3 && S.p) S.t = 18.4;
+    document.body.classList.toggle('t3d', t3 && !!S.p);
   };
   function startGame(cont) {
-    A.init(); hide('title'); show('hud'); document.body.classList.add('ingame');
+    A.init(); hide('title'); show('hud'); document.body.classList.add('ingame'); document.body.classList.remove('t3d');
     $('view').classList.remove('gray');
     if (cont) GT.loadGame(); else GT.newGame();
     S.state = 'play';
@@ -299,6 +309,7 @@
     }
     // audio volgt de situatie
     if (A.ctx) { if (S.state !== 'play' || !(S.p && S.p.car)) A.setEngine(false); if (S.state !== 'play') A.setSiren(false); }
+    if (A.update) A.update(dt);
     if (IN.hit('radiotog') && S.state === 'play') GT.radio.toggle();
     GT.radio.tick(dt);
     if (!S.p || S.state === 'title') { IN.endFrame(); return; }
@@ -311,6 +322,10 @@
     const w = S.cur, ammo = w === 'fist' ? '' : S.ammo[w] || 0;
     set('wepImg', 'w', w, (e, v) => (e.src = GT.icons[v === 'fist' ? 'fist' : v]));
     set('wepAmmo', 'wa', ammo, (e, v) => (e.textContent = v === '' ? '∞' : v));
+    const ex = GT.extras, itemTxt = ex.total() > 0 && S.inv[S.item] > 0 ? S.item + ':' + S.inv[S.item] : (ex.total() > 0 ? ex.avail()[0] + ':' + S.inv[ex.avail()[0]] : '');
+    set('itemChip', 'ic', itemTxt, (e, v) => { e.style.display = v ? '' : 'none'; if (v) { const k = v.split(':')[0]; e.textContent = (touch() ? '' : '[U] ') + ex.ITEMS[k].n + ' x' + v.split(':')[1]; } });
+    document.body.classList.toggle('hasitem', ex.total() > 0);
+    if (!GT.gfx3d) ex.css2d(); else if (ex._css) { const v = $('view'); if (v) v.style.filter = ''; ex._css = false; }
     set('radioName', 'rn', GT.radio.hud(), (e, v) => (e.textContent = v));
     S.objT = (S.objT || 0) - dt;
     if (S.objT <= 0) { S.objT = 0.2; set('objective', 'ob', GT.missions.objective(), (e, v) => { e.textContent = v; e.style.display = v ? '' : 'none'; }); }
@@ -322,6 +337,7 @@
 
   UI.init = function () {
     drawTitleArt();
+    $('itemChip').onclick = () => GT.extras.cycle(true);
     $('btnNew').onclick = () => { if (GT.hasSave() && !confirm('Een nieuw spel overschrijft je opgeslagen spel. Doorgaan?')) return; GT.store.del('save'); startGame(false); };
     $('btnContinue').onclick = () => startGame(true);
     $('btnHelp').onclick = () => show('help');

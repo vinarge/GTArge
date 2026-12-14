@@ -17,6 +17,7 @@
         { id: 'kapper', blk: [1, 1], dx: 12, w: 5, h: 4, kind: 'shop', sign: 'KAPSALON KARIN', signCol: '#ff8ad8', awning: '#c050a0', wall: '#f0e0f0', roof: '#8a5a8a' },
         { id: 'gym', blk: [1, 2], dx: 2, w: 6, h: 5, kind: 'shop', sign: 'SPIERBAL GYM', signCol: '#6fb4ff', awning: '#3a6ad0', wall: '#d8dce4', roof: '#6a7078' },
         { id: 'wapens', blk: [1, 2], dx: 12, w: 5, h: 4, kind: 'shop', sign: 'AMMU-PIET', signCol: '#ff6a4a', awning: '#333', wall: '#7a7f88', roof: '#4a4f58' },
+        { id: 'crackschuur', blk: [1, 2], dx: 19, w: 6, h: 5, kind: 'shop', sign: 'DE CRACKSCHUUR', signCol: '#9dff6a', awning: '#2f7a3a', wall: '#a8432e', roof: '#4a3a3a' },
         { id: 'kleren', blk: [2, 2], dx: 3, w: 5, h: 4, kind: 'shop', sign: 'KLEDING KEES', signCol: '#7fffd4', awning: '#2aa88a', wall: '#e0ece4', roof: '#6a8a78' },
         { id: 'casino', blk: [2, 2], dx: 11, w: 6, h: 4, kind: 'shop', sign: 'KANSINO', signCol: '#ff4a8a', awning: '#8a1a5a', wall: '#3a2a4a', roof: '#2a1a3a' },
         { id: 'station', blk: [2, 1], dx: 6, w: 7, h: 4, kind: 'shop', sign: 'STATION', signCol: '#ffffff', awning: '#2f5bd8', wall: '#f0d040', roof: '#6a7078', glassDoor: true },
@@ -42,6 +43,7 @@
         { id: 'kapper', blk: [2, 1], dx: 14, w: 5, h: 4, kind: 'shop', sign: 'SNIP EN SNAP', signCol: '#ff8ad8', awning: '#c050a0', wall: '#f0e0f0', roof: '#8a5a8a' },
         { id: 'gym', blk: [1, 2], dx: 3, w: 6, h: 5, kind: 'shop', sign: 'IJZERSTAD GYM', signCol: '#6fb4ff', awning: '#3a6ad0', wall: '#d8dce4', roof: '#6a7078' },
         { id: 'wapens', blk: [1, 2], dx: 12, w: 5, h: 4, kind: 'shop', sign: 'AMMU-PIET 2', signCol: '#ff6a4a', awning: '#333', wall: '#7a7f88', roof: '#4a4f58' },
+        { id: 'crackschuur', blk: [1, 2], dx: 19, w: 6, h: 5, kind: 'shop', sign: 'DE CRACKSCHUUR', signCol: '#9dff6a', awning: '#2f7a3a', wall: '#a8432e', roof: '#4a3a3a' },
         { id: 'kleren', blk: [2, 2], dx: 4, w: 5, h: 4, kind: 'shop', sign: 'KLEDING KEES', signCol: '#7fffd4', awning: '#2aa88a', wall: '#e0ece4', roof: '#6a8a78' },
         { id: 'police', blk: [0, 0], dx: 4, w: 9, h: 5, kind: 'flat', sign: 'POLITIE', signCol: '#8fb8ff', emblem: 'stripe', wall: '#e8ecf4', roof: '#7a8494', glassDoor: true },
         { id: 'spray', blk: [1, 0], dx: 3, w: 7, h: 4, kind: 'shop', sign: 'SPUIT EN ZO', signCol: '#ffd23f', awning: '#555', wall: '#c8d0d8', roof: '#8a9098' },
@@ -65,6 +67,7 @@
         { id: 'casino', blk: [3, 1], dx: 9, w: 7, h: 4, kind: 'shop', sign: 'LICHT CASINO', signCol: '#ffe34a', awning: '#8a6a1a', wall: '#3a3a4a', roof: '#2a2a3a' },
         { id: 'gym', blk: [1, 2], dx: 3, w: 6, h: 5, kind: 'shop', sign: 'LICHTSTAD GYM', signCol: '#6fb4ff', awning: '#3a6ad0', wall: '#d8dce4', roof: '#6a7078' },
         { id: 'wapens', blk: [1, 2], dx: 13, w: 5, h: 4, kind: 'shop', sign: 'AMMU-PIET 3', signCol: '#ff6a4a', awning: '#333', wall: '#7a7f88', roof: '#4a4f58' },
+        { id: 'crackschuur', blk: [1, 2], dx: 20, w: 6, h: 5, kind: 'shop', sign: 'DE CRACKSCHUUR', signCol: '#9dff6a', awning: '#2f7a3a', wall: '#a8432e', roof: '#4a3a3a' },
         { id: 'kleren', blk: [3, 2], dx: 3, w: 5, h: 4, kind: 'shop', sign: 'KLEDING KEES', signCol: '#7fffd4', awning: '#2aa88a', wall: '#e0ece4', roof: '#6a8a78' },
         { id: 'police', blk: [0, 0], dx: 3, w: 8, h: 5, kind: 'flat', sign: 'POLITIE', signCol: '#8fb8ff', emblem: 'stripe', wall: '#e8ecf4', roof: '#7a8494', glassDoor: true },
         { id: 'hospital', blk: [2, 0], dx: 3, w: 10, h: 6, kind: 'tall', sign: 'ZIEKENHUIS', signCol: '#ff8a8a', emblem: 'cross', wall: '#f4f6f8', roof: '#c4cad2', glassDoor: true },
@@ -276,7 +279,7 @@
     // struiken langs de rand
     for (let x = 0; x < w; x += 2) { if (!roadC[I(x, 0)] && tiles[I(x, 0)] !== TL.ROAD && tiles[I(x, 0)] !== TL.WALK) M.statics.push({ k: 'p', x: x * T + 8, y: 14, spr: S.tree('bush', x % 4), kind: 'bush' }); }
 
-    /* verzamelbare gouden frikandellen */
+    /* verzamelbare vergeelde dürüm döners */
     let guard = 0;
     while (M.collect.length < 10 && guard++ < 2000) {
       const x = RI(3, w - 4), y = RI(3, h - 4), t = tiles[I(x, y)];

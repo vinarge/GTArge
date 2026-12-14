@@ -174,14 +174,28 @@
     const sleeveH = q.long ? 2.8 : 1.5, handCol = q.skin, ar = o.arms || { r: -sw * 0.9, l: sw * 0.9 };
     [[-1, ar.r], [1, ar.l]].forEach((a) => {
       const side = a[0], ang = a[1];
+      if (o.sm > 0 && side === -1) return;   // rechterarm wordt apart getekend (hand naar mond)
       part(0, 13.1, side * (tw + 0.95), ang, 0, -sleeveH / 2 - 0.2, 0, 0.95, sleeveH / 2 + 0.2, 0.95, q.shirt);
       part(0, 13.1, side * (tw + 0.95), ang, 0, -sleeveH - 1.9 - 0.2, 0, 0.8, 1.9 - (q.long ? 0 : 0), 0.8, q.long ? mulc(q.shirt, 0.95) : handCol);
       part(0, 13.1, side * (tw + 0.95), ang, 0, -6.3, 0, 0.85, 0.85, 0.85, handCol);
     });
+    // rechterarm gebogen: hand bij de mond (roken / eten / klapperjonko)
+    if (o.sm > 0) {
+      const k = o.sm, a1 = 1.0 * k, a2 = 3.07 * k, L1 = 3.4, L2 = 4.05, zz = -(tw + 0.95);
+      part(0, 13.1, zz, a1, 0, -L1 / 2, 0, 0.95, L1 / 2, 0.95, q.shirt);
+      const ex = Math.sin(a1) * L1, ey = 13.1 - Math.cos(a1) * L1;
+      part(ex, ey, zz, a2, 0, -L2 / 2, 0, 0.8, L2 / 2, 0.8, q.long ? mulc(q.shirt, 0.95) : handCol);
+      const hxp = ex + Math.sin(a2) * L2, hyp = ey - Math.cos(a2) * L2, sk = o.smK, zi = zz + 1.2;
+      if (sk === 'klapper') { part(0, 0, 0, 0, hxp + 1.7, hyp + 0.5, zi, 2.8, 0.85, 0.85, '#efe6c8'); part(0, 0, 0, 0, hxp + 4.7, hyp + 0.5, zi, 0.6, 0.95, 0.95, o.fire ? '#ffd23a' : '#ff6a20'); }
+      else if (sk === 'edible') { part(0, 0, 0, 0, hxp + 0.5, hyp + 0.3, zi, 1.0, 0.7, 1.0, '#6b3e22'); part(0, 0, 0, 0, hxp + 0.5, hyp + 1.05, zi, 0.8, 0.15, 0.8, '#3fae4a'); }
+      else if (sk === 'hasj') { part(0, 0, 0, 0, hxp + 0.9, hyp + 0.3, zi, 1.0, 0.45, 0.45, '#5a3a22'); part(0, 0, 0, 0, hxp + 1.9, hyp + 0.3, zi, 0.2, 0.55, 0.55, '#ff7a2a'); }
+      else { part(0, 0, 0, 0, hxp + 1.2, hyp + 0.3, zi, 1.3, 0.3, 0.3, '#f4eedc'); part(0, 0, 0, 0, hxp + 2.6, hyp + 0.3, zi, 0.2, 0.34, 0.34, '#ff7a2a'); }
+    }
     // wapen in de rechterhand (zijde -z = rechts van het figuur?)  -> we gebruiken arms.r
-    if (o.gun) {
-      const g = o.gun, len = g === 'shotgun' ? 5.2 : g === 'uzi' ? 3.2 : 2.6;
-      part(0, 13.1, -(tw + 0.95), ar.r, 0, -6.3 - len, 0, 0.75, len, 0.65, g === 'shotgun' ? '#3a3a42' : '#23232c');
+    if (o.gun && !(o.sm > 0)) {
+      const g = o.gun, len = g === 'shotgun' ? 5.2 : g === 'uzi' ? 3.2 : g === 'klapper' ? 3.0 : 2.6;
+      part(0, 13.1, -(tw + 0.95), ar.r, 0, -6.3 - len, 0, g === 'klapper' ? 0.95 : 0.75, len, g === 'klapper' ? 0.95 : 0.65, g === 'shotgun' ? '#3a3a42' : g === 'klapper' ? '#efe6c8' : '#23232c');
+      if (g === 'klapper') part(0, 13.1, -(tw + 0.95), ar.r, 0, -6.3 - 2 * len - 0.4, 0, 1.05, 0.45, 1.05, '#ff6a20');
       if (g === 'shotgun') part(0, 13.1, -(tw + 0.95), ar.r, 0, -5.2, 0, 0.9, 1.9, 0.85, '#6b4524');
       if (g === 'uzi') part(0, 13.1, -(tw + 0.95), ar.r, 0, -8.4, 0.0, 0.8, 1.1, 0.5, '#18181e');
     }
@@ -259,6 +273,7 @@
     sport: { body: [1.2, 4.4], cs: 0.34, ce: 0.7, ch: 2.6, fs: 0.2, bs: 0.14 },
     taxi: { body: [1.6, 5.2], cs: 0.28, ce: 0.76, ch: 3.4, fs: 0.14, bs: 0.1 },
     cop: { body: [1.6, 5.2], cs: 0.28, ce: 0.76, ch: 3.4, fs: 0.14, bs: 0.1 },
+    droom: { body: [1.4, 4.4], cs: 0.2, ce: 0.8, ch: 4.6, fs: 0.34, bs: 0.3 },
   };
   const GLASS = hx('#2c3850'), GLASS2 = hx('#5d7899');
   function car(d, c, o) {
@@ -326,6 +341,11 @@
       if (type === 'sport') { B(0, y1 + 0.2, 0, hl - 1, 0.1, 0.8, '#fff'); B(0, y1 + 0.22, 1.6, hl - 1, 0.1, 0.35, '#fff'); B(0, y1 + 0.22, -1.6, hl - 1, 0.1, 0.35, '#fff'); }
       if (type === 'taxi') B(0, roofY + 0.9, 0, 1.6, 0.9, 2.5, '#fff6d0');
       if (type === 'cop') { for (let s = -1; s <= 1; s += 2) B(0, 3.5, s * (hw + 0.06), hl - 1.5, 0.55, 0.05, '#1c2a60'); B(hl * 0.45, 5.3, 0, 3.0, 0.1, hw - 1.4, '#2a2a30'); }
+      if (type === 'droom') {   // kever met regenboogstrepen, bloem op het dak en dikke spatborden
+        const rb = ['#ff5a8a', '#ffd23f', '#5ae0a0', '#5a9aff'];
+        for (let s = -1; s <= 1; s += 2) { rb.forEach((cc, i) => B(0, 2.0 + i * 0.62, s * (hw + 0.07), hl - 1.2, 0.3, 0.05, cc)); [-1, 1].forEach((e2) => B(e2 * hl * 0.58, 2.5, s * (hw - 0.1), 3.6, 1.5, 0.55, mulc(col, 0.9))); }
+        B(-1, y1 + cfg.ch + 0.25, 0, 0.9, 0.2, 0.9, '#ffd23f'); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach((d4) => B(-1 + d4[0] * 1.0, y1 + cfg.ch + 0.25, d4[1] * 1.0, 0.5, 0.18, 0.5, '#ffffff'));
+      }
     }
     // lampen
     const hy = bus ? 3.6 : tall ? 3.6 : 3.2;
@@ -370,6 +390,7 @@
           fxB.sprite(c.x - side[0], gy + 11, c.y - side[1], 22, 22, FUV('glow'), on ? [0.2, 0.3, 1] : [1, 0.2, 0.2], 0.55);
         }
         if (c.wreck) fxB.sprite(c.x, gy + 8, c.y, 18, 18, FUV('glow'), [1, 0.5, 0.15], 0.45 + 0.25 * Math.sin(S.time * 14));
+        if (c.type === 'droom' && !c.wreck) { const ts = S.time * 1.6; fxB.sprite(c.x, gy + 9, c.y, 34, 34, FUV('glow'), [0.8 + 0.2 * Math.sin(ts), 0.55 + 0.35 * Math.sin(ts + 2.1), 0.9 + 0.1 * Math.sin(ts + 4.2)], 0.3 + 0.12 * Math.sin(S.time * 3)); }
         if (night > 0.15 && !c.wreck && (c.driver === 'player' || c.driver === 'ai' || c.driver === 'cop')) {
           const cs = Math.cos(c.ang), sn = Math.sin(c.ang), L = TY.l, a = Math.min(0.7, night * 0.95);
           fxB.flat(c.x + cs * (L / 2 + 17), gy + 0.3, c.y + sn * (L / 2 + 17), c.ang, 46, 30, FUV('glow'), [1, 0.95, 0.65], a);
@@ -385,9 +406,14 @@
         const o = { x: e.x, y: r.gy, z: e.y, ang: r.ang, swing: r.sw, flash: hurtBlink, dead: 0, gun: null, arms: null };
         if (e.dead) { e._fall = Math.min(1, (e._fall || 0) + dt * 5); o.dead = e._fall; }
         else {
+          if (e.sleeping) e._fall = Math.min(1, (e._fall || 0) + dt * 3); else if (e._fall > 0) e._fall = Math.max(0, e._fall - dt * 3);
+          if (e._fall > 0) o.dead = e._fall;
           if (isP) {
             if (S.cur !== 'fist') { o.gun = S.cur; o.arms = { r: PI / 2 * 0.95, l: -r.sw * 0.4 }; }
             else if (e.atkT > 0) o.arms = { r: PI / 2 * 0.95, l: r.sw * 0.9 };
+            if (e.useT > 0) { o.sm = Math.min(1, (1.9 - e.useT) / 0.3, e.useT / 0.3); o.smK = e.useK; o.fire = true; }
+            else if (S.cur === 'klapper' && e.atkT > 0) { o.sm = Math.min(1, (0.75 - e.atkT) / 0.18, e.atkT / 0.18); o.smK = 'klapper'; o.fire = e.atkT > 0.3; }
+            if (e.z > 0) { o.y += e.z; o.swing = 0.85; if (!o.gun && !(o.sm > 0)) o.arms = { r: 2.5, l: 2.5 }; fxB.flat(e.x, gyT + 0.25, e.y, 0, 7, 4, FUV('shadow'), [0.1, 0.05, 0.2], 0.4); }
           } else if (e.weapon === 'pistol' || e.kind === 'cop' || e.kind === 'me') {
             if (e.state === 'chase' || e.state === 'fight') { o.gun = 'pistol'; o.arms = { r: PI / 2 * 0.95, l: -r.sw * 0.4 }; }
           }

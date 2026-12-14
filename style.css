@@ -128,7 +128,7 @@ body.touch #toasts { width: 50%; left: 52%; top: 3.4rem; }
 #titleBox h1 { margin: 0; line-height: 0; }
 .pix { image-rendering: crisp-edges; image-rendering: pixelated; display: block; margin: 0 auto; }
 #wordmark { filter: drop-shadow(0 .5rem 0 rgba(10,4,24,.45)); }
-.tag { margin: 1.4rem 0 1rem; font-size: 1.1rem; text-shadow: .12rem .12rem 0 #000; }
+.tag { margin: .9rem 0 1rem; font-size: 1.1rem; text-shadow: .12rem .12rem 0 #000; }
 #menu { display: flex; flex-direction: column; align-items: center; }
 #menu .btn { min-width: 13rem; }
 #devCredit { position: absolute; left: 1rem; bottom: 1rem; display: flex; align-items: flex-end; gap: .7rem; text-shadow: .1rem .1rem 0 #000; font-size: .85rem; }
@@ -158,6 +158,11 @@ body.touch.ingame #touch { display: block; }
 #btns [data-btn="wpn"] { right: 0; bottom: 9.2rem; }
 #btns [data-btn="radio"] { right: 4rem; bottom: 9.6rem; }
 #btns [data-btn="horn"] { right: 12.4rem; bottom: .8rem; }
+#btns [data-btn="jump"] { right: 13.2rem; bottom: 5.2rem; }
+#btns [data-btn="use"] { right: 8.7rem; bottom: 11.6rem; display: none; }
+body.hasitem #btns [data-btn="use"] { display: block; }
+body.touch #btns [data-btn="use"] { width: max(3.4rem, 44px); height: max(3.4rem, 44px); }
+#itemChip { background: #f3ead2; border: .2rem solid #1c1424; color: #1c1424; padding: .1rem .4rem; font-size: .8rem; text-shadow: none; pointer-events: auto; cursor: pointer; }
 body.canact #tbAct { background: rgba(60, 190, 100, .8); animation: pulse .5s infinite alternate; }
 .tb.top { top: .6rem; right: .7rem; width: 2.8rem; height: 2.8rem; border-radius: .3rem; font-size: 1rem; }
 .tb.top.two { right: 4rem; }
@@ -190,3 +195,10 @@ body.touch #hudR { top: 5rem; }
 #radioList .trk.locked { opacity: .6; cursor: default; border-style: dashed; }
 #radioNote { min-height: 1.2em; color: #8affc8; }
 @media (max-width: 560px) { #radioList .trk { grid-template-columns: 1fr auto; } #radioList .trk i { grid-column: 1 / -1; order: 3; } }
+
+/* titelscherm in 3D: de levende straat is de achtergrond */
+body.t3d #title { background: transparent; }
+body.t3d #titleArt { display: none; }
+body.t3d #titleShade { background: radial-gradient(ellipse at 50% 46%, rgba(20,8,40,.5), rgba(20,8,40,0) 62%), linear-gradient(180deg, rgba(20,8,40,0) 55%, rgba(20,8,40,.5)); }
+body.t3d #title { z-index: 50; }
+#titleBox .aka { margin: .25rem 0 0; font-size: .95rem; letter-spacing: .12em; color: #ffe9b0; text-shadow: .1rem .1rem 0 #1c1424; opacity: .9; }

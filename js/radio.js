@@ -7,7 +7,8 @@
   const lin = (db) => Math.pow(10, db / 20);
   const unlocked = (t) => !t.unlock || !!(S.tracks && S.tracks[t.id]);
   const toast = (t, ms) => GT.ui && GT.ui.toast(t, ms);
-  R.list = () => GT.TRACKS.filter(unlocked);
+  R.list = () => GT.TRACKS.filter((t) => unlocked(t) && !t.exclusive);   // exclusieve tracks zitten niet in de gewone rotatie
+  const inDroom = () => !!(S.p && S.p.car && S.p.car.type === 'droom');
   R.byId = (id) => GT.TRACKS.find((t) => t.id === id);
   R.label = (t) => t.title + ' · ' + t.artist + (t.cat === 'onuitgebracht' ? ' [ONUITGEBRACHT]' : '');
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -25,6 +26,7 @@
     R.queue = q; R.qi = 0; R.sig = R.list().map((t) => t.id).join('|');
   };
   R.pick = function () {
+    if (inDroom()) return R.byId('droomland');
     if (R.cue) { const t = R.byId(R.cue); R.cue = null; if (t && unlocked(t)) return t; }
     if (!R.queue.length || R.sig !== R.list().map((t) => t.id).join('|') || R.qi >= R.queue.length) R.build();
     let t = R.byId(R.queue[R.qi++]);
@@ -59,6 +61,10 @@
     const old = R.slot, nw = R.els[old].src && !R.els[old].paused ? 1 - old : old;
     const el = R.els[nw];
     if (nw !== old) { R.vol(old, 0, fade); R.timers.push({ t: fade + 0.1, f: () => { if (R.slot !== old) R.els[old].pause(); } }); }
+    if (track.exclusive && !(S.tracks && S.tracks[track.id])) {   // eerste keer gehoord: staat nu in je lijst
+      S.tracks = S.tracks || {}; S.tracks[track.id] = true;
+      GT.ui && GT.ui.banner && GT.ui.banner('ONUITGEBRACHT GEVONDEN', track.title + ' (' + track.artist + ')'); A.sfx('gold'); GT.save && GT.save();
+    }
     el.src = track.file; el.currentTime = 0;
     const p = el.play(); if (p && p.catch) p.catch(() => { /* autoplay geblokkeerd: volgende gebaar probeert opnieuw */ });
     R.vol(nw, lin(track.gain || 0), fade);
@@ -70,7 +76,7 @@
   R.enter = function () {
     if (!R.ensure()) return;
     const el = R.els[R.slot];
-    if (R.cue || !R.cur || !el.src) { R.start(R.pick(), 0.8); return; }
+    if (R.cue || !R.cur || !el.src || R.cur.exclusive || inDroom()) { R.start(R.pick(), 0.8); return; }
     const p = el.play(); if (p && p.catch) p.catch(() => {});
     R.vol(R.slot, lin(R.cur.gain || 0), 0.7);
   };
@@ -82,6 +88,7 @@
 
   /* ---- aan/uit en bediening ---- */
   R.toggle = function () {
+    if (inDroom()) { toast('De radio van de Droomkever is vastgelast. Het is een kunstwerk, geen auto.', 2800); return; }
     R.on = !R.on; GT.store.set('radio', R.on);
     toast(R.on ? 'Radio Arge. aan' : 'Radio Arge. uit', 1800); A.sfx('select');
     if (GT.ui && GT.ui.radioChanged) GT.ui.radioChanged();
@@ -89,19 +96,21 @@
   /* R-toets / RADIO-knop */
   R.press = function () {
     if (!(S.p && S.p.car)) { toast('Radio Arge. speelt in de auto. Stap in en druk op R voor het volgende nummer.', 2600); return; }
+    if (inDroom()) { toast('Dit nummer draait alleen hier. Dat is het hele punt.', 2400); return; }
     A.init();
     if (!R.on) { R.on = true; GT.store.set('radio', true); return; }   // sync start het daarna zelf
     R.next(false);
   };
-  R.hud = function () { return S.p && S.p.car ? (R.on ? (R.cur ? '♪ ' + R.cur.title + ' - ' + R.cur.artist : '♪ Radio Arge.') : '♪ radio uit (T)') : ''; };
+  R.hud = function () { return S.p && S.p.car ? (R.on || inDroom() ? (R.cur ? '♪ ' + R.cur.title + ' - ' + R.cur.artist : '♪ Radio Arge.') : '♪ radio uit (T)') : ''; };
 
   /* ---- elk beeld: start/stop op basis van de situatie ---- */
   R.tick = function (dt) {
-    const want = !!(R.on && A.ctx && !A.muted && S.p && S.p.car && S.state === 'play');
+    const want = !!((R.on || inDroom()) && A.ctx && !A.muted && S.p && S.p.car && S.state === 'play');
     if (want && !R.active) { R.active = true; R.enter(); }
     else if (!want && R.active) { R.active = false; R.leave(); }
     for (let i = R.timers.length - 1; i >= 0; i--) { const o = R.timers[i]; o.t -= dt; if (o.t <= 0) { R.timers.splice(i, 1); o.f(); } }
     R.tw.forEach((w, i) => { if (!w) return; w.t += dt; const k = Math.min(1, w.t / w.d); R.els[i].volume = Math.max(0, Math.min(1, w.from + (w.to - w.from) * k)); if (k >= 1) R.tw[i] = null; });
+    if (R.active && R.els.length && inDroom() !== !!(R.cur && R.cur.exclusive)) R.start(R.pick(), 1.0);
     if (R.active && R.els.length) {
       const el = R.els[R.slot];
       if (!R.advancing && el.duration && isFinite(el.duration) && el.duration - el.currentTime < 2.8) { R.advancing = true; R.next(true); }
@@ -148,7 +157,8 @@
         row.innerHTML = '<b></b><i></i><em></em>';
         row.children[0].textContent = (R.cur && R.cur.id === t.id ? '▶ ' : '♪ ') + t.title;
         row.children[1].textContent = t.artist; row.children[2].textContent = GT.TRACK_TAG[t.cat];
-        row.onclick = () => { R.cue = t.id; A.sfx('select'); document.getElementById('radioNote').textContent = '"' + t.title + '" start zodra je weer in de auto zit.'; };
+        if (t.exclusive) row.onclick = () => { A.sfx('select'); document.getElementById('radioNote').textContent = '"' + t.title + '" hoor je alleen in de Droomkever. Het staat nergens anders op.'; };
+        else row.onclick = () => { R.cue = t.id; A.sfx('select'); document.getElementById('radioNote').textContent = '"' + t.title + '" start zodra je weer in de auto zit.'; };
       } else {
         row.classList.add('locked'); row.disabled = true;
         row.innerHTML = '<b></b><i></i><em></em>';

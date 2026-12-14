@@ -17,6 +17,7 @@
     wethouder: { name: 'Wethouder Wanbeleid', look: { skin: '#f0d0b8', hair: '#bbb', style: 'comb', shirt: '#2a2a40', pants: '#2a2a40', acc: ['tie', 'glasses'] }, port: { skin: '#f0d0b8', hair: '#bbb', style: 'comb', shirt: '#2a2a40', acc: ['tie', 'glasses'], mouth: 'smile', brows: 'raised', bg: '#c8b8a0' } },
     karin: { name: 'Kapster Karin', look: { skin: '#e8c4a0', hair: '#d03080', style: 'long', shirt: '#f0e0f0', pants: '#222' }, port: { skin: '#e8c4a0', hair: '#d03080', style: 'long', shirt: '#f0e0f0', mouth: 'smile', bg: '#f0c0e0', brows: 'happy' } },
     piethuis: { name: 'Pieter van Ammu', look: { skin: '#e0b890', hair: '#222', style: 'short', shirt: '#4a4f58', pants: '#222', acc: ['beard'] }, port: { skin: '#e0b890', hair: '#222', style: 'short', shirt: '#4a4f58', acc: ['beard'], bg: '#9aa0a8' } },
+    menno: { name: 'Mellow Menno', look: { skin: '#c89a70', hair: '#3a2a1a', style: 'beanie', cap: '#3a8a3a', shirt: '#7a8a3a', pants: '#4a4a3a', acc: ['shades'] }, port: { skin: '#c89a70', hair: '#3a2a1a', style: 'beanie', cap: '#3a8a3a', shirt: '#7a8a3a', acc: ['shades'], mouth: 'smile', brows: 'flat', bg: '#a8d8a0' } },
     trainer: { name: 'Trainer Tjeerd', look: { skin: '#c89868', hair: '#111', style: 'bald', shirt: '#3a6ad0', pants: '#222', acc: ['shades'] }, port: { skin: '#c89868', hair: '#111', style: 'bald', shirt: '#3a6ad0', acc: ['shades'], mouth: 'grin', bg: '#9ac0e8' } },
     kees: { name: 'Kledingkees', look: { skin: '#e8c4a0', hair: '#7a4a2a', style: 'short', shirt: '#2aa88a', pants: '#222' }, port: { skin: '#e8c4a0', hair: '#7a4a2a', style: 'short', shirt: '#2aa88a', mouth: 'smile', bg: '#a8e0d0' } },
     croupier: { name: 'Croupier Cor', look: { skin: '#e8c4a0', hair: '#222', style: 'comb', shirt: '#f4f4f4', pants: '#111', acc: ['bow', 'stache'] }, port: { skin: '#e8c4a0', hair: '#222', style: 'comb', shirt: '#f4f4f4', acc: ['bow', 'stache'], mouth: 'smile', brows: 'raised', bg: '#8a3a5a' } },
@@ -46,32 +47,33 @@
 
   /* ---------- teksten en grappen ---------- */
   GT.TXT = {
-    barkHit: ['Hé! Kijk uit je doppen!', 'Ik heb net m\'n AOW!', 'Dat zeg ik tegen je moeder!', 'Mijn knie!', 'Ik bel de gemeente!', 'Wat een Ketser...', 'Ik betaal gewoon belasting!'],
-    barkFlee: ['AAAH!', 'HELP!', 'Niet m\'n kapsalon!', 'Politie!!', 'Ik ben maar de buurman!', 'MAMAAA!'],
-    barkIdle: ['Mooi weertje, hè?', 'Weer zo\'n fietsenstalling vol...', 'Mijn man repareert de wifi bij de buurvrouw.', 'Ik zei: geen mayo op een kroket!', 'Is dit nou Kets of Tilly?', 'Het wordt vroeg donker.', 'Vroeger was alles beter, behalve de hypotheek.', 'Heb jij die frikandel ook zo\'n honger?', 'Ik ben single, maar mijn kat vindt dat ik te veel in de weg zit.', 'Zeg, is dit je eigen auto?', 'Mijn buurman heeft een gloednieuwe hottub. Verdacht.'],
-    barkCop: ['Stop in naam der wet!', 'U staat onder arrest!', 'Handen waar ik ze kan zien!', 'Ik heb hier een formulier voor!'],
-    barkCarjack: ['Hé! Mijn auto! Ik moet naar de Gamma!', 'Dief! Ik heb er net nog gras uitgehaald!', 'Mijn stoelverwarming!'],
-    wasted: ['Je lag zo lekker. Opstaan hoeft niet.', 'Kapot. Zoals mijn rug op maandag.', 'Het ziekenhuis stuurt de rekening. Met eigen risico.', 'Net als Brabant in februari: volledig uitgeput.'],
-    busted: ['Je hebt het recht te zwijgen. En te frituren.', 'Agent Van Beek: "Dit stond niet in mijn jaarplan."', 'Je mag één telefoontje. Het wordt Mama.', 'De cel ruikt naar kapsalon. Dat is geen toeval.'],
-    tips: ['Tip: een kapsalon geeft meer HP dan een salade. Wetenschappelijk bewezen.', 'Tip: eet je te veel frikandellen, dan haal je geen bus meer. Dat geldt ook voor je moeder.', 'Tip: de politie houdt van donuts. In Nederland houden ze van kaassoufflé.', 'Tip: de gym maakt je sterker, de frietkot maakt je gelukkig. Kies zelf.', 'Tip: Spuit en Zo maakt alles weer schoon. Ook je geweten, tegen betaling.', 'Tip: 10 gouden frikandellen per stad. Dat is meer dan je cholesterol aankan.', 'Tip: Eindje heet eigenlijk Eindhoven, maar dat was te lang voor het bordje.'],
+    barkHit: ['Ik heb een pacemaker. Hij is nu boos.', 'Dit gaat in mijn dagboek.', 'Mijn moeder slaat harder. En die is dood.', 'Au. Ik voel dat. Hier. En hier.', 'Weet jij wie ik ben? Ik ook niet.', 'Ik ga je opeten. Niet nu. Later.', 'Dat was mijn lievelingsgezicht!', 'Ik ben vader! Gedeeltelijk!'],
+    barkFlee: ['AAAH!', 'HELP!', 'Niet mijn gezicht! Dat is nieuw!', 'POLITIE! Of een ambulance! Of Albert Heijn!', 'Ik heb kinderen! Ze zijn niet van mij!', 'MAMAAA!', 'Ik ben net gescheiden!'],
+    barkIdle: ['Ik ben vannacht gestorven. Het viel mee.', 'Mijn vrouw is weg. De hond is gebleven. Ik weet niet wie ik mis.', 'Ik heb een tumor. Hij heet Henk. We hebben een band.', 'Ik wil niks. Ik wil alleen dat jij weggaat.', 'Ik ruik naar kroket en ik vind het prima.', 'Ik heb vandaag drie keer gehuild. Bij de Gamma.', 'Mijn kat kijkt naar me. Alsof ik iets moet.', 'Kets of Tilly? Het is allemaal één grote parkeerplaats.', 'Ik was ooit iemand. Nu ben ik dit.', 'Heb jij ook zo\'n zin om iemand iets aan te doen?', 'Mijn buurman heeft een drone. Ik heb een bijl. We komen eruit.', 'Als ik dood ben mag je mijn fiets. Hij heeft geen zadel.', 'Ik heb honger. Maar niet voor eten.', 'Zeg jongen. Ben jij die gast van het nieuws? Nee? Jammer.', 'Ik zei geen mayo op een kroket! Ik zei het twee keer!', 'Mijn leven is een wachtkamer zonder tijdschriften.'],
+    barkCop: ['Stop! Of ik doe iets met mijn gezicht!', 'U staat onder arrest! Het is niet persoonlijk!', 'Handen omhoog! Of omlaag! Maakt mij niks uit!', 'Ik heb hier een formulier voor!', 'Blijf staan! Ik ben ook bang!', 'In naam van de wet en mijn vrouw!'],
+    barkCarjack: ['Hé! Mijn auto! Ik moet naar de Gamma!', 'Dief! Ik heb er net nog gras uitgehaald!', 'Mijn stoelverwarming!', 'Er ligt een lijk in de kofferbak! Neem hem maar mee!', 'Hij is niet van mij! Maar ik hou van hem!'],
+    wasted: ['Je lag zo lekker. Opstaan hoeft niet.', 'Dood. Het viel mee. Vooral stil.', 'Je moeder wordt gebeld. Ze neemt niet op.', 'Kapot. Zoals je kansen.', 'Ik zie het licht. Het is de Gamma.', 'Het ziekenhuis stuurt de rekening. Naar je erfgenamen. Je hebt geen erfgenamen. Naar de hond.'],
+    busted: ['Je hebt het recht te zwijgen. Doe dat dan ook.', 'Agent Van Beek: "Ik zie wat je deed. Ik heb er een mening over. Ik hou hem voor me."', 'Je mag één telefoontje. Je hebt niemand.', 'De cel ruikt naar kapsalon. Dat is geen toeval. Dat is straf.', 'Agent Van Beek: "Handboeien zijn voor het vertrouwen."', 'Je zit. Je denkt na. Er komt niks. Dat is de straf.'],
+    tips: ['Tip: eet je te veel frikandellen, dan wordt je dik. Ook als je niks eet.', 'Tip: Spuit en Zo maakt alles schoon. Behalve je geweten. Dat is een kwestie van tijd.', 'Tip: de politie houdt van donuts. In Nederland houden ze van kaassoufflé en jouw ellende.', 'Tip: de gym maakt je sterker, het frietkot maakt je gelukkig. Kies maar wie je moeder moet teleurstellen.', 'Tip: springen kan met X. Probeer het bij de politie. Het helpt niet, maar je ziet er sportief uit.', 'Tip: chill is een staat van zijn. Agenten kunnen er ook in komen. Vraag Menno.', 'Tip: een kapsalon geeft meer HP dan een salade. Een salade geeft meer schuldgevoel. Reken maar uit.'],
     dj: {
-      1: ['Kets FM: de hits van gisteren, voor de mensen van morgen!', 'Kets FM: bij ons is het altijd 2004.', 'Kets FM: met 80% minder praten en 100% meer toeters.'],
-      2: ['Kruikenstad Beats: bassen tot je plafond gaat klagen.', 'Kruikenstad Beats: je buurman haat ons. Perfect.', 'Kruikenstad Beats: 808, 909 en 1 frikandel.'],
-      3: ['Lichtstad Techno: doe maar alsof je het begrijpt.', 'Lichtstad Techno: dit is het bpm van je hart. Ongeveer.', 'Lichtstad Techno: boem boem boem boem boem.'],
-      0: ['Radio uit. Je hoort alleen nog je eigen gedachten. Gevaarlijk.'],
+      1: ['Kets FM: de hits van gisteren. Gisteren was ook niks.', 'Kets FM: bij ons is het altijd 2004. Je hebt geen idee hoe erg dat is.', 'Kets FM: wij draaien alleen nummers waar de artiest spijt van heeft.'],
+      2: ['Kruikenstad Beats: bassen tot je plafond om vergeving vraagt.', 'Kruikenstad Beats: je buurman haat ons. Perfect.', 'Kruikenstad Beats: 808, 909 en een vergeelde dürüm.'],
+      3: ['Lichtstad Techno: doe maar alsof je het begrijpt. Niemand begrijpt het.', 'Lichtstad Techno: dit is het bpm van je hart. Na twee pillen.', 'Lichtstad Techno: boem. Boem. Boem. Dat is het hele nummer. Het kost veertien euro.'],
+      0: ['Radio uit. Je hoort alleen nog je eigen gedachten. Dat is nooit goed nieuws.'],
     },
   };
 
   /* ---------- winkels ---------- */
   GT.SHOPS = {
-    frietkot: { title: 'DE VETTE HAP', who: 'dolf', hello: 'Wat mag het zijn? De frikandel is vers. De saus is geheim. De rest is vet.' },
-    kapper: { title: 'KAPSALON KARIN', who: 'karin', hello: 'Knippen, kleuren, of gewoon even roddelen? Dat laatste is gratis.' },
-    gym: { title: 'SPIERBAL GYM', who: 'trainer', hello: 'Geen pijn, geen gain! Geen gain, geen Instagram!' },
-    wapens: { title: 'AMMU-PIET', who: 'piethuis', hello: 'Alles legaal. Vrijwel. Zeg maar niks tegen de gemeente.' },
-    kleren: { title: 'KLEDING KEES', who: 'kees', hello: 'Ik heb hoodies in alle kleuren. Zwart is er ook.' },
-    spray: { title: 'SPUIT EN ZO', who: 'spuiter', hello: 'Opnieuw gespoten? Dan ben je een ander mens. Voor de politie dan.' },
-    casino: { title: 'KANSINO', who: 'croupier', hello: 'De bank wint altijd. Net als mijn ex.' },
-    station: { title: 'NS-STATION', who: 'conducteur', hello: 'De trein vertrekt altijd op tijd. Dat zeggen we elk jaar.' },
+    frietkot: { title: 'DE VETTE HAP', who: 'dolf', hello: 'Wat mag het zijn? De frikandel is vers. Hij is gisteren gestorven. De saus is geheim. De rest is vet.' },
+    kapper: { title: 'KAPSALON KARIN', who: 'karin', hello: 'Knippen, kleuren of roddelen? Dat laatste is gratis. Ik weet dingen over je moeder.' },
+    gym: { title: 'SPIERBAL GYM', who: 'trainer', hello: 'Geen pijn, geen gain! Geen gain, geen Instagram! Geen Instagram, geen mens!' },
+    wapens: { title: 'AMMU-PIET', who: 'piethuis', hello: 'Alles legaal. Vrijwel. Wat niet legaal is, is in elk geval vers.' },
+    kleren: { title: 'KLEDING KEES', who: 'kees', hello: 'Ik heb hoodies in alle kleuren. Zwart is er ook. Dat is geen kleur maar een houding.' },
+    spray: { title: 'SPUIT EN ZO', who: 'spuiter', hello: 'Opnieuw gespoten? Dan ben je een ander mens. Voor de politie dan. Voor God blijf je dezelfde.' },
+    casino: { title: 'KANSINO', who: 'croupier', hello: 'De bank wint altijd. Net als mijn ex. Die won alles. Ook de hond.' },
+    crackschuur: { title: 'DE CRACKSCHUUR', who: 'menno', hello: 'Welkom bij De Crackschuur. Koffie hebben we niet. Dat was de vorige eigenaar. Die is even weg. Onder de schuur.' },
+    station: { title: 'NS-STATION', who: 'conducteur', hello: 'De trein vertrekt altijd op tijd. Dat zeggen we elk jaar. Dan lachen we. Dan huilen we.' },
   };
   GT.HAIRCOLS = ['#1a1410', '#4a3a2a', '#a8a8a8', '#d8b868', '#d03080', '#2a8ad0', '#8a3a2a', '#eee'];
   GT.OUTFITS = [
@@ -162,10 +164,10 @@
         { t: 'escape', text: 'Schud de politie af', level: 3 },
         { t: 'goto', at: 'club', text: 'Terug naar Club Neon', r: 36 },
       ],
-      outro: [['wethouder', 'Dit is een rechtszaak! Een inval! Een... een misverstand!'], ['bitterbal', 'Hier is je deel van de buit. En een gouden frikandel. Gemaakt van echt goud. Kun je niet eten.'], ['ketser', 'Van De Kets naar Eindje. Via Tilly.'], ['bitterbal', 'Nu moet je alleen nog terug naar huis. Ik rij niet mee, ik heb een afspraak met mijn eigen schaduw.']],
+      outro: [['wethouder', 'Dit is een rechtszaak! Een inval! Een... een misverstand!'], ['bitterbal', 'Hier is je deel van de buit. En een vergeelde dürüm döner. Drie weken oud. Hij kijkt je aan.'], ['ketser', 'Van De Kets naar Eindje. Via Tilly.'], ['bitterbal', 'Nu moet je alleen nog terug naar huis. Ik rij niet mee, ik heb een afspraak met mijn eigen schaduw.']],
       finale: true,
     },
   ];
 
-  GT.ENDING = ['Je hebt GTArge uitgespeeld!', 'De Kets, Tilly en Eindje liggen aan je voeten.', 'Maar er zijn nog gouden frikandellen te vinden, banden te laten knallen en kapsalons te eten.', 'Bedankt voor het spelen!'];
+  GT.ENDING = ['Je hebt Grand Theft Arge uitgespeeld!', 'De Kets, Tilly en Eindje liggen aan je voeten. Ze ruiken er niet beter van.', 'Er liggen nog vergeelde dürüm döners, een Droomkever en genoeg agenten om in slaap te blazen.', 'Bedankt voor het spelen. Ga naar buiten. Of niet.'];
 })();

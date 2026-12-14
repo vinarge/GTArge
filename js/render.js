@@ -66,18 +66,24 @@
     const img = GT.spr.person(look, e.dir, frame);
     const x = Math.round(e.x - cx), y = Math.round(e.y - cy);
     ctx.fillStyle = 'rgba(30,18,60,0.3)'; ctx.beginPath(); ctx.ellipse(x + 3, y, 6, 2.4, 0, 0, 7); ctx.fill();
-    if (e.dead) {
-      ctx.save(); ctx.globalAlpha = e.t > 8 ? Math.max(0, 1 - (e.t - 8) / 4) : 1; ctx.translate(x, y - 3); ctx.rotate(Math.PI / 2); ctx.drawImage(img, -8, -20); ctx.restore(); return;
+    if (e.dead || e.sleeping) {
+      ctx.save(); ctx.globalAlpha = e.dead && e.t > 8 ? Math.max(0, 1 - (e.t - 8) / 4) : 1; ctx.translate(x, y - 3); ctx.rotate(Math.PI / 2); ctx.drawImage(img, -8, -20); ctx.restore(); return;
     }
     if (e.hitT > 0 && Math.floor(e.hitT * 40) % 2) ctx.globalAlpha = 0.5;
-    ctx.drawImage(img, x - 8, y - 21 - (frame ? (Math.floor(e.anim * 2) % 2) : 0));
+    const zj = Math.round(e.z || 0);
+    ctx.drawImage(img, x - 8, y - 21 - zj - (frame ? (Math.floor(e.anim * 2) % 2) : 0));
     ctx.globalAlpha = 1;
     // wapen / vuist
-    if (isP) {
+    if (isP && e.useT > 0) {   // hand bij de mond
+      const k = e.useK; ctx.fillStyle = '#e8b890'; ctx.fillRect(x + Math.round(e.fx * 3) - 1, y - 14, 3, 3);
+      ctx.fillStyle = k === 'edible' ? '#6b3e22' : '#f4eedc'; ctx.fillRect(x + Math.round(e.fx * 5), y - 14, 3, 2);
+      if (k !== 'edible') { ctx.fillStyle = Math.floor(S.time * 8) % 2 ? '#ff7a2a' : '#ffd23a'; ctx.fillRect(x + Math.round(e.fx * 5) + 3, y - 14, 1, 2); }
+    } else if (isP) {
       if (S.cur !== 'fist') {
-        ctx.fillStyle = '#23232c';
+        ctx.fillStyle = S.cur === 'klapper' ? '#efe6c8' : '#23232c';
         const ln = S.cur === 'shotgun' ? 10 : S.cur === 'uzi' ? 7 : 6;
         for (let i = 3; i < ln; i += 2) ctx.fillRect(x + Math.round(e.fx * i) - 1, y - 9 + Math.round(e.fy * i) - 1, 2, 2);
+        if (S.cur === 'klapper') { ctx.fillStyle = Math.floor(S.time * 8) % 2 ? '#ff7a2a' : '#ffd23a'; ctx.fillRect(x + Math.round(e.fx * 8) - 1, y - 9 + Math.round(e.fy * 8) - 1, 2, 2); }
       }
       if (e.atkT > 0 && S.cur === 'fist') {
         ctx.fillStyle = '#e8b890'; ctx.fillRect(x + Math.round(e.fx * 11) - 2, y - 10 + Math.round(e.fy * 8) - 2, 4, 4);
@@ -226,29 +232,35 @@
   function drawMini() {
     const M = S.M, P = GT.ppos(); if (!M || !P) return;
     const R = 16, tx = P.x / T, ty = P.y / T, sc = 64 / (R * 2);
+    const phi = GT.camYaw || 0, cph = Math.cos(phi), sph = Math.sin(phi), k = phi ? 1.5 : 1;   // gedraaid beeld: kaart meedraaien zodat 'omhoog' = schermboven
     mctx.fillStyle = '#10140e'; mctx.fillRect(0, 0, 64, 64);
-    mctx.drawImage(M.mini, tx - R, ty - R, R * 2, R * 2, 0, 0, 64, 64);
-    // sluit de rest van de kaart af op echte randen
+    mctx.save(); mctx.translate(32, 32); mctx.rotate(phi);
+    mctx.drawImage(M.mini, tx - R * k, ty - R * k, R * 2 * k, R * 2 * k, -32 * k, -32 * k, 64 * k, 64 * k);
+    mctx.restore();
+    // positie in minikaart-pixels (gedraaid), alleen binnen beeld
+    const mp = (x, y) => { const dx = (x / T - tx) * sc, dy = (y / T - ty) * sc; return [32 + dx * cph - dy * sph, 32 + dx * sph + dy * cph]; };
     const bl = (x, y, col, s) => {
-      const mx = (x / T - (tx - R)) * sc, my = (y / T - (ty - R)) * sc;
+      const q = mp(x, y), mx = q[0], my = q[1];
       if (mx < 1 || my < 1 || mx > 63 || my > 63) return false;
       mctx.fillStyle = col; mctx.fillRect(Math.round(mx - s / 2), Math.round(my - s / 2), s, s); return true;
     };
     for (const e of S.peds) { if (e.dead) continue; if (e.kind === 'cop' || e.kind === 'me') bl(e.x, e.y, Math.floor(S.time * 6) % 2 ? '#ff4040' : '#4080ff', 3); else if (e.hostile && e.mission) bl(e.x, e.y, '#ff4040', 2); }
-    for (const k of S.pickups) if (k.kind === 'tape') bl(k.x, k.y, Math.floor(S.time * 3) % 2 ? '#ff5aa8' : '#ffe13c', 3);
+    for (const k2 of S.pickups) if (k2.kind === 'tape') bl(k2.x, k2.y, Math.floor(S.time * 3) % 2 ? '#ff5aa8' : '#ffe13c', 3);
     for (const c of S.cars) { if (c.ai && c.ai.mode === 'chase') bl(c.x, c.y, Math.floor(S.time * 6) % 2 ? '#ff4040' : '#4080ff', 3); }
     const tg = GT.missions.target();
     if (tg) {
-      let mx = (tg.x / T - (tx - R)) * sc, my = (tg.y / T - (ty - R)) * sc;
+      const q = mp(tg.x, tg.y), mx = q[0], my = q[1];
       const cl = (v) => GT.clamp(v, 3, 61);
       mctx.fillStyle = '#1c1424'; mctx.fillRect(Math.round(cl(mx)) - 3, Math.round(cl(my)) - 3, 6, 6);
       mctx.fillStyle = tg.kind === 'enemy' ? '#ff4040' : '#ffe13c'; mctx.fillRect(Math.round(cl(mx)) - 2, Math.round(cl(my)) - 2, 4, 4);
     }
     // speler als pijl
-    const px = 32, py = 32, a = S.p.car ? S.p.car.ang : Math.atan2(S.p.fy, S.p.fx);
+    const px = 32, py = 32, a = (S.p.car ? S.p.car.ang : Math.atan2(S.p.fy, S.p.fx)) + phi;
     mctx.save(); mctx.translate(px, py); mctx.rotate(a);
     mctx.fillStyle = '#1c1424'; mctx.beginPath(); mctx.moveTo(6, 0); mctx.lineTo(-4, -4); mctx.lineTo(-2, 0); mctx.lineTo(-4, 4); mctx.closePath(); mctx.fill();
     mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.moveTo(4, 0); mctx.lineTo(-3, -3); mctx.lineTo(-1, 0); mctx.lineTo(-3, 3); mctx.closePath(); mctx.fill();
     mctx.restore();
+    // noorden-markering ('N') op de rand, meedraaiend
+    { const nx = 32 + 27 * sph, ny = 32 - 27 * cph; mctx.fillStyle = '#1c1424'; mctx.fillRect(Math.round(nx) - 4, Math.round(ny) - 5, 9, 11); mctx.fillStyle = '#ff5a5a'; text(mctx, 'N', Math.round(nx) - 2, Math.round(ny) - 3, '#ff5a5a', 1); }
   }
 })();

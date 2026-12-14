@@ -1,4 +1,4 @@
-# GTArge
+# Grand Theft Arge (aka GTArge)
 
 Een open-wereld spel in een moderne pixel-3D-stijl (echte 3D, op lage resolutie gerenderd en pixelig opgeschaald, met één vaste camerahoek), dat zich afspeelt in **De Kets**, **Tilly** en **Eindje**. Draait volledig in de browser (WebGL via three.js, geen build-stap), op pc én smartphone.
 
@@ -15,11 +15,13 @@ Een open-wereld spel in een moderne pixel-3D-stijl (echte 3D, op lage resolutie 
 
 | | Pc | Telefoon |
 |---|---|---|
-| Lopen / sturen | `WASD` of pijltjes | sleep links op het scherm |
+| Lopen / sturen | `WASD` of pijltjes | sleep links op het scherm (te voet én in de auto: duw naar waar je heen wilt, de stand van de auto bepaalt vooruit of achteruit) |
+| Springen | `X` | SPRING-knop |
+| Joint / hasj / space cake gebruiken | `U` (`I` wisselt van spul) | GEBRUIK-knop (alleen zichtbaar als je iets bij je hebt) |
 | Rennen / handrem | `Shift` / `Spatie` | REN-REM-knop |
 | Slaan / schieten | `Spatie` of `J` | SLA-knop |
 | Praten, winkelen, in- en uitstappen | `E` | ACTIE-knop |
-| Wapen wisselen | `Q` | WAPEN-knop |
+| Wapen wisselen | `Q` | WAPEN-knop (ook de klapperjonko) |
 | Radio Arge.: volgend nummer | `R` | RADIO-knop |
 | Radio Arge.: aan/uit | `T` | pauzemenu → Radio Arge. |
 | Claxon | `H` | TOET-knop |
@@ -28,11 +30,16 @@ Een open-wereld spel in een moderne pixel-3D-stijl (echte 3D, op lage resolutie 
 ## Wat zit erin
 
 - Drie steden met eigen kaart, verkeer, voetgangers, politie en dag/nacht-cyclus, met reizen via het station of over de snelweg.
-- 9 verhaalmissies (te voet, met auto's, achtervolgingen, een rap battle) en 30 verzamelbare gouden frikandellen.
+- 9 verhaalmissies (te voet, met auto's, achtervolgingen, een rap battle) en 30 verzamelbare vergeelde dürüm döners.
 - Wanted-systeem met 5 sterren, politie te voet en met auto's, ME-bussen op hoge niveaus.
-- Winkels: frietkot, kapper, sportschool, wapenwinkel, kledingwinkel, autospuiterij, casino (gokkast) en het NS-station.
+- Winkels: frietkot, kapper, sportschool, wapenwinkel, kledingwinkel, autospuiterij, casino (gokkast), het NS-station en coffeeshop **De Crackschuur** (rode schuur, in alle drie de steden).
+- **Springen** (`X` / SPRING): handig tegen de politie. In de lucht kunnen agenten je niet pakken en vliegen kogels onder je door.
+- **De Crackschuur**: koop een wiet-joint, hasj of space cake en gebruik ze met `U`. Het hoofdpersonage steekt op of eet, en het scherm krijgt een tijdelijke 'Fear and Loathing'-trip (kleurverschuiving, echo, golvende beelden; in de 2D-modus een wazig kleurfilter). Space cake werkt pas na ongeveer 12 seconden.
+- **Klapperjonko** (alleen te koop in De Crackschuur, duurder dan joint, hasj en cake): blaast een rookwolk. Wie hem inademt wordt chill en valt in slaap, agenten ook. Een chille agent arresteert, schiet en achtervolgt niet. Navullen kan bij Menno.
+- **De Droomkever**: één zeldzame roze auto, geparkeerd in Tilly bij de oude fabriek. Alleen als je erin rijdt draait de onuitgebrachte track *Droomland*, op geen enkele andere zender.
 - **Radio Arge.**: staat standaard aan in elke auto. Met `R` wissel je niet van zender maar van nummer. Een mix van oude tracks (Vin Arge), nieuwe tracks (Arge.) en onuitgebrachte tracks die je alleen hoort als je het verborgen cassettebandje in de stad vindt (easter eggs voor echte fans). Het pauzemenu heeft een Radio Arge.-scherm met de tracklijst.
-- Moderne, zachte geluidseffecten (procedureel gegenereerd, met galm en limiter) en dialoogblipjes per personage.
+- Nieuwe geluidsmotor (`js/audio.js`): alle geluiden worden procedureel gegenereerd en vooraf gerenderd, zonder compressor die ruis oppompt. Er is een doorlopend geluidsbeeld: motoren per autotype, voetstappen per ondergrond, wind, verkeer, vogels, honden, kerkklokken en verre sirenes, en een dempend filter tijdens een trip.
+- Schuine camera (38°) met donkere contourlijnen om gebouwen, bomen, auto's en personages. Het titelscherm toont een laagvliegende vogelcamera door een straat van De Kets.
 - De wereld wordt in 3D getekend, maar op ongeveer 640×360 pixels gerenderd en pixelig opgeschaald (dat is de pixel-look). De oude 2D-weergave zit er nog als 'Retro' in: kies **Beeld** in het pauzemenu, of open de game met `?gfx=2d`.
 - Pixel-art titelscherm, wordmerk en Arge.-logo (`assets/*.png`); de originele SVG staat er nog bij.
 - Automatisch opslaan in de browser (`localStorage`), ook bij slapen thuis.
@@ -80,7 +87,8 @@ Repository → *Settings → Pages* → *Deploy from a branch* → `main` / `/ (
 | Auto's (snelheid, grip) | `js/sprites.js` (`GT.CARS`) |
 | Politie, wanted-niveaus, wapens | `js/game.js` |
 | Radio Arge.: tracks toevoegen of verplaatsen, cassettes verstoppen | `js/tracks.js` (en de bandjes zelf: `js/radio.js`) |
-| Geluidseffecten, motor, sirene, rap-beat | `js/core.js` (onderaan, `GT.audio`) |
+| Geluidseffecten, motor, sirene, rap-beat, ambiance | `js/audio.js` |
+| Springen, Crackschuur-spullen, trip, klapperjonko, droomauto | `js/extras.js` |
 | 3D-weergave (belichting, gebouwen, auto's, personages) | `js/r3d*.js` |
 | Kleuren en HUD | `style.css` |
 | Logo van de ontwikkelaar | `assets/arge-logo.svg` (origineel bestand, ongewijzigd) |
