@@ -424,6 +424,15 @@
           const r = signs.add('FRIKANDEL', '#d22'), uv = signs.uv(r), cz2 = z + 1.4, y0 = e + 21.5;
           signGeo.quad([x - 18, y0, cz2], [x + 18, y0, cz2], [x + 18, y0 + 13, cz2], [x - 18, y0 + 13, cz2], [1, 1, 1], [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]);
         } break;
+        case 'dirsign': case 'townsign': {
+          const town = kd === 'townsign', n = s.items.length, bh = town ? 13 : 13.5, top = (town ? 16 : 20) + n * bh, k = town ? 1.15 : 0.95;
+          s.items.forEach((it, i) => {
+            const r = signs.addX(it.t, town ? 'town' : 'dir', it.a), uv = signs.uv(r), ww = r.uw * k, hh = r.uh * k, y0 = e + top - (i + 1) * bh, a = 14 * Math.PI / 180, dz = Math.sin(a) * hh, dy = Math.cos(a) * hh, zf = z + 1.4, x0 = x - ww / 2, x1 = x + ww / 2;
+            signGeo.quad([x0, y0, zf], [x1, y0, zf], [x1, y0 + dy, zf - dz], [x0, y0 + dy, zf - dz], [1, 1, 1], [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]);
+            if (town) { B(-ww / 2 + 2, 0, -0.6, -ww / 2 + 3.6, y0 - e + 1, 0.6, '#6a6f78', { sh: 0.8 }); B(ww / 2 - 3.6, 0, -0.6, ww / 2 - 2, y0 - e + 1, 0.6, '#6a6f78', { sh: 0.8 }); }
+          });
+          if (!town) B(-0.8, 0, -0.8, 0.8, top - 1, 0.8, '#6a6f78', { sh: 0.8 });
+        } break;
         case 'palmpot': B(-3, 0, -3, 3, 5, 3, '#b5651d', { sh: 0.7 }); G('leaf', x, z).blob(x, e + 8, z, 5, 4, 5, '#2a7a34', '#6fc04e', rnd, 0, 0.2); break;
         case 'tent': B(-15, 0, -8, 15, 14, 8, '#fff', { sh: 0.8 }); B(-15.6, 14, -8.6, 15.6, 15.6, 8.6, '#f0d040', { sh: 1 }); B(-15, 5, 8, 15, 7, 8.4, '#e8403a', { sh: 1, skip: 'nt' }); B(-15, 9, 8, 15, 11, 8.4, '#e8403a', { sh: 1, skip: 'nt' }); gd.box(x - 4, e, z + 8.1, x + 4, e + 9, z + 8.3, '#2a2a40', { sh: 1, skip: 'ntew' }); break;
         default: break;

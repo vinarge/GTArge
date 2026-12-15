@@ -7,7 +7,16 @@
 
   const PITCH = 52 * Math.PI / 180, FOV = 26, UPP = 0.5; // UPP = wereld-eenheden per renderpixel (midden van het scherm)
   const SIN = Math.sin(PITCH), COS = Math.cos(PITCH);
-  const YAW = 38 * Math.PI / 180, SY = Math.sin(YAW), CY = Math.cos(YAW); // schuine camera: de wereld is YAW graden gedraaid t.o.v. het scherm
+  let YAW = 0, SY = 0, CY = 1; // camerahoek: 0 = recht van achteren, 38 = schuin; de wereld is YAW graden gedraaid t.o.v. het scherm
+  const SKEW = 38 * Math.PI / 180;
+  R.camMode = 'recht';
+  R.setCam = function (mode) {
+    R.camMode = mode === 'schuin' ? 'schuin' : 'recht';
+    YAW = R.camMode === 'schuin' ? SKEW : 0; SY = Math.sin(YAW); CY = Math.cos(YAW);
+    try { localStorage.setItem('gtarge.cam', R.camMode); } catch (e) { /* geen opslag: dan blijft het bij deze sessie */ }
+    if (R.updView) R.updView();
+  };
+  try { const m = localStorage.getItem('gtarge.cam'); if (m === 'schuin') R.setCam('schuin'); } catch (e) { /* idem */ }
   let renderer = null, scene, camera, sun, hemi, cv3 = null, ov = null, octx = null, wrap = null;
   let world = null, worldKey = null, RW = 640, RH = 360, K = 2, ok = false, qual = 1;
   const tgt = new THREE.Vector3(), tmp = new THREE.Vector3();
@@ -72,8 +81,8 @@
     R.dist = RH * UPP / (2 * Math.tan(FOV * Math.PI / 360));
     camera.updateProjectionMatrix();
     // virtuele kijkgrootte voor het volgen van de camera (spel-logica rekent in wereldeenheden)
-    const w0 = RW * UPP, h0 = RH * UPP / SIN;
-    GT.view.w = w0 * CY + h0 * SY; GT.view.h = w0 * SY + h0 * CY; // omhullende van het gedraaide beeld (spawn/cull-logica)
+    R.updView = () => { const w0 = RW * UPP, h0 = RH * UPP / SIN; GT.view.w = w0 * CY + h0 * SY; GT.view.h = w0 * SY + h0 * CY; }; // omhullende van het gedraaide beeld (spawn/cull-logica)
+    R.updView();
     makePost();
     octx.imageSmoothingEnabled = false;
   };

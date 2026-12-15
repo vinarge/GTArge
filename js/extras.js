@@ -203,4 +203,46 @@
       if (ok(x, y)) { M._droom = { type: 'droom', color: '#ff8ad8', x, y, ang: Math.PI * 0.5 + 0.35 }; M.parked.push(M._droom); return; }
     }
   };
+
+  /* ---------- junks: sjofele types die rondschuifelen of met een crackpijp op de grond zitten ---------- */
+  const JSKIN = ['#cbb59c', '#bfa48a', '#d4c0a8', '#b89a80'], JHAIR = ['#3a3028', '#5a4a3a', '#8a8a80', '#2a2420'], JSHIRT = ['#6a6a5a', '#7a5a4a', '#4a5a5a', '#8a8068', '#5a4a58'], JPANTS = ['#3a3a3a', '#4a4038', '#2e3a44'];
+  X.junkLook = function () {
+    const r = Math.random(), ac = r < 0.3 ? ['stache'] : r < 0.5 ? ['beard'] : [];
+    return { skin: pick(JSKIN), hair: pick(JHAIR), style: pick(['wild', 'short', 'long', 'beanie', 'wild']), cap: '#4a4a3a', shirt: pick(JSHIRT), pants: pick(JPANTS), shoes: '#5a4a3a', acc: ac, thin: true, long: true };
+  };
+  X.spawnJunk = function (x, y, sit, look) {
+    const e = GT.spawnPed('civ', x, y, { look: look || X.junkLook() });
+    e.junk = sit ? 2 : 1; e.spd = 11 + Math.random() * 5; e.smkT = 1 + Math.random() * 4; e.smk = 0;
+    if (sit) { e.state = 'sit'; e.dir = pick(['d', 'd', 'l', 'r']); }
+    return e;
+  };
+  /* true = verder bijwerken overslaan (zittende junk) */
+  X.junkTick = function (e, dt, d) {
+    const TX = GT.TXT;
+    if (e.state !== 'sit') {
+      if ((e.state === 'walk' || e.state === 'idle') && d < 75 && !e.bark && !S.p.car && Math.random() < dt * 0.22) GT.bark(e, pick(TX.junkBeg), 3.2);
+      return false;
+    }
+    e.anim = 0;
+    if (e.smk > 0) {
+      e.smk -= dt;
+      if (e.smk <= 0) { A.sfx('exhale', { x: e.x, y: e.y }); GT.puff(e.x + 5, e.y - 12, '#d8d8d0', 5, 18, 1.3, 2); if (Math.random() < 0.35) { A.sfx('cough', { x: e.x, y: e.y }); if (d < 90) GT.floatText(e.x, e.y - 26, 'KUCH', '#ddd'); } }
+    } else if ((e.smkT -= dt) <= 0) { e.smk = 1.9; e.smkT = 4 + Math.random() * 4; A.sfx('smoke', { x: e.x, y: e.y }); }
+    if (d < 60 && !e.bark && !S.p.car && Math.random() < dt * 0.18) GT.bark(e, pick(TX.junkSit), 3.4);
+    return true;
+  };
+  /* houdt 2 rondlopende en 2 zittende junks in de buurt van de speler */
+  X.junkPopulate = function (initial, view, pos, tileAt, solidAt) {
+    const TL = GT.TL; let jw = 0, js = 0;
+    S.peds.forEach((e) => { if (e.junk && !e.dead) { if (e.junk === 1) jw++; else js++; } });
+    for (const sit of [false, true]) {
+      let want = 2 - (sit ? js : jw), tries = 0;
+      while (want > 0 && tries++ < 50) {
+        const a = Math.random() * 6.283, d = initial ? 60 + Math.random() * 240 : view + 20 + Math.random() * 360, x = pos.x + Math.cos(a) * d, y = pos.y + Math.sin(a) * d, t = tileAt(x, y);
+        if (solidAt(x, y) || t === TL.ROAD || t === TL.WATER || (sit && t === TL.BRICK)) continue;
+        if (S.peds.some((o) => !o.dead && Math.hypot(o.x - x, o.y - y) < 14)) continue;
+        X.spawnJunk(x, y, sit); want--;
+      }
+    }
+  };
 })();

@@ -7,7 +7,7 @@
   const C = (GT.CAST = {
     ketser: { name: 'Ketser', look: { skin: '#b8825a', hair: '#1a1410', style: 'hood', shirt: '#1c1c24', pants: '#22304a', shoes: '#f0f0f0', acc: ['chain'] }, port: { skin: '#b8825a', hair: '#1a1410', style: 'hood', shirt: '#1c1c24', acc: ['chain'], bg: '#7aa0b8', brows: 'flat', mouth: 'flat' } },
     mama: { name: 'Mama Ketser', look: { skin: '#e8c4a0', hair: '#a8a8a8', style: 'bun', shirt: '#e87aa0', pants: '#6a5a8a', acc: ['glasses', 'apron'] }, port: { skin: '#e8c4a0', hair: '#a8a8a8', style: 'bun', shirt: '#e87aa0', acc: ['glasses', 'apron'], mouth: 'smile', bg: '#e8c8a8', brows: 'happy' } },
-    dolf: { name: 'Dikke Dolf', look: { skin: '#e8b898', hair: '#4a3a2a', style: 'bald', shirt: '#f4f0e8', pants: '#3a3a44', fat: 2, acc: ['paperhat', 'stache', 'apron'] }, port: { skin: '#e8b898', hair: '#4a3a2a', style: 'bald', shirt: '#f4f0e8', fat: 1, acc: ['paperhat', 'stache'], mouth: 'grin', bg: '#e8d078', brows: 'happy' } },
+    dolf: { name: 'Gekke Ahmet', look: { skin: '#d8a880', hair: '#2a1c14', style: 'bald', shirt: '#f4f0e8', pants: '#3a3a44', fat: 2, acc: ['paperhat', 'stache', 'apron'] }, port: { skin: '#d8a880', hair: '#2a1c14', style: 'bald', shirt: '#f4f0e8', fat: 1, acc: ['paperhat', 'stache'], mouth: 'grin', bg: '#e8d078', brows: 'happy' } },
     gerrie: { name: 'Gerrie Gordijn', look: { skin: '#e8c4a8', hair: '#8a8a8a', style: 'comb', shirt: '#8a7a5a', pants: '#5a5a4a', acc: ['glasses'] }, port: { skin: '#e8c4a8', hair: '#8a8a8a', style: 'comb', shirt: '#8a7a5a', acc: ['glasses'], mouth: 'frown', brows: 'angry', bg: '#b8c8a8' } },
     rudi: { name: 'Rudi Raaf', look: { skin: '#ead0b4', hair: '#101018', style: 'wild', shirt: '#14141c', pants: '#14141c', acc: ['bow'] }, port: { skin: '#ead0b4', hair: '#101018', style: 'wild', shirt: '#14141c', acc: ['bow'], mouth: 'grin', brows: 'raised', bg: '#a8a0c8' } },
     bitterbal: { name: 'Big Bitterbal', look: { skin: '#a8703e', hair: '#111', style: 'beanie', cap: '#3a3a44', shirt: '#d8a020', pants: '#222', acc: ['shades', 'chain', 'grill'], fat: 1 }, port: { skin: '#a8703e', hair: '#111', style: 'beanie', cap: '#3a3a44', shirt: '#d8a020', acc: ['shades', 'chain', 'grill'], mouth: 'grin', bg: '#c8a050' } },
@@ -21,6 +21,7 @@
     trainer: { name: 'Trainer Tjeerd', look: { skin: '#c89868', hair: '#111', style: 'bald', shirt: '#3a6ad0', pants: '#222', acc: ['shades'] }, port: { skin: '#c89868', hair: '#111', style: 'bald', shirt: '#3a6ad0', acc: ['shades'], mouth: 'grin', bg: '#9ac0e8' } },
     kees: { name: 'Kledingkees', look: { skin: '#e8c4a0', hair: '#7a4a2a', style: 'short', shirt: '#2aa88a', pants: '#222' }, port: { skin: '#e8c4a0', hair: '#7a4a2a', style: 'short', shirt: '#2aa88a', mouth: 'smile', bg: '#a8e0d0' } },
     croupier: { name: 'Croupier Cor', look: { skin: '#e8c4a0', hair: '#222', style: 'comb', shirt: '#f4f4f4', pants: '#111', acc: ['bow', 'stache'] }, port: { skin: '#e8c4a0', hair: '#222', style: 'comb', shirt: '#f4f4f4', acc: ['bow', 'stache'], mouth: 'smile', brows: 'raised', bg: '#8a3a5a' } },
+    ivo: { name: 'Impresario Ivo', look: { skin: '#cbb59c', hair: '#5a4a3a', style: 'wild', shirt: '#6a5a68', pants: '#3a3a3a', shoes: '#5a4a3a', acc: ['stache'], thin: true }, port: { skin: '#cbb59c', hair: '#5a4a3a', style: 'wild', shirt: '#6a5a68', acc: ['stache'], mouth: 'frown', brows: 'flat', bg: '#8a8a78' } },
     spuiter: { name: 'Spuiter Sjaak', look: { skin: '#d8a880', hair: '#555', style: 'short', shirt: '#e07a2a', pants: '#333', acc: ['cap'], cap: '#e07a2a' }, port: { skin: '#d8a880', hair: '#555', style: 'short', shirt: '#e07a2a', acc: ['cap'], cap: '#e07a2a', mouth: 'smile', bg: '#e8c898' } },
   });
   GT.portraitFor = (id) => GT.spr.portraitURL(C[id].port);
@@ -52,6 +53,9 @@
     barkIdle: ['Ik ben vannacht gestorven. Het viel mee.', 'Mijn vrouw is weg. De hond is gebleven. Ik weet niet wie ik mis.', 'Ik heb een tumor. Hij heet Henk. We hebben een band.', 'Ik wil niks. Ik wil alleen dat jij weggaat.', 'Ik ruik naar kroket en ik vind het prima.', 'Ik heb vandaag drie keer gehuild. Bij de Gamma.', 'Mijn kat kijkt naar me. Alsof ik iets moet.', 'Kets of Tilly? Het is allemaal één grote parkeerplaats.', 'Ik was ooit iemand. Nu ben ik dit.', 'Heb jij ook zo\'n zin om iemand iets aan te doen?', 'Mijn buurman heeft een drone. Ik heb een bijl. We komen eruit.', 'Als ik dood ben mag je mijn fiets. Hij heeft geen zadel.', 'Ik heb honger. Maar niet voor eten.', 'Zeg jongen. Ben jij die gast van het nieuws? Nee? Jammer.', 'Ik zei geen mayo op een kroket! Ik zei het twee keer!', 'Mijn leven is een wachtkamer zonder tijdschriften.'],
     barkCop: ['Stop! Of ik doe iets met mijn gezicht!', 'U staat onder arrest! Het is niet persoonlijk!', 'Handen omhoog! Of omlaag! Maakt mij niks uit!', 'Ik heb hier een formulier voor!', 'Blijf staan! Ik ben ook bang!', 'In naam van de wet en mijn vrouw!'],
     barkCarjack: ['Hé! Mijn auto! Ik moet naar de Gamma!', 'Dief! Ik heb er net nog gras uitgehaald!', 'Mijn stoelverwarming!', 'Er ligt een lijk in de kofferbak! Neem hem maar mee!', 'Hij is niet van mij! Maar ik hou van hem!'],
+    junkBeg: ['Heb je een euro? Voor de bus. Er is geen bus.', 'Mijn vrouw is weg. Mijn tanden ook. Heb je wat?', 'Ik ben niet dakloos. Ik ben tussen huizen.', 'Ik was ooit accountant. Dat was het begin van het einde.', 'Heb je vuur? Of een reden?', 'Ik heb een plan. Het is alleen kwijt.', 'Een tientje en ik vergeet dat ik je gezien heb.', 'Ik ruik naar de dood. Maar goedkoop.', 'Mijn dealer is ook mijn beste vriend. Dat is erger.', 'Een muntje? Ik beloof dat ik het niet aan eten besteed.', 'Ken jij Piet? Piet kent mij. Piet heeft me nodig.'],
+    junkSit: ['Ssst. Ik ben in gesprek met mijn leverancier.', 'Dit is geen pijp. Dit is een hobby met uitzicht.', 'Ik rook alleen in het weekend. Het is altijd weekend.', 'Niet kijken. Dit is een privezaak.', 'Mijn pijp is trouwer dan mijn ex.', 'Ga weg. Je staat tussen mij en mijn ziel.', 'Jongen. Ga studeren. Of kom zitten.', 'Ik zie dingen. Jij ook. Jij bent er een.'],
+    junkHit: ['Slaan helpt niet. Ik voel niks. Dat is het hele punt.', 'Doe maar. Het is de leukste aandacht van de week.', 'Au. Ik voelde iets. Bedankt.'],
     wasted: ['Je lag zo lekker. Opstaan hoeft niet.', 'Dood. Het viel mee. Vooral stil.', 'Je moeder wordt gebeld. Ze neemt niet op.', 'Kapot. Zoals je kansen.', 'Ik zie het licht. Het is de Gamma.', 'Het ziekenhuis stuurt de rekening. Naar je erfgenamen. Je hebt geen erfgenamen. Naar de hond.'],
     busted: ['Je hebt het recht te zwijgen. Doe dat dan ook.', 'Agent Van Beek: "Ik zie wat je deed. Ik heb er een mening over. Ik hou hem voor me."', 'Je mag één telefoontje. Je hebt niemand.', 'De cel ruikt naar kapsalon. Dat is geen toeval. Dat is straf.', 'Agent Van Beek: "Handboeien zijn voor het vertrouwen."', 'Je zit. Je denkt na. Er komt niks. Dat is de straf.'],
     tips: ['Tip: eet je te veel frikandellen, dan wordt je dik. Ook als je niks eet.', 'Tip: Spuit en Zo maakt alles schoon. Behalve je geweten. Dat is een kwestie van tijd.', 'Tip: de politie houdt van donuts. In Nederland houden ze van kaassoufflé en jouw ellende.', 'Tip: de gym maakt je sterker, het frietkot maakt je gelukkig. Kies maar wie je moeder moet teleurstellen.', 'Tip: springen kan met X. Probeer het bij de politie. Het helpt niet, maar je ziet er sportief uit.', 'Tip: chill is een staat van zijn. Agenten kunnen er ook in komen. Vraag Menno.', 'Tip: een kapsalon geeft meer HP dan een salade. Een salade geeft meer schuldgevoel. Reken maar uit.'],
@@ -65,13 +69,13 @@
 
   /* ---------- winkels ---------- */
   GT.SHOPS = {
-    frietkot: { title: 'DE VETTE HAP', who: 'dolf', hello: 'Wat mag het zijn? De frikandel is vers. Hij is gisteren gestorven. De saus is geheim. De rest is vet.' },
-    kapper: { title: 'KAPSALON KARIN', who: 'karin', hello: 'Knippen, kleuren of roddelen? Dat laatste is gratis. Ik weet dingen over je moeder.' },
-    gym: { title: 'SPIERBAL GYM', who: 'trainer', hello: 'Geen pijn, geen gain! Geen gain, geen Instagram! Geen Instagram, geen mens!' },
-    wapens: { title: 'AMMU-PIET', who: 'piethuis', hello: 'Alles legaal. Vrijwel. Wat niet legaal is, is in elk geval vers.' },
-    kleren: { title: 'KLEDING KEES', who: 'kees', hello: 'Ik heb hoodies in alle kleuren. Zwart is er ook. Dat is geen kleur maar een houding.' },
-    spray: { title: 'SPUIT EN ZO', who: 'spuiter', hello: 'Opnieuw gespoten? Dan ben je een ander mens. Voor de politie dan. Voor God blijf je dezelfde.' },
-    casino: { title: 'KANSINO', who: 'croupier', hello: 'De bank wint altijd. Net als mijn ex. Die won alles. Ook de hond.' },
+    frietkot: { title: 'DE VETTE HAP', who: 'dolf', hello: 'Wat mag het zijn? Ik heb frikandellen, kroketten en spijt. De spijt is gratis. De saus niet.' },
+    kapper: { title: 'KAPSALON KARIN', who: 'karin', hello: 'Knippen, kleuren of roddelen? Dat laatste is gratis. Ik weet dingen over je moeder. En over je oom. Vooral over je oom.' },
+    gym: { title: 'SPIERBAL GYM', who: 'trainer', hello: 'Geen pijn, geen gain! Geen gain, geen Instagram! Geen Instagram, geen mens! Je bent nu nog niemand, Ketser. Dat is een uitgangspunt.' },
+    wapens: { title: 'AMMU-PIET', who: 'piethuis', hello: 'Alles legaal. Vrijwel. Het enige dat hier niet legaal is, ben ik.' },
+    kleren: { title: 'KLEDING KEES', who: 'kees', hello: 'Hoodies in alle kleuren. Zwart ook. Dat is geen kleur maar een houding. Een depressie met capuchon.' },
+    spray: { title: 'SPUIT EN ZO', who: 'spuiter', hello: 'Opnieuw gespoten? Dan ben je een ander mens. Voor de politie dan. Voor God blijf je dezelfde sukkel.' },
+    casino: { title: 'KANSINO', who: 'croupier', hello: 'De bank wint altijd. Net als mijn ex. Die won alles. Ook de hond. Ook mijn zelfrespect.' },
     crackschuur: { title: 'DE CRACKSCHUUR', who: 'menno', hello: 'Welkom bij De Crackschuur. Koffie hebben we niet. Dat was de vorige eigenaar. Die is even weg. Onder de schuur.' },
     station: { title: 'NS-STATION', who: 'conducteur', hello: 'De trein vertrekt altijd op tijd. Dat zeggen we elk jaar. Dan lachen we. Dan huilen we.' },
   };
@@ -91,80 +95,80 @@
   GT.MISSIONS = [
     {
       id: 'm1', city: 'kets', start: 'frietkot', giver: 'dolf', title: 'Frikandel Speciaal', reward: 300,
-      intro: [['dolf', 'Ketser! Godzijdank! Een stel hangjongeren heeft mijn frikandellenkar gejat!'], ['ketser', 'Je speciaalste?'], ['dolf', 'M\'n allerspeciaalste. Ik heb de beste frikandel van heel Brabant. Letterlijk. Vraag maar aan de buurvrouw. En aan haar zus.'], ['ketser', 'Ik ga niet vragen waarom de buurvrouw dat weet.'], ['dolf', 'Goed zo. Ze hangen in het park. Sla ze KO, jongen. Netjes. Zonder saus.']],
+      intro: [["dolf", "Ketser! Ga zitten. Nee, blijf staan. Ze hebben mijn frikandellenkar gejat. Mijn KAR. Daar zit dertig jaar bakvet in. Dat is geen bakvet meer, dat is een erfenis."], ["ketser", "Wie?"], ["dolf", "Een paar hangjongeren. Zestien, zeventien. Geen ruggengraat, wel een capuchon. Ze hangen in het park, waar de gemeente het gras niet maait omdat ze het liever ziet wegrotten."], ["ketser", "Wil je dat ik ze aangeef?"], ["dolf", "Aangeven. Hahaha. Je bent echt van dit dorp. Nee, jongen. Je slaat ze bewusteloos. Netjes, zonder saus. Een slapend kind is ook maar een mens met minder opties."]],
       steps: [
         { t: 'goto', at: 'park', text: 'Ga naar het park', r: 40 },
         { t: 'kill', n: 3, who: 'thug', at: 'hangplek', text: 'Sla de hangjongeren KO', hostile: true },
         { t: 'goto', at: 'frietkot', text: 'Terug naar De Vette Hap', r: 28 },
       ],
-      outro: [['dolf', 'Mijn kar! Mijn bakolie! Mijn... gordijnen? Nee, die zijn van Gerrie.'], ['dolf', 'Hier is $300. En een kapsalon. Die eet je nu op, zo heet is-ie niet.']],
+      outro: [["dolf", "Mijn kar. Mijn bakolie. Alles is er nog. Alleen de vrolijkheid niet. Die was er nooit."], ["dolf", "Hier is $300. En een vergeelde dürüm döner. Drie weken oud. Hij kijkt je aan. Niet terugkijken."], ["ketser", "Ik ga hem niet opeten."], ["dolf", "Dat zeggen ze allemaal. Tot het donker wordt."]],
     },
     {
       id: 'm2', city: 'kets', start: 'gerrie', giver: 'gerrie', title: 'Gordijnen Dicht', reward: 400,
-      intro: [['gerrie', 'Jij daar! Dat jong met die capuchon! Het is elf uur \'s morgens en ik hoor BASDREUNEN!'], ['ketser', 'Meneer, dat is een nummer. Het heet "Kapsalon Remix".'], ['gerrie', 'Ik noem dat een aanslag op mijn tuinkabouter. De buurman heeft een snelle auto. Breng die weg. Ik heb er een formulier voor.'], ['ketser', 'Wil je dat ik zijn auto steel?'], ['gerrie', 'Ik wil niks. Ik zeg alleen dat hij op de oprit staat en dat de sleutels erin zitten. En dat ik niks gezien heb.']],
+      intro: [["gerrie", "Jij daar. Capuchon. Het is elf uur 's ochtends en ik hoor BASDREUNEN. Mijn pacemaker doet mee. Ik ben eenenzeventig en ik moet dansen."], ["ketser", "Meneer, dat is een nummer. Het heet 'Kapsalon Remix'."], ["gerrie", "Het is een aanslag. Op mijn tuinkabouter, op mijn rust, op het restje leven dat ik nog heb. De buurman start zijn oranje sportwagen om half zeven. Hij kijkt me aan terwijl hij gas geeft."], ["ketser", "Wat wil je dat ik doe?"], ["gerrie", "Ik wil niks. Ik zeg alleen dat de sleutels erin zitten. En dat ik niks heb gezien. Ik zie al jaren niks. Mijn ogen zijn mijn beste alibi."], ["gerrie", "Zet hem in mijn garage. Rustig rijden, hè. Ik heb een reputatie. Op papier."]],
       steps: [
         { t: 'getcar', car: 'sport', at: 'gerrie', off: [60, 40], text: 'Pak de oranje auto van de buurman' },
         { t: 'goto', at: 'garage', text: 'Rij de auto naar de garage (rustig aan!)', r: 36, needCar: true },
       ],
-      outro: [['gerrie', 'Mooi. Nu is het stil. Alleen de stilte en ik. En de kabouter.'], ['gerrie', 'Hier is $400. Niet zeggen dat ik het gedaan heb.']],
+      outro: [["gerrie", "Stilte. Eindelijk. Hoor je dat? Dat is het geluid van een man die wint."], ["gerrie", "Hier is $400. Als iemand vraagt: ik was thuis. Ik ben altijd thuis. Dat is mijn tragedie."]],
     },
     {
       id: 'm3', city: 'kets', start: 'home', giver: 'mama', title: 'IJsco-Run', reward: 500, unlock: 'tilly',
-      intro: [['mama', 'Ketser, jongen! Een ijscoman heeft mijn pinpas meegenomen met een bolletje stracciatella!'], ['ketser', 'Mama, dat gebeurt je elke zomer.'], ['mama', 'Deze keer heeft hij hem NIET teruggegeven. Piet Pistache heet-ie. Ram dat busje tot hij stilstaat.'], ['ketser', 'Mama...'], ['mama', 'En neem een jas mee. Het is fris.']],
+      intro: [["mama", "Ketser, schat. De ijscoman heeft mijn pinpas. Ik gaf hem die voor een bolletje stracciatella en hij gaf hem niet terug. Zo gaat dat. Daar ben ik aan gewend. Eerst mannen, nu ijsco's."], ["ketser", "Mama, dat gebeurt elke zomer."], ["mama", "En elke zomer neem ik het hem minder kwalijk. Dat is het gevaarlijke. Piet Pistache heet hij. Ram dat busje tot hij stilstaat. Of tot hij erin blijft, dat maakt mij niet uit."], ["ketser", "Mama..."], ["mama", "En neem een jas mee. Je vader had ook geen jas. Kijk waar hij nu is."], ["ketser", "Waar is hij?"], ["mama", "Geen idee. Maar hij had geen jas."]],
       steps: [
         { t: 'ram', n: 4, car: 'icecream', at: 'ijsco', text: 'Piet Pistache vlucht! Ram zijn ijscowagen', hint: 'Zoek een auto en rijd erachteraan' },
         { t: 'goto', at: 'home', text: 'Breng de pinpas terug naar Mama', r: 30 },
       ],
-      outro: [['piet', 'Oké, oké! Ik dacht dat het mijn klantenkaart was! Hier!'], ['mama', 'Dank je, schat. Er ligt nog een broodje in de keuken. En als je naar Tilly gaat: draag een muts.'], ['ketser', 'Tilly?'], ['mama', 'Er heeft een Rudi gebeld. Hij klonk als een man die niet gelukkig is, maar het wel leuk vindt.']],
+      outro: [["piet", "Oké, oké! Ik dacht dat het een klantenkaart was! Tien ijsjes en de elfde is gratis! Ik ben ook maar een man met een belletje!"], ["mama", "Dank je, schat. Er ligt een broodje in de keuken. Van gisteren. Net als alles hier. Ik ook."], ["mama", "Oh, en er heeft een Rudi gebeld. Uit Tilly. Hij klonk als een man die ongelukkig is en dat lekker vindt."], ["ketser", "Tilly?"], ["mama", "Draag een muts. Het is er koud en de mensen zijn er hartelijk. Dat is erger."]],
     },
     {
       id: 'm4', city: 'kets', start: 'station', giver: 'conducteur', title: 'Kruikenstad Roept', reward: 200,
-      intro: [['conducteur', 'Meneer Ketser? Ik heb een kaartje voor u. Van een zekere Rudi Raaf.'], ['ketser', 'Wie is dat?'], ['conducteur', 'Geen idee. Hij betaalde in pepernoten. Ik heb ze gegeten. Neem de trein naar Tilly, of rij via de snelweg.']],
+      intro: [["conducteur", "Meneer Ketser? Ik heb een kaartje voor u. Van een zekere Rudi Raaf. Betaald in pepernoten. Ik heb ze opgegeten. Gewogen, geteld en opgegeten. Dat is mijn werk."], ["ketser", "Wie is die Rudi?"], ["conducteur", "Ik ben conducteur, geen priester. Ik vraag niet wie iemand is. Ik vraag alleen wie betaald heeft. Dat was niemand. Hij gaf pepernoten."], ["conducteur", "Neem de trein naar Tilly. Of rij zelf, via de snelweg. De trein heeft vertraging. De snelweg ook. Het leven heeft vertraging."]],
       steps: [{ t: 'goto', city: 'tilly', at: 'theater', text: 'Reis naar Tilly en ga naar de Schouwburg', r: 36, hint: 'Via NS-station of de snelweg (noordkant)' }],
-      outro: [['rudi', 'Daar is ons talent. Ik heb u horen komen. Met mijn oren. Die werken nog.']],
+      outro: [["rudi", "Daar is ons talent. Ik hoorde u komen. Met mijn oren. Die werken nog. Mijn ziel niet, maar mijn oren wel."]],
     },
     {
       id: 'm5', city: 'tilly', start: 'theater', giver: 'rudi', title: 'De Hoed Is Een Mening', reward: 500,
-      intro: [['rudi', 'Meneer Ketser. Ik ben Rudi Raaf. Beroepsmatig ongemakkelijk. Ik heb vijf carnavalshoeden nodig voor mijn nieuwe voorstelling.'], ['ketser', 'Wat voor voorstelling?'], ['rudi', '"De Hoed Is Een Mening". Het gaat over een man, een hoed en zijn onvermogen om te vertrekken.'], ['ketser', 'Is dat een grap?'], ['rudi', 'Nee. Dat is kunst. Kunst is een grap waar niemand om lacht tot na de subsidie.']],
+      intro: [["rudi", "Meneer Ketser. Rudi Raaf. Beroepsmatig ongemakkelijk, privé nog erger. Ik heb vijf carnavalshoeden nodig voor mijn nieuwe voorstelling."], ["ketser", "Waar gaat het over?"], ["rudi", "'De Hoed Is Een Mening.' Een man, een hoed en zijn onvermogen om te vertrekken. Aan het eind sterft hij. De hoed niet."], ["ketser", "Is dit een grap?"], ["rudi", "Nee. Kunst. Kunst is een grap waar niemand om lacht tot na de subsidie. Zoek die hoeden. Ze liggen overal. Ik heb ze er zelf neergegooid. Dat noemen we regie."]],
       steps: [
         { t: 'collect', n: 5, what: 'hoed', text: 'Verzamel de carnavalshoeden' },
         { t: 'goto', at: 'theater', text: 'Lever de hoeden af bij Rudi', r: 36 },
       ],
-      outro: [['rudi', 'Vijf hoeden. Vijf meningen. Ik ben ontroerd. Het is bijna alsof ik iets voel.'], ['rudi', 'Hier is $500. Bewaar de bon niet.']],
+      outro: [["rudi", "Vijf hoeden. Vijf meningen. Ik ben ontroerd. Ik voel iets. Het is vast mijn blaas."], ["rudi", "Hier is $500. Bewaar de bon niet. Dit gesprek heeft nooit plaatsgevonden. Net als mijn jeugd."]],
     },
     {
       id: 'm6', city: 'tilly', start: 'theater', giver: 'rudi', title: 'Het Decor Moet Mee', reward: 700,
-      intro: [['rudi', 'Het decor staat bij de kade. In een busje. Dat mijn ex-impresario "per ongeluk" op slot zette.'], ['ketser', 'En de politie?'], ['rudi', 'De politie vindt dat ik het busje niet mag hebben. Ik vind van wel. We zijn het oneens. Dat noemen ze een rechtszaak.'], ['ketser', 'Ik ga het niet vragen.'], ['rudi', 'Goed. Rij het naar de Schouwburg. Probeer niet geschaduwd te worden. Of juist wel. Dat past bij het stuk.']],
+      intro: [["rudi", "Het decor staat bij de kade. In een busje dat mijn ex-impresario op slot heeft gedaan. Hij zegt: per ongeluk. Hij zegt alles per ongeluk. Zijn kinderen ook."], ["ketser", "En de politie?"], ["rudi", "De politie vindt dat het busje van hem is. Ik vind van mij. We zijn het oneens. Dat noemen ze een rechtszaak. Ik noem het een gesprek met een bijl."], ["ketser", "Ik ga niet vragen of dat letterlijk is."], ["rudi", "Goed. Rij het naar de Schouwburg. Laat je maar volgen, dat past bij het stuk. De hoofdpersoon wordt ook achtervolgd. Door zijn jeugd."]],
       steps: [
-        { t: 'getcar', car: 'van', at: 'kade', off: [30, 20], text: 'Pak het decor-busje bij de kade' },
+        { t: 'getcar', car: 'van', at: 'kade', off: [30, 20], text: 'Pak het decor-busje bij de kade', junk: 'ivo', talk: [['ivo', 'Ah. De jongen van Rudi. Wacht. Ik ken je niet. Maar ik ken die blik. Je hebt ook honger.'], ['ketser', 'Ik zoek het busje met het decor.'], ['ivo', 'Mijn busje. Ik was impresario. Ik had een vrouw, twee kinderen en een Volvo. Nu heb ik een pijp en een busje waar ik niet meer in mag.'], ['ketser', 'Rudi zegt dat het per ongeluk was.'], ['ivo', 'Rudi liegt. Ik heb dat busje niet op slot gedaan. Ik was er te stoned voor. Ik heb de sleutels geruild met een duif.'], ['ketser', 'Een duif.'], ['ivo', 'Hij gaf me een idee. Het was een slecht idee. Neem het busje. Het staat open. Alles staat open. Ook ik.'], ['ivo', 'En als je Rudi ziet: zeg dat ik niet meer boos ben. Ik ben niks meer. Dat is rustig.']] },
         { t: 'wanted', level: 2 },
         { t: 'goto', at: 'theater', text: 'Breng het busje naar de Schouwburg', r: 40, needCar: true },
         { t: 'escape', text: 'Schud de politie af' },
       ],
-      outro: [['rudi', 'Het decor is binnen! En ik ook! En de politie buiten! Perfect. Dat noemen wij "theater".']],
+      outro: [["rudi", "Het decor is binnen! Ik ben binnen! De politie is buiten! Perfect. Dat noemen wij theater. In de rest van het land heet het een aanhouding."], ["ketser", "Ivo zit nog bij de kade. Hij zegt dat hij niet meer boos is."], ["rudi", "Natuurlijk niet. Hij voelt niks meer. Dat is zijn beste rol."]],
     },
     {
       id: 'm7', city: 'tilly', start: 'theater', giver: 'rudi', title: 'Eindje Roept', reward: 300, unlock: 'eindje',
-      intro: [['rudi', 'In Eindje zit een rapper. Big Bitterbal. Hij zegt dat jij geen bars hebt. Alleen bartenders.'], ['ketser', 'Dat is een goeie. Dat moet ik onthouden.'], ['rudi', 'Ga erheen. Clubje Neon. Doe een battle. Verlies niet. Verlies is voor gemeenteraden.']],
+      intro: [["rudi", "In Eindje woont een rapper. Big Bitterbal. Hij zegt dat jij geen bars hebt. Alleen bartenders."], ["ketser", "Die was goed. Die ga ik onthouden."], ["rudi", "Dat is het probleem met goede grappen. Ze komen altijd van de verkeerde mensen. Ga naar Club Neon en doe een battle. Verlies niet. Verlies is voor gemeenteraden. En voor mijn vader."]],
       steps: [{ t: 'goto', city: 'eindje', at: 'club', text: 'Ga naar Club Neon in Eindje', r: 36, hint: 'Via NS-station of de snelweg (oostkant)' }],
-      outro: [['bitterbal', 'Moet je nou kijken. Het jongetje uit De Kets.']],
+      outro: [["bitterbal", "Moet je nou kijken. Het jongetje uit De Kets. Ruikt naar frituurvet en onderdrukte woede. Welkom."]],
     },
     {
       id: 'm8', city: 'eindje', start: 'club', giver: 'bitterbal', title: 'Rap Battle', reward: 1000,
-      intro: [['bitterbal', 'Ketser. Ik ben Big Bitterbal. Ik ben knapperig van buiten en zacht van binnen. Net als mijn ego.'], ['ketser', 'Ik hoorde dat jij mij niet serieus neemt.'], ['bitterbal', 'Ik neem niemand serieus. Zelfs mijn belastingadviseur. Laten we battlen. Timing is alles, net als bij mijn eerste date.'], ['ketser', 'Je hebt geen eerste date gehad.'], ['bitterbal', 'Exact. Timing.']],
+      intro: [["bitterbal", "Ketser. Big Bitterbal. Knapperig van buiten, zacht van binnen, en een kern die niemand wil kennen. Net als mijn ego."], ["ketser", "Ik hoorde dat jij mij niet serieus neemt."], ["bitterbal", "Ik neem niemand serieus. Mijn belastingadviseur niet. Mijn moeder niet. Mijn eigen gezicht niet, dat zie je zo. Laten we battlen. Timing is alles. Net als bij mijn eerste date."], ["ketser", "Je hebt geen eerste date gehad."], ["bitterbal", "Exact. Timing."]],
       steps: [{ t: 'rap', foe: 'bitterbal', text: 'Win de rap battle' }],
-      outro: [['bitterbal', 'Wat een bars. Ik heb er een zere buik van gekregen. Respect.'], ['bitterbal', 'Eén ding nog: de wethouder heeft mijn tourvergunning ingetrokken. Hij zit in het Gemeentehuis met zijn lijfwachten.']],
+      outro: [["bitterbal", "Wat een bars. Ik heb er een zere buik van. Of het is de kapsalon van gisteren. Respect."], ["bitterbal", "Eén ding nog. De wethouder heeft mijn tourvergunning ingetrokken. Hij zit in het Gemeentehuis met zijn lijfwachten. Zijn schuldgevoel heeft hij thuisgelaten. Dat doet hij altijd."]],
     },
     {
       id: 'm9', city: 'eindje', start: 'club', giver: 'bitterbal', title: 'Het Gemeentehuis', reward: 2000,
-      intro: [['bitterbal', 'Wethouder Wanbeleid heeft mijn vergunning ingetrokken omdat mijn bassen "te Brabants" zijn.'], ['ketser', 'Dat is toch geen reden?'], ['bitterbal', 'Dat is het enige wat hij als argument had. Hij heeft ook lijfwachten. Geen koekjes meer.'], ['ketser', 'Ik ga er niet vechten voor een vergunning.'], ['bitterbal', 'Het gaat niet om de vergunning. Het gaat om het principe. En om het gratis eten in het Gemeentehuis.']],
+      intro: [["bitterbal", "Wethouder Wanbeleid heeft mijn vergunning ingetrokken. Mijn bassen zijn 'te Brabants'. Dat zei hij hardop. Met zijn mond."], ["ketser", "Is dat een reden?"], ["bitterbal", "Het is het enige wat hij had. Verder heeft hij lijfwachten, een dure pen en een vrouw die hem haat. Geen koekjes meer in dat gebouw."], ["ketser", "Ik ga niet vechten voor een vergunning."], ["bitterbal", "Het gaat niet om de vergunning. Het gaat om het principe. En om het gratis eten in het Gemeentehuis. Er staat een schaal worstenbroodjes. Dat is corruptie met bladerdeeg."]],
       steps: [
         { t: 'goto', at: 'gemeentehuis', text: 'Ga naar het Gemeentehuis', r: 60 },
         { t: 'kill', n: 8, who: 'security', at: 'gemeentehuis', text: 'Schakel de lijfwachten uit', hostile: true },
         { t: 'escape', text: 'Schud de politie af', level: 3 },
         { t: 'goto', at: 'club', text: 'Terug naar Club Neon', r: 36 },
       ],
-      outro: [['wethouder', 'Dit is een rechtszaak! Een inval! Een... een misverstand!'], ['bitterbal', 'Hier is je deel van de buit. En een vergeelde dürüm döner. Drie weken oud. Hij kijkt je aan.'], ['ketser', 'Van De Kets naar Eindje. Via Tilly.'], ['bitterbal', 'Nu moet je alleen nog terug naar huis. Ik rij niet mee, ik heb een afspraak met mijn eigen schaduw.']],
+      outro: [["wethouder", "Dit is een rechtszaak! Een inval! Een... een misverstand! Ik ben democratisch gekozen! Door mijn zwager en twee zwevende kiezers!"], ["bitterbal", "Hier is je deel van de buit. En een vergeelde dürüm döner. Drie weken oud. Hij kijkt je aan."], ["ketser", "Van De Kets naar Eindje. Via Tilly. Voor een worstenbroodje."], ["bitterbal", "Zo begint elke revolutie. Nu moet je nog naar huis. Ik rij niet mee, ik heb een afspraak met mijn schaduw. Hij is gestopt met praten."]],
       finale: true,
     },
   ];

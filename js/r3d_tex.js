@@ -43,7 +43,7 @@
     const rr = (a, b) => a + rnd() * (b - a);
     const pick = (a) => a[(rnd() * a.length) | 0];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const t = tiles[I(x, y)], ox = x * ts, oy = y * ts;
+      const t = M.cv && M.cv[I(x, y)] ? M.under[I(x, y)] : tiles[I(x, y)], ox = x * ts, oy = y * ts;
       let pal, n = 10, base;
       if (t === TL.GRASS) { pal = col.grass; n = 26; } else if (t === TL.ROAD) { pal = col.road; n = 9; } else if (t === TL.WALK) { pal = col.walk; n = 8; }
       else if (t === TL.SAND) { pal = col.sand; n = 22; } else if (t === TL.WATER) { pal = col.water; n = 5; } else if (t === TL.BRICK) { pal = col.brick; n = 5; } else { pal = col.asph; n = 8; }
@@ -98,7 +98,7 @@
       if (x % 2 === 1) px(g, '#ebe8e0', x * ts, y * ts, 2, ts);
       if (y % 3 === 0) px(g, '#ebe8e0', x * ts, y * ts, ts, 2);
     }
-    // schaduwbanden langs de wegranden (stoeprand-achtige donkere rand op de stoep)
+    if (GT.paintLanes) GT.paintLanes(g, M, sc, true);
     return c;
   };
 
@@ -234,6 +234,22 @@
       const ox = S.cx, oy = S.cy; S.cx += tw + 2; S.rowH = Math.max(S.rowH, th);
       px(x, '#1c1c28', ox, oy, tw, th); px(x, col, ox, oy, tw, 2); px(x, col, ox, oy + th - 2, tw, 2); px(x, '#24243a', ox + 2, oy + 2, tw - 4, th - 4);
       GT.font.draw(x, text, ox + 6, oy + 4, col, sc);
+      return (S.map[key] = { x: ox, y: oy, w: tw, h: th, uw: tw / 2, uh: th / 2 });
+    };
+    /* wegwijzer (blauw, wit) en plaatsnaambord (wit, zwart) met optionele pijl */
+    S.addX = function (text, kind, arrow) {
+      const key = 'X|' + text + '|' + kind + '|' + (arrow || '');
+      if (S.map[key]) return S.map[key];
+      const sc = 2, town = kind === 'town', aw = arrow ? 20 : 0, tw = GT.font.width(text, sc) + 12 + aw, th = 22;
+      if (S.cx + tw > 1024) { S.cx = 0; S.cy += S.rowH + 2; S.rowH = 0; }
+      const ox = S.cx, oy = S.cy; S.cx += tw + 2; S.rowH = Math.max(S.rowH, th);
+      const bg = town ? '#f6f4ea' : '#1d4fa6', fg = town ? '#1c1c28' : '#ffffff';
+      px(x, fg, ox, oy, tw, th); px(x, bg, ox + 2, oy + 2, tw - 4, th - 4);
+      GT.font.draw(x, text, ox + 6 + (arrow === 'l' ? aw : 0), oy + 6, fg, sc);
+      if (arrow) {
+        x.save(); x.translate(arrow === 'l' ? ox + 12 : ox + tw - 12, oy + th / 2); x.rotate({ r: 0, d: Math.PI / 2, l: Math.PI, u: -Math.PI / 2 }[arrow]);
+        x.fillStyle = fg; x.fillRect(-7, -1.5, 10, 3); x.beginPath(); x.moveTo(2, -5.5); x.lineTo(9, 0); x.lineTo(2, 5.5); x.fill(); x.restore();
+      }
       return (S.map[key] = { x: ox, y: oy, w: tw, h: th, uw: tw / 2, uh: th / 2 });
     };
     S.finish = function () { S.tex = mkTex(c, {}); return S.tex; };

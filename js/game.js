@@ -71,7 +71,7 @@
     Object.assign(S, fresh());
     S.look = look;
     GT.loadCity('kets', 'start');
-    if (!GT._demo) toast('Welkom in De Kets. Hier gebeurt niks. Loop naar Dikke Dolf bij De Vette Hap. Daar gebeurt ook niks. Maar met mayo.', 6000);
+    if (!GT._demo) toast('Welkom in De Kets. Hier gebeurt niks. Loop naar Gekke Ahmet bij De Vette Hap. Daar gebeurt ook niks. Maar met mayo.', 6000);
   };
   GT.save = function () {
     if (!S.p || GT._demo) return;   // demo-wereld van het titelscherm schrijft nooit over je opslag heen
@@ -163,12 +163,23 @@
     const cruise = D.v * (ai.mode === 'flee' ? 0.72 : 0.42);
     // obstakel vooruit?
     const ahx = c.x + Math.cos(c.ang) * 22, ahy = c.y + Math.sin(c.ang) * 22;
-    let block = false;
-    for (const o of S.cars) { if (o !== c && !o.wreck && Math.abs(o.x - ahx) < 13 && Math.abs(o.y - ahy) < 13) { block = true; break; } }
-    if (!block && !S.p.car && Math.abs(S.p.x - ahx) < 10 && Math.abs(S.p.y - ahy) < 10) block = true;
-    if (!block) for (const e of S.peds) { if (!e.dead && Math.abs(e.x - ahx) < 9 && Math.abs(e.y - ahy) < 9) { block = true; break; } }
-    if (block && ai.mode !== 'flee') { c.sp = Math.max(0, c.sp - 260 * dt); if (c.sp < 5 && Math.random() < dt * 0.4) { A.sfx('horn'); } }
-    else c.sp += (cruise - c.sp) * Math.min(1, dt * 1.4);
+    let block = false, by = 0; // by: 1 = speler in de weg, 2 = andere auto, 3 = voetganger
+    for (const o of S.cars) { if (o !== c && !o.wreck && Math.abs(o.x - ahx) < 13 && Math.abs(o.y - ahy) < 13) { block = true; by = o === S.p.car ? 1 : 2; break; } }
+    if (!block && !S.p.car && Math.abs(S.p.x - ahx) < 10 && Math.abs(S.p.y - ahy) < 10) { block = true; by = 1; }
+    if (!block) for (const e of S.peds) { if (!e.dead && Math.abs(e.x - ahx) < 9 && Math.abs(e.y - ahy) < 9) { block = true; by = 3; break; } }
+    if (block && ai.mode !== 'flee') {
+      c.sp = Math.max(0, c.sp - 260 * dt);
+      if (c.sp < 5) { // claxon alleen op relevante momenten (zie A.honk: afstand, cooldowns, max. 1 tegelijk)
+        c.blkT = (c.blkT || 0) + dt; const t = c.blkT, h = c.hn | 0;
+        if (by === 1) { if (h === 0 && t > 0.9) { c.hn = 1; A.honk(c, 'tap'); } else if (h === 1 && t > 3.6) { c.hn = 2; A.honk(c, 'long'); } else if (h === 2 && t > 8) { c.hn = 3; A.honk(c, 'double'); } }
+        else if (by === 3) { if (h === 0 && t > 1.1) { c.hn = 1; if (Math.random() < 0.45) A.honk(c, 'tap'); } }
+        else if (h === 0 && t > 2.4) { c.hn = 1; if (Math.random() < 0.15) A.honk(c, 'tap'); }
+      }
+    } else {
+      c.blkT = 0; c.hn = 0; c.sp += (cruise - c.sp) * Math.min(1, dt * 1.4);
+      const pc = S.p.car; // bijna-aanrijding: zwaar geclaxonneerd door de ander
+      if (pc && pc !== c && Math.abs(pc.sp) > 90 && Math.abs(pc.x - c.x) < 30 && Math.abs(pc.y - c.y) < 30 && Math.random() < dt * 3) A.honk(c, 'near');
+    }
     ai.prog += (c.sp * dt) / T;
     while (ai.prog >= 1) {
       ai.prog -= 1; ai.tx += DX[ai.dir]; ai.ty += DY[ai.dir];
@@ -188,8 +199,15 @@
     c.ang += GT.angDiff(c.ang, ta) * Math.min(1, dt * 7);
   }
 
+  /* een hovercraft glijdt ook over water (maar niet de kaart af) */
+  function hoverSolid(x, y) {
+    const M = S.M, tx = Math.floor(x / T), ty = Math.floor(y / T);
+    if (tx < 1 || ty < 1 || tx >= M.w - 1 || ty >= M.h - 1) return true;
+    const i = ty * M.w + tx;
+    return M.tiles[i] === TL.WATER ? false : M.solid[i] === 1;
+  }
   function carCollideWorld(c, ox, oy, dt) {
-    const D = GT.CARS[c.type], hl = D.l * 0.42;
+    const D = GT.CARS[c.type], hl = D.l * 0.42, solidAt = D.hover ? hoverSolid : (x, y) => GT.solidAt(S.M, x, y);
     const px = c.x + Math.cos(c.ang) * hl, py = c.y + Math.sin(c.ang) * hl;
     const bx = c.x - Math.cos(c.ang) * hl, by = c.y - Math.sin(c.ang) * hl;
     if (solidAt(px, py) || solidAt(bx, by) || solidAt(c.x, c.y)) {
@@ -265,11 +283,15 @@
     else c.sp *= 1 - Math.min(1, 0.9 * dt);
     if (brake) c.sp *= 1 - Math.min(1, 3.2 * dt);
     c.sp = GT.clamp(c.sp, -D.v * 0.38, D.v);
-    const grip = Math.min(1, Math.abs(c.sp) / 45), sgn = c.sp >= 0 ? 1 : -1;
+    const grip = D.hover ? Math.min(1, 0.4 + Math.abs(c.sp) / 60) : Math.min(1, Math.abs(c.sp) / 45), sgn = c.sp >= 0 ? 1 : -1;
     c.ang += st * D.t * grip * sgn * (1 - Math.abs(c.sp) / D.v * 0.3) * dt * (brake && Math.abs(c.sp) > 60 ? 1.5 : 1);
     const ox = c.x, oy = c.y;
-    c.x += Math.cos(c.ang) * c.sp * dt; c.y += Math.sin(c.ang) * c.sp * dt;
-    carCollideWorld(c, ox, oy, dt);
+    if (D.hover) { // zweeft: glijdt na bij het sturen
+      const tx = Math.cos(c.ang) * c.sp, ty = Math.sin(c.ang) * c.sp, k = Math.min(1, dt * 2.4);
+      c.hvx = (c.hvx == null ? tx : c.hvx) + (tx - (c.hvx == null ? tx : c.hvx)) * k; c.hvy = (c.hvy == null ? ty : c.hvy) + (ty - (c.hvy == null ? ty : c.hvy)) * k;
+      c.x += c.hvx * dt; c.y += c.hvy * dt;
+    } else { c.x += Math.cos(c.ang) * c.sp * dt; c.y += Math.sin(c.ang) * c.sp * dt; }
+    if (carCollideWorld(c, ox, oy, dt) && D.hover) { c.hvx = 0; c.hvy = 0; }
     carVsCars(c, dt);
     // aanrijden voetgangers
     if (Math.abs(c.sp) > 42) for (const e of S.peds) {
@@ -290,7 +312,7 @@
     const D = GT.CARS[c.type], P = pos();
     const ta = Math.atan2(P.y - c.y, P.x - c.x), dd = dist(P.x, P.y, c.x, c.y);
     c.ai.t = (c.ai.t || 0) + dt;
-    if (S.wanted === 0 && dd > 380) { c.rm = true; return; }
+    if ((S.wanted === 0 && dd > 380) || (D.hover && S.wanted < 5 && dd > 300)) { c.rm = true; return; }
     let tgtSp = D.v * (S.wanted >= 3 ? 0.95 : 0.8);
     let diff = GT.angDiff(c.ang, ta);
     if (c.ai.rev > 0) { c.ai.rev -= dt; tgtSp = -D.v * 0.35; diff = -diff; }
@@ -415,6 +437,7 @@
       if (tg) { p.fx = Math.cos(ang); p.fy = Math.sin(ang); p.dir = dirOf(p.fx, p.fy); }
     }
   }
+  GT.enterCar = (c) => enterCar(c);
   function enterCar(c) {
     const p = S.p;
     if (c.wreck) return;
@@ -513,6 +536,8 @@
     if (e.dead) return;
     if (e.chill > 0) { e.chill = 0; e.sleeping = false; }
     e.hp -= dmg; e.hitT = 0.15;
+    if (e.junk && e.hp > 0 && Math.random() < 0.4) GT.bark(e, pick(GT.TXT.junkHit), 2.4);
+    if (e.state === 'sit' && e.hp > 0) { e.state = 'flee'; e.t = 6; e.fx = S.p.x; e.fy = S.p.y; e.smk = 0; }
     if (kx || ky) moveEnt(e, kx * 0.2, ky * 0.2, 0.2, 4);
     if (e.hp <= 0) {
       e.dead = true; e.state = 'dead'; e.t = 0; S.stats.kills += src === 'p' || src === 'car' || src === 'boom' ? 1 : 0;
@@ -538,6 +563,7 @@
     if (e.bark) { e.bark.t -= dt; if (e.bark.t <= 0) e.bark = null; }
     if (e.chill > 0 && GT.extras.chillTick(e, dt)) return;
     const dx = pp.x - e.x, dy = pp.y - e.y, d = Math.hypot(dx, dy) || 1;
+    if (e.junk && GT.extras.junkTick(e, dt, d)) return;
     let vx = 0, vy = 0, spd = 0;
     if (e.kind === 'cop' || e.kind === 'me') {
       if (S.wanted > 0) {
@@ -661,6 +687,7 @@
       if (solidAt(x, y) || t === TL.ROAD || t === TL.WATER) continue;
       GT.spawnPed('civ', x, y, {}); want--;
     }
+    if (GT.extras && GT.extras.junkPopulate) GT.extras.junkPopulate(initial, view, P, tileAt, solidAt);
     const traf = S.cars.filter((c) => c.ai && c.ai.mode === 'route').length;
     let wantC = 8 - traf; tries = 0;
     while (wantC > 0 && tries++ < 40) {
@@ -694,6 +721,14 @@
           const type = S.wanted >= 4 && Math.random() < 0.5 ? 'me' : 'cop';
           const c = sp && GT.spawnTraffic(sp.x, sp.y, { type, mode: 'route' });
           if (c) { c.driver = 'cop'; c.ai = { mode: 'chase', t: 0 }; c.col = GT.CARS[type].cols[0]; c.siren = true; c.sp = 70; c.ang = Math.atan2(P.y - c.y, P.x - c.x); }
+        }
+        if (S.wanted >= 5 && S.cars.filter((c) => c.type === 'copHover' && !c.wreck).length < 2) { // bij 5 sterren komen er politie-hovercrafts
+          for (let i = 0; i < 12; i++) {
+            const aa = Math.random() * 6.283, dd = rand(260, 380), x = P.x + Math.cos(aa) * dd, y = P.y + Math.sin(aa) * dd;
+            if (hoverSolid(x, y) || S.cars.some((o) => dist(o.x, o.y, x, y) < 40)) continue;
+            const c = GT.spawnCar('copHover', '#f2f2f2', x, y, Math.atan2(P.y - y, P.x - x), {});
+            c.driver = 'cop'; c.ai = { mode: 'chase', t: 0 }; c.siren = true; c.sp = 80; break;
+          }
         }
         if (cops.length < wf) {
           for (let i = 0; i < 8; i++) { const x = P.x + Math.cos(a + i * 0.35) * d, y = P.y + Math.sin(a + i * 0.35) * d; if (!solidAt(x, y) && tileAt(x, y) !== TL.WATER) { GT.spawnPed(S.wanted >= 4 && Math.random() < 0.5 ? 'me' : 'cop', x, y, {}); break; } }

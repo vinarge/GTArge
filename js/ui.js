@@ -180,10 +180,10 @@
 
   /* ---------- rap battle ---------- */
   const LINES = [
-    ['bitterbal', 'Ik ben Big Bitterbal: knapperig, heet en vet!'], ['ketser', 'Ik ben Ketser uit De Kets, en ik zet jouw troon op slot!'],
-    ['bitterbal', 'Jij hebt geen bars, jij hebt alleen een café!'], ['ketser', 'Ik heb zoveel bars dat de gemeente een vergunning eist!'],
-    ['bitterbal', 'Mijn flow is zo glad als Eindje in december!'], ['ketser', 'Mijn flow is zo heet dat je kapsalon verkleurt!'],
-    ['bitterbal', 'Ga maar naar huis, jochie, naar je mama!'], ['ketser', 'Mama zegt dat jij de saus bent, en ik de frikandel!'],
+    ['bitterbal', 'Ik ben Big Bitterbal: knapperig, heet en vet. Jij bent een ongelukje met een capuchon.'], ['ketser', 'Ik ben Ketser. Ik heb meer bars dan jij vrienden. Dat zijn er nul. Reken maar na.'],
+    ['bitterbal', 'Jouw flow is een kapsalon: veel te veel, en niemand heeft erom gevraagd.'], ['ketser', 'Jouw flow is een wachtkamer. Vol mensen die hopen dat het snel voorbij is.'],
+    ['bitterbal', 'Ga naar huis, jochie. Mama heeft soep gemaakt. En een briefje van je vader. Het is een afscheid.'], ['ketser', 'Mama zegt dat jij de saus bent. Goedkoop, overbodig, en je verbergt wat eronder zit.'],
+    ['bitterbal', 'Mijn naam staat op een muur in Eindje. Die van jou op een lijst. Bij de gemeente.'], ['ketser', 'Mijn naam staat op niks. Ik zit onder je huid. Net als je eczeem.'],
   ];
   let rap = null;
   UI.rap = function (foe, cb) {
@@ -258,8 +258,9 @@
     $('endText').innerHTML = GT.ENDING.map((t, i) => (i === 0 ? '<h2>' + esc(t) + '</h2>' : '<p>' + esc(t) + '</p>')).join('') + '<p class="stat">Kills: ' + S.stats.kills + ' - Aangehouden: ' + S.stats.busted + ' - KO: ' + S.stats.wasted + ' - Geld: $' + S.money + '</p>';
   };
   const gfxLabel = () => 'Beeld: ' + (GT.gfx3d ? '3D' : 'Retro 2D');
+  const camLabel = () => 'Camera: ' + (GT.r3d && GT.r3d.camMode === 'schuin' ? 'schuin' : 'recht');
   function pause(on) {
-    if (on) { S.state = 'paused'; show('pause'); $('btnGfx').textContent = gfxLabel(); $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); }
+    if (on) { S.state = 'paused'; show('pause'); $('btnGfx').textContent = gfxLabel(); $('btnCam').textContent = camLabel(); $('btnCam').style.display = GT.gfx3d ? '' : 'none'; $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); }
     else { hide('pause'); S.state = 'play'; }
   }
   UI.title = function () {
@@ -348,7 +349,8 @@
     $('btnSave').onclick = () => { GT.save(); UI.toast('Spel opgeslagen.', 1500); };
     $('btnSound').onclick = () => { A.setMuted(!A.muted); $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); };
     $('btnHelp2').onclick = () => show('help');
-    $('btnGfx').onclick = () => { GT.setGfx(GT.gfx3d ? '2d' : '3d'); $('btnGfx').textContent = gfxLabel(); };
+    $('btnGfx').onclick = () => { GT.setGfx(GT.gfx3d ? '2d' : '3d'); $('btnGfx').textContent = gfxLabel(); $('btnCam').style.display = GT.gfx3d ? '' : 'none'; };
+    $('btnCam').onclick = () => { if (GT.r3d && GT.r3d.setCam) { GT.r3d.setCam(GT.r3d.camMode === 'schuin' ? 'recht' : 'schuin'); $('btnCam').textContent = camLabel(); } };
     $('btnRadio').onclick = () => { GT.radio.panel(); document.getElementById('radioNote').textContent = ''; show('radioPanel'); };
     $('btnRadioOn').onclick = () => { GT.radio.toggle(); GT.radio.panel(); };
     $('btnRadioClose').onclick = () => hide('radioPanel');

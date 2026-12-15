@@ -27,6 +27,8 @@
         { id: 'gerrie', blk: [1, 1], dx: 3, top: 3, w: 6, h: 5, kind: 'house', wall: '#d8e4ec', roof: '#5a5f6a', doorCol: '#6a4a2a', shutters: '#9a4a4a' },
       ],
       free: { park: [9, 48], zand: [84, 32], garage: [9, 66], ijsco: [48, 22], hangplek: [8, 47] },
+      signs: [{ k: 'town', at: [50, 4], items: [{ t: 'DE KETS' }] }, { k: 'dir', at: [46, 16], items: [{ t: 'TILLY', a: 'u' }, { t: 'EINDJE', a: 'u' }] }, { k: 'dir', at: [72, 40], items: [{ t: 'TILLY', a: 'u' }, { t: 'EINDJE', a: 'u' }] }, { k: 'dir', at: [18, 60], items: [{ t: 'TILLY', a: 'u' }] }], townRand: { t: 'DE KETS', n: 2 },
+      lanes: [{ k: 'road', w: 34, c: [[74, 4], [80, 5], [86, 7], [89, 10], [84, 14]] }, { k: 'road', w: 34, c: [[74, 46], [80, 45], [86, 47], [90, 51], [86, 55], [80, 58]] }, { k: 'path', w: 14, c: [[1, 53], [5, 51], [9, 53], [13, 51], [17, 53]] }],
       home: 'home',
     },
     tilly: {
@@ -50,6 +52,8 @@
         { id: 'hospital', blk: [2, 0], dx: 3, w: 10, h: 6, kind: 'tall', sign: 'ZIEKENHUIS', signCol: '#ff8a8a', emblem: 'cross', wall: '#f4f6f8', roof: '#c4cad2', glassDoor: true },
       ],
       free: { plein: [36, 47], kade: [48, 29], fabriek: [8, 46], bus: [48, 20] },
+      signs: [{ k: 'town', at: [91, 34], items: [{ t: 'TILLY' }] }, { k: 'town', at: [50, 66], items: [{ t: 'TILLY' }] }, { k: 'dir', at: [46, 60], items: [{ t: 'DE KETS', a: 'd' }] }, { k: 'dir', at: [74, 38], items: [{ t: 'EINDJE', a: 'r' }] }, { k: 'dir', at: [18, 38], items: [{ t: 'EINDJE', a: 'r' }, { t: 'DE KETS', a: 'd' }] }], townRand: { t: 'TILLY', n: 2 },
+      lanes: [{ k: 'road', w: 34, c: [[48, 64], [54, 67], [60, 64], [66, 68], [72, 65], [76, 66]] }],
       home: 'station',
     },
     eindje: {
@@ -74,14 +78,53 @@
         { id: 'spray', blk: [3, 0], dx: 3, w: 7, h: 4, kind: 'shop', sign: 'SPUIT EN ZO', signCol: '#ffd23f', awning: '#555', wall: '#c8d0d8', roof: '#8a9098' },
       ],
       free: { plein: [30, 48], campus: [88, 48], steeg: [10, 50] },
+      signs: [{ k: 'town', at: [5, 40], items: [{ t: 'EINDJE' }] }, { k: 'dir', at: [14, 40], items: [{ t: 'TILLY', a: 'l' }, { t: 'DE KETS', a: 'l' }] }, { k: 'dir', at: [42, 16], items: [{ t: 'TILLY', a: 'l' }] }, { k: 'dir', at: [70, 62], items: [{ t: 'TILLY', a: 'l' }] }], townRand: { t: 'EINDJE', n: 2 },
+      lanes: [{ k: 'road', w: 34, c: [[16, 66], [22, 64], [28, 68], [34, 64], [40, 67], [44, 66]] }, { k: 'road', w: 34, c: [[44, 42], [50, 44], [56, 48], [62, 50], [67, 55], [72, 57]] }, { k: 'path', w: 14, c: [[75, 44], [80, 46], [84, 43], [90, 44], [93, 47]] }],
       home: 'station',
     },
   });
 
+  /* Catmull-Rom: stuurpunten (px) -> dichte polyline */
+  GT.laneSample = function (P) {
+    const out = [];
+    for (let i = 0; i < P.length - 1; i++) {
+      const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)], n = Math.max(6, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 4));
+      for (let k = 0; k < n; k++) {
+        const t = k / n, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+        out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+      }
+    }
+    out.push(P[P.length - 1]); return out;
+  };
+  /* tekent de bochtige wegen/paden vloeiend op de grondtextuur (sc = texels per wereld-pixel); het rasterwegennet blijft ongemoeid */
+  GT.paintLanes = function (g, M, sc, hiQ) {
+    const C = M.C, rnd = GT.seeded(C.seed + 5);
+    (M.lanes || []).forEach((L) => {
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      L.pts.forEach((q) => { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); });
+      const m = L.w + 10; x0 = Math.floor(x0 - m); y0 = Math.floor(y0 - m); x1 = Math.ceil(x1 + m); y1 = Math.ceil(y1 + m);
+      const cw = Math.round((x1 - x0) * sc), ch = Math.round((y1 - y0) * sc), cc = document.createElement('canvas'); cc.width = cw; cc.height = ch;
+      const q = cc.getContext('2d'); q.scale(sc, sc); q.translate(-x0, -y0); q.lineJoin = 'round';
+      const trace = () => { q.beginPath(); L.pts.forEach((p, i) => (i ? q.lineTo(p[0], p[1]) : q.moveTo(p[0], p[1]))); };
+      const road = L.k === 'road', edge = road ? '#8a8696' : '#a8946c', fill = road ? (hiQ ? '#4f4a58' : '#58535f') : '#d2bf96';
+      q.lineCap = 'butt'; trace(); q.strokeStyle = edge; q.lineWidth = L.w + 3; q.stroke();
+      trace(); q.strokeStyle = road ? '#3a3642' : '#bba682'; q.lineWidth = L.w + 1; q.stroke();
+      trace(); q.strokeStyle = fill; q.lineWidth = L.w - 1; q.stroke();
+      const sp = road ? ['#47424f', '#625d6a', '#3e3a46'] : ['#bba682', '#e4d6b2', '#c4af88'];
+      for (let i = 0; i < L.pts.length; i += 2) for (let k = 0; k < 3; k++) { const p = L.pts[i], a = rnd() * 6.283, d = (rnd() - 0.5) * (L.w - 4); q.fillStyle = sp[(rnd() * sp.length) | 0]; q.fillRect(p[0] + Math.cos(a + 1.57) * d, p[1] + Math.sin(a + 1.57) * d, 1 + (rnd() > 0.7 ? 1 : 0), 1); }
+      if (road) { trace(); q.setLineDash([9, 9]); q.strokeStyle = '#ecc83e'; q.lineWidth = 2; q.stroke(); q.setLineDash([]); }
+      // het rasterwegennet houdt zijn eigen asfalt: daar de bocht weggummen
+      q.globalCompositeOperation = 'destination-out';
+      C.vr.forEach((c) => q.fillRect((c - 1) * T, 0, 3 * T, M.ph));
+      C.hr.forEach((c) => q.fillRect(0, (c - 1) * T, M.pw, 3 * T));
+      g.drawImage(cc, 0, 0, cw, ch, x0 * sc, y0 * sc, cw, ch);
+    });
+  };
+
   GT.buildMap = function (id) {
     const C = CITIES[id], w = C.w, h = C.h, rnd = GT.seeded(C.seed);
     const tiles = new Uint8Array(w * h), solid = new Uint8Array(w * h), occ = new Uint8Array(w * h), roadC = new Uint8Array(w * h);
-    const M = { id, name: C.name, w, h, tiles, solid, roadC, statics: [], pois: {}, blds: [], exits: [], parked: [], lines: [], collect: [], pw: w * T, ph: h * T, C };
+    const M = { id, name: C.name, w, h, tiles, solid, roadC, cv: new Uint8Array(w * h), under: new Uint8Array(w * h), lanes: [], statics: [], pois: {}, blds: [], exits: [], parked: [], lines: [], collect: [], pw: w * T, ph: h * T, C };
     const I = (x, y) => y * w + x;
     const inb = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
     const R = (a, b) => a + rnd() * (b - a);
@@ -141,6 +184,20 @@
       for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) if (!occ[I(x, y)] && tiles[I(x, y)] !== TL.WATER) tiles[I(x, y)] = t;
       if (kind === 'parking') { /* rand van parkeerplaats blijft grasvrij */ }
     }
+    /* kronkelwegen en paden: vloeiende bochten in de open blokken (de rest van de kaart is een raster) */
+    (C.lanes || []).forEach((L) => {
+      const pts = GT.laneSample(L.c.map((q) => [q[0] * T + 8, q[1] * T + 8])), rad = L.w / 2, rr = Math.ceil(rad / T) + 1;
+      M.lanes.push({ k: L.k, w: L.w, pts });
+      pts.forEach((q) => {
+        const tx0 = Math.floor(q[0] / T), ty0 = Math.floor(q[1] / T);
+        for (let ty = ty0 - rr; ty <= ty0 + rr; ty++) for (let tx = tx0 - rr; tx <= tx0 + rr; tx++) {
+          if (tx < 1 || ty < 1 || tx >= w - 1 || ty >= h - 1) continue;
+          const d = Math.hypot(tx * T + 8 - q[0], ty * T + 8 - q[1]), i = I(tx, ty);
+          if (d <= rad + T * 0.9) occ[i] = 1;
+          if (L.k === 'road' && d <= rad - 1 && tiles[i] !== TL.WATER && !M.cv[i]) { M.cv[i] = 1; M.under[i] = tiles[i]; tiles[i] = TL.ROAD; }
+        }
+      });
+    });
     /* vrije punten reserveren */
     const free = {};
     for (const k in C.free) { free[k] = C.free[k]; M.pois[k] = { x: C.free[k][0] * T + 8, y: C.free[k][1] * T + 8 }; markOcc(C.free[k][0] - 2, C.free[k][1] - 2, 5, 5, 0); }
@@ -154,6 +211,40 @@
       /* tegelpad voor de deur bij vrijstaande huizen */
       if (p.top != null) { for (let k = 0; k < 3; k++) { const px = bx + Math.floor(p.w / 2), py = by + p.h + k; if (inb(px, py) && tiles[I(px, py)] === TL.GRASS) { tiles[I(px, py)] = TL.WALK; } } }
     });
+
+    /* de verrookte hovercraft: geparkeerd aan de gracht, achter Snip en Snap (Tilly) */
+    if (id === 'tilly') {
+      const k = M.blds.find((q) => q.poi === 'kapper');
+      if (k) {
+        const hx0 = (k.bx + Math.floor(k.bw / 2)) * T + 8, hy0 = (k.by - 2) * T + 8;
+        M.parked.push({ type: 'hover', color: '#8fd14a', x: hx0, y: hy0, ang: -Math.PI / 2 });
+        M.pois.hover = { x: hx0, y: hy0 };
+      }
+    }
+    /* wegwijzers en plaatsnaamborden */
+    {
+      const signOK = (tx, ty) => {
+        if (tx < 2 || ty < 2 || tx >= w - 2 || ty >= h - 2) return false;
+        const i = I(tx, ty), t = tiles[i];
+        if (solid[i] || M.cv[i] || (t !== TL.WALK && t !== TL.GRASS && t !== TL.SAND) || (t !== TL.WALK && occ[i])) return false;
+        const px = tx * T + 8, py = ty * T + 15;
+        return !M.statics.some((q) => q.k !== 'b' && Math.hypot(q.x - px, q.y - py) < 14);
+      };
+      const placeSign = (k, at, items) => {
+        const kind = k === 'dir' ? 'dirsign' : 'townsign';
+        for (let r = 0; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const tx = at[0] + dx, ty = at[1] + dy;
+          if (signOK(tx, ty)) { M.statics.push({ k: 'p', x: tx * T + 8, y: ty * T + 15, spr: S.signSprite(items, kind), kind, items }); solid[I(tx, ty)] = 1; return true; }
+        }
+        return false;
+      };
+      (C.signs || []).forEach((q) => placeSign(q.k, q.at, q.items));
+      if (C.townRand) for (let n = 0, tries = 0; n < C.townRand.n && tries < 60; tries++) { // hier en daar nog een bord langs de weg
+        const vc = PK(C.vr), ty = RI(6, h - 8), side = rnd() > 0.5 ? 2 : -2;
+        if (placeSign('town', [vc + side, ty], [{ t: C.townRand.t }])) n++;
+      }
+    }
 
     /* invulling */
     const WALLS = ['#ecdcb6', '#f0e4b8', '#d8e4ec', '#e4cfc8', '#cfe0cc', '#f0d8c0'];
@@ -294,7 +385,7 @@
     const gn = GT.seeded(C.seed + 7);
     const P = GT.pal;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const t = tiles[I(x, y)], px = x * T, py = y * T;
+      const t = M.cv[I(x, y)] ? M.under[I(x, y)] : tiles[I(x, y)], px = x * T, py = y * T;
       const base = t === TL.GRASS ? P.grass[0] : t === TL.ROAD ? P.road[0] : t === TL.WALK ? P.walk[0] : t === TL.SAND ? P.sand[0] : t === TL.WATER ? P.water[0] : t === TL.BRICK ? P.brick[0] : P.asphalt[0];
       S.rect(g, base, px, py, T, T);
       const pal = t === TL.GRASS ? P.grass : t === TL.ROAD ? P.road : t === TL.WALK ? P.walk : t === TL.SAND ? P.sand : t === TL.WATER ? P.water : t === TL.BRICK ? P.brick : P.asphalt;
@@ -329,6 +420,7 @@
     }));
     /* parkeervakken */
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (tiles[I(x, y)] === TL.ASPH) { if (x % 2 === 1) S.rect(g, '#e8e6e0', x * T, y * T, 1, T); if (y % 3 === 0) S.rect(g, '#e8e6e0', x * T, y * T, T, 1); }
+    GT.paintLanes(g, M, 1, false);
     /* schaduwen (naar rechtsonder, zoals in de referentie) */
     g.fillStyle = 'rgba(40,24,72,0.30)';
     M.statics.forEach((s) => {

@@ -43,6 +43,10 @@
         const o = poiPos(st.at, st.off), sp = GT.findSpot(M, o.x, o.y, 24, { walk: true });
         const c = GT.spawnCar(st.car, undefined, sp.x, sp.y, Math.PI / 2, { parked: true, mission: true });
         ms.car = c; if (st.car === 'sport') c.col = '#f5a623';
+        if (st.junk) { // verhaal-junk zit naast het busje
+          const js = GT.findSpot(M, sp.x - 22, sp.y + 6, 10, { walk: true });
+          ms.junk = GT.extras.spawnJunk(js.x, js.y, true, GT.CAST[st.junk].look); ms.junk.mission = true; ms.junk.story = st.junk; ms.junk.dir = 'd'; ms.ents.push(ms.junk);
+        }
         break;
       }
       case 'collect': {
@@ -128,7 +132,12 @@
         break;
       }
       case 'kill': if (ms.n >= st.n) next(); break;
-      case 'getcar': if (S.p.car === ms.car && ms.car) next(); break;
+      case 'getcar':
+        if (st.talk && !ms.talked && ms.junk && !ms.junk.dead && !S.p.car && Math.hypot(P.x - ms.junk.x, P.y - ms.junk.y) < 34 && S.state === 'play') {
+          ms.talked = true; ms.junk.bark = null; GT.ui.dialog(st.talk, () => { S.state = 'play'; });
+        }
+        if (S.p.car === ms.car && ms.car) next();
+        break;
       case 'collect': if (ms.n >= st.n) next(); break;
       case 'escape': if (S.wanted === 0 && ms.t > 1) next(); break;
       case 'wait': if (ms.t > (st.secs || 2)) next(); break;

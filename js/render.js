@@ -71,6 +71,7 @@
     }
     if (e.hitT > 0 && Math.floor(e.hitT * 40) % 2) ctx.globalAlpha = 0.5;
     const zj = Math.round(e.z || 0);
+    if (e.state === 'sit') { ctx.drawImage(img, 0, 0, 16, 15, x - 8, y - 15, 16, 15); ctx.fillStyle = '#d8eef0'; ctx.fillRect(x + 5, y - 9, 4, 1); if (e.smk > 0.4 && e.smk < 1.4) { ctx.fillStyle = '#ff9a3a'; ctx.fillRect(x + 9, y - 10, 2, 2); } ctx.globalAlpha = 1; return; }
     ctx.drawImage(img, x - 8, y - 21 - zj - (frame ? (Math.floor(e.anim * 2) % 2) : 0));
     ctx.globalAlpha = 1;
     // wapen / vuist

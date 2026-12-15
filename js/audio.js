@@ -10,7 +10,7 @@
   const TAU = Math.PI * 2, rnd = Math.random;
   const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
   const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
-  const LOUD = 0.72, MUSIC = 1.0;
+  const LOUD = 0.72, MUSIC = 2.1;
   let SR = 44100;
 
   /* ================= DSP-gereedschap ================= */
@@ -99,13 +99,16 @@
     def('rapMiss', 1, () => fit(bq(sws(0.3, 120, 62, 0.06, 0.1, 1, 0.004), 'lp', 600), 0.8));
     def('crash', 3, () => { let bodies = []; for (let k = 0; k < 4; k++) { const f = 500 + rnd() * 2600, a = bq(nz(0.4, 0.05 + rnd() * 0.08), 'bp', f, 7); bodies.push([a, 0.7, rnd() * 0.05]); } const tink = []; for (let k = 0; k < 6; k++) tink.push([bell(3000 + rnd() * 3500, 0.2, { ratio: 2.3, idx: 0.4, tau: 0.05 }), 0.12, 0.03 + rnd() * 0.25]); return fit(mix(0.7, [[sws(0.3, 110, 40, 0.05, 0.1, 1), 1], [bq(nz(0.2, 0.03), 'lp', 1800), 0.6]].concat(bodies, tink)), 0.9); });
     def('boom', 2, () => fit(sat(mix(2.4, [[sweep(nz(2.2, 0.55), 'lp', (t) => 1800 * Math.exp(-t * 3.2) + 50, 0.8), 1], [sws(1.6, 70, 26, 0.35, 0.45, 1.1, 0.004), 1], [bq(lay(1.8, (t) => (rnd() < 0.002 ? wn() * Math.exp(-t / 0.5) : 0)), 'lp', 2500), 0.7, 0.1]]), 1.4), 0.9));
+    const hornBuf = (len, rel) => lay(len, (t) => { let s = 0; for (let h = 1; h <= 7; h++) s += (Math.sin(TAU * 420 * h * t) + Math.sin(TAU * 531 * h * t)) / h; return s * (t < 0.012 ? t / 0.012 : 1) * (t > len - rel ? Math.max(0, (len - t) / rel) : 1); });
+    def('hornS', 1, () => fit(bq(hornBuf(0.2, 0.05), 'lp', 2200), 0.85));
+    def('hornD', 1, () => fit(bq(mix(0.46, [[hornBuf(0.15, 0.04), 1], [hornBuf(0.2, 0.05), 1, 0.25]]), 'lp', 2200), 0.85));
     def('horn', 1, () => { const a = lay(0.6, (t) => { let s = 0; for (let h = 1; h <= 7; h++) s += (Math.sin(TAU * 420 * h * t) + Math.sin(TAU * 531 * h * t)) / h; return s * (t < 0.015 ? t / 0.015 : 1) * (t > 0.45 ? Math.max(0, 1 - (t - 0.45) / 0.14) : 1); }); return fit(bq(a, 'lp', 2200), 0.85); });
     def('door', 2, () => fit(mix(0.28, [[sws(0.22, 150, 55, 0.03, 0.05, 1), 1], [bq(nz(0.12, 0.025), 'lp', 600), 0.7], [bq(nz(0.012, 0.003), 'hp', 2500), 0.25, 0.015]]), 0.9));
     def('carDoor', 2, () => fit(mix(0.4, [[sws(0.3, 120, 45, 0.04, 0.09, 1), 1], [bq(nz(0.15, 0.05), 'lp', 500), 0.8], [bq(nz(0.012, 0.003), 'hp', 2500), 0.35, 0.06], [bq(nz(0.01, 0.003), 'bp', 3200, 2), 0.25, 0.1]]), 0.9));
     /* voetstappen per ondergrond: 6 varianten elk */
     def('st_asph', 6, () => { const j = J(); return fit(mix(0.18, [[bq(nz(0.08, 0.006 * j), 'bp', 2200 * j, 0.9), 0.55], [bq(nz(0.1, 0.02), 'lp', 700), 0.55], [sws(0.09, 120, 70, 0.02, 0.025, 0.5), 0.5]]), 0.85); });
     def('st_tile', 6, () => { const j = J(); return fit(mix(0.18, [[bq(nz(0.08, 0.005 * j), 'bp', 3000 * j, 1.1), 0.6], [bq(nz(0.09, 0.015), 'lp', 900), 0.4], [sws(0.08, 160, 95, 0.015, 0.02, 0.45), 0.5]]), 0.85); });
-    def('st_grass', 6, () => { const j = J(); return fit(mix(0.22, [[bq(bq(nz(0.15, 0.04 * j, 0.012), 'hp', 700), 'lp', 3800), 0.8], [bq(nz(0.03, 0.006), 'bp', 2600, 1), 0.25, 0.02], [sws(0.1, 100, 60, 0.02, 0.03, 0.3), 0.3]]), 0.8); });
+    def('st_grass', 6, () => { const j = J(); return fit(mix(0.26, [[bq(bq(nz(0.22, 0.075 * j, 0.04), 'bp', 1500 * j, 0.6), 'hp', 450), 0.85], [bq(lay(0.2, (t) => (rnd() < 0.014 ? wn() * Math.exp(-t / 0.09) : 0)), 'hp', 3200), 0.32, 0.015], [sws(0.09, 85, 52, 0.02, 0.03, 0.22, 0.008), 0.18, 0.01]]), 0.42); });
     def('st_sand', 6, () => { const j = J(); return fit(mix(0.26, [[bq(bq(nz(0.2, 0.06 * j, 0.01), 'hp', 1400), 'lp', 6000), 0.7], [bq(lay(0.2, (t) => (rnd() < 0.02 ? wn() * Math.exp(-t / 0.08) : 0)), 'hp', 2500), 0.5]]), 0.75); });
     def('st_water', 4, () => { const j = J(); return fit(mix(0.4, [[sweep(nz(0.35, 0.1, 0.01), 'bp', (t) => 500 + 1500 * t, 1.2), 0.8], [sws(0.15, 380 * j, 900 * j, 0.05, 0.04, 0.5, 0.004), 0.5]]), 0.8); });
     def('blip', 6, (v) => fit(vox(0.075, 260, 250, [[420 + v * 110, 5, 1], [1400 + v * 190, 7, 0.45]], 0.05, 0.9), 0.7));
@@ -140,7 +143,7 @@
     job(() => { B.pink = [toBuf(rmsNorm(loopify(pinkRaw(Math.round(SR * 6.5)), 0.5), 0.22))]; });
     job(() => { const raw = mk(7); for (let k = 0; k < 4; k++) { const f = 3600 + rnd() * 1300, per = 0.55 + rnd() * 0.3, ph0 = rnd() * per, amp = 0.25 + rnd() * 0.15; for (let t0 = ph0; t0 < 7; t0 += per) for (let p = 0; p < 3 + (rnd() < 0.4 ? 1 : 0); p++) { const s0 = Math.round((t0 + p * 0.028) * SR), L = Math.round(0.014 * SR); for (let i = 0; i < L && s0 + i < raw.length; i++) raw[s0 + i] += Math.sin(TAU * f * i / SR) * Math.pow(Math.sin(Math.PI * i / L), 2) * amp; } } B.cricket = [toBuf(rmsNorm(loopify(bq(raw, 'hp', 2500), 0.5), 0.06))]; });
     job(() => { const N = Math.round(SR * 8.5), raw = new Float32Array(N); for (let v = 0; v < 6; v++) { const f0 = 105 + rnd() * 120, a = new Float32Array(N); let ph = 0, env = 0, tgt = 0, nextT = 0; const sy = 0.18 + rnd() * 0.1; for (let i = 0; i < N; i++) { const t = i / SR; if (t >= nextT) { tgt = rnd() < 0.3 ? 0 : 0.5 + rnd() * 0.5; nextT = t + sy * (0.7 + rnd() * 0.8) * (rnd() < 0.15 ? 3 : 1); } env += (tgt - env) * 0.0016; ph += (f0 * (1 + 0.12 * Math.sin(t * (0.8 + v * 0.13)))) / SR; if (ph >= 1) ph -= 1; a[i] = (2 * ph - 1) * env; } const c1 = bq(Float32Array.from(a), 'bp', 500 + rnd() * 200, 3), c2 = bq(Float32Array.from(a), 'bp', 1500 + rnd() * 400, 4); for (let i = 0; i < N; i++) raw[i] += c1[i] + 0.5 * c2[i]; } bq(raw, 'lp', 3000); B.babble = [toBuf(rmsNorm(loopify(raw, 0.5), 0.2))]; });
-    const ENG = { car: { f: 38, res: 105, tau: 0.014, jit: 0.06, click: 0.35, lp: 1600, drive: 2.2 }, sport: { f: 58, res: 190, tau: 0.009, jit: 0.04, click: 0.5, lp: 2600, drive: 2.8 }, diesel: { f: 24, res: 80, tau: 0.022, jit: 0.1, click: 0.9, lp: 1200, drive: 1.8 }, bike: { f: 78, res: 330, tau: 0.006, jit: 0.07, click: 0.5, lp: 3200, drive: 2.5 } };
+    const ENG = { hover: { f: 118, res: 760, tau: 0.005, jit: 0.34, click: 1.3, lp: 3400, drive: 1.3 }, car: { f: 38, res: 105, tau: 0.014, jit: 0.06, click: 0.35, lp: 1600, drive: 2.2 }, sport: { f: 58, res: 190, tau: 0.009, jit: 0.04, click: 0.5, lp: 2600, drive: 2.8 }, diesel: { f: 24, res: 80, tau: 0.022, jit: 0.1, click: 0.9, lp: 1200, drive: 1.8 }, bike: { f: 78, res: 330, tau: 0.006, jit: 0.07, click: 0.5, lp: 3200, drive: 2.5 } };
     Object.keys(ENG).forEach((k) => job(() => {
       const P = ENG[k], N = SR, a = new Float32Array(N), n = P.f, L = Math.round(0.12 * SR);
       for (let j = 0; j < n; j++) { const pos = (j / n + (rnd() - 0.5) * P.jit / n) * N, amp = (j % 2 ? 0.85 : 1) * (1 + (rnd() - 0.5) * P.jit * 3), s0 = Math.floor(pos); for (let i = 0; i < L; i++) { const t = i / SR, v = (Math.exp(-t / P.tau) * Math.sin(TAU * P.res * t) + P.click * wn() * Math.exp(-t / 0.0025)) * amp; a[(s0 + i + N) % N] += v; } }
@@ -224,6 +227,18 @@
     if (name === 'boom') A.duck(0.35, 0.9); else if (name === 'win') A.duck(0.5, 1.2); else if (name === 'lose') A.duck(0.4, 1.4);
     play(m[0], op);
   };
+  /* claxons van het verkeer: alleen als het relevant is (dichtbij, niet allemaal tegelijk, vaste toonhoogte per auto) */
+  A.honk = function (c, kind) {
+    if (!A.ctx || A.muted || !A.ready || !GT.S.p) return false;
+    const now = A.ctx.currentTime, P = GT.S.p, d = Math.hypot(c.x - P.x, c.y - P.y);
+    if (d > 210 || now < (c._hnAt || 0) || now < (Amb.hornGate || 0)) return false;
+    const g = Math.pow(clamp01(1 - d / 230), 1.4) * 0.4; if (g < 0.04) return false;
+    if (!c.hornP) c.hornP = 0.9 + rnd() * 0.23;
+    const nm = kind === 'long' ? 'horn' : kind === 'double' ? 'hornD' : 'hornS', len = kind === 'long' ? 0.6 : kind === 'double' ? 0.46 : 0.2;
+    c._hnAt = now + (kind === 'tap' ? 1.6 : 8) + rnd() * (kind === 'tap' ? 1 : 5); Amb.hornGate = now + len / c.hornP + 0.7 + rnd() * 0.6; A.last.horn = now;
+    play(nm, { g, pan: Math.max(-0.8, Math.min(0.8, (c.x - P.x) / 200)), lp: d > 110 ? 7000 - d * 14 : 0, rate: c.hornP });
+    return true;
+  };
   /* praatgeluidje per teken: zacht, 6 klankkleuren, toonhoogte per personage */
   A.blip = function (pitch) {
     if (!A.ctx || A.muted || !A.ready) return; const now = A.ctx.currentTime; if (now - (A.last.blip || -9) < GAP.blip) return; A.last.blip = now;
@@ -231,7 +246,7 @@
   };
 
   /* ---- motor: geluid volgt toerental/snelheid; model per voertuigtype ---- */
-  const EK = { bike: ['bike', 1, 0.9], sport: ['sport', 1, 1], bus: ['diesel', 1, 1.1], tractor: ['diesel', 0.9, 1.2], van: ['car', 0.85, 1], icecream: ['car', 0.9, 0.9] };
+  const EK = { hover: ['hover', 1.05, 0.9], copHover: ['hover', 1.1, 1.0], bike: ['bike', 1, 0.9], sport: ['sport', 1, 1], bus: ['diesel', 1, 1.1], tractor: ['diesel', 0.9, 1.2], van: ['car', 0.85, 1], icecream: ['car', 0.9, 0.9] };
   A.setEngine = function (on, sf, type) {
     if (!A.ctx) return;
     const ctx = A.ctx, t = ctx.currentTime, ek = EK[type] || ['car', 1, 1];

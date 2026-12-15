@@ -273,6 +273,8 @@
     me: { n: 'ME-bus', l: 33, w: 15, v: 170, a: 120, t: 2.2, hp: 260, cols: ['#2d3a52'] },
     bus: { n: 'Stadsbus', l: 46, w: 16, v: 105, a: 55, t: 1.5, hp: 240, cols: ['#e07a2a'] },
     tractor: { n: 'Trekker', l: 22, w: 15, v: 80, a: 50, t: 2.2, hp: 170, cols: ['#3fa04a'] },
+    hover: { n: 'Verrookte Hovercraft', l: 30, w: 18, v: 205, a: 150, t: 3.3, hp: 110, cols: ['#8fd14a'], hover: true },
+    copHover: { n: 'Politie-hovercraft', l: 30, w: 18, v: 225, a: 175, t: 3.3, hp: 150, cols: ['#f2f2f2'], hover: true },
     droom: { n: 'Droomkever', l: 22, w: 12, v: 170, a: 150, t: 3.0, hp: 130, cols: ['#ff8ad8'] },
     bike: { n: 'Fiets', l: 13, w: 5, v: 72, a: 90, t: 3.4, hp: 30, cols: ['#b03030', '#2f6d9b', '#222'] },
   };
@@ -285,6 +287,15 @@
     if (type === 'bike') {
       rect(x, '#111', ox, oy + 1, 3, 3); rect(x, '#111', ox + L - 4, oy + 1, 3, 3);
       rect(x, col, ox + 2, oy + 2, L - 5, 1); rect(x, '#333', ox + 4, oy, 2, 5); rect(x, '#e2b08a', ox + 4, oy + 1, 3, 3); rect(x, '#2a2a40', ox + 3, oy + 1, 2, 3);
+      return c;
+    }
+    if (T.hover) { // hovercraft (2D): rubberen schort, romp, cabine, ventilator en wietplant
+      const cop = type === 'copHover';
+      rect(x, '#2a2a30', ox, oy + 1, L, W - 2); rect(x, col, ox + 1, oy + 2, L - 2, W - 4); rect(x, shade(col, -30), ox + 1, oy + W - 4, L - 2, 2); rect(x, lite, ox + 2, oy + 2, L - 5, 1);
+      rect(x, '#33405a', ox + L * 0.5, oy + 4, L * 0.28, W - 8); rect(x, '#6a86ad', ox + L * 0.5 + 1, oy + 5, 2, 2);
+      rect(x, '#d8dce4', ox + 2, oy + 4, 5, W - 8); rect(x, '#555', ox + 4, oy + 3, 1, W - 6);
+      if (cop) { rect(x, '#1c2a60', ox + 8, oy + 3, L - 14, 2); rect(x, '#1c2a60', ox + 8, oy + W - 5, L - 14, 2); rect(x, '#ff3a3a', ox + L * 0.38, oy + 2, 3, 2); rect(x, '#3a7aff', ox + L * 0.38, oy + W - 4, 3, 2); }
+      else { const gx = ox + L * 0.34, gy = oy + W / 2 - 1; rect(x, '#2e9a34', gx - 4, gy, 9, 2); rect(x, '#2e9a34', gx, gy - 4, 2, 9); rect(x, '#46b848', gx - 3, gy - 3, 2, 2); rect(x, '#46b848', gx + 3, gy - 3, 2, 2); rect(x, '#46b848', gx - 3, gy + 3, 2, 2); rect(x, '#46b848', gx + 3, gy + 3, 2, 2); rect(x, '#d8d8d0', ox + L * 0.52, oy + 1, 3, 2); }
       return c;
     }
     const wheelsY = [0, W - 2];
@@ -518,6 +529,21 @@
 
   /* ---------- props ---------- */
   const propCache = {};
+  /* 2D-wegwijzer / plaatsnaambord (zelfde inhoud als in 3D) */
+  S.signSprite = function (items, kind) {
+    const key = 'sign|' + kind + '|' + items.map((i) => i.t + (i.a || '')).join(','), town = kind === 'townsign';
+    if (propCache[key]) return propCache[key];
+    const bw = Math.max.apply(null, items.map((i) => GT.font.width(i.t) + 6 + (i.a ? 8 : 0))), bh = 9, postH = town ? 8 : 14, w = bw + 2, h = items.length * bh + postH + 2;
+    const [c, x] = mk(w, h);
+    rect(x, '#6a6f78', Math.floor(w / 2) - 1, items.length * bh, 2, postH + 2);
+    items.forEach((it, i) => {
+      const y0 = i * bh, bg = town ? '#f6f4ea' : '#1d4fa6', fg = town ? '#1c1c28' : '#ffffff';
+      rect(x, fg, 1, y0, bw, bh - 1); rect(x, bg, 2, y0 + 1, bw - 2, bh - 3);
+      GT.font.draw(x, it.t, 4 + (it.a === 'l' ? 8 : 0), y0 + 2, fg, 1);
+      if (it.a) { const ax = it.a === 'l' ? 4 : bw - 6, ay = y0 + 4; rect(x, fg, ax, ay, 5, 1); if (it.a === 'r') { rect(x, fg, ax + 3, ay - 1, 1, 3); rect(x, fg, ax + 4, ay - 2, 1, 5); } else if (it.a === 'l') { rect(x, fg, ax, ay - 1, 1, 3); rect(x, fg, ax - 1, ay - 2, 1, 5); } else if (it.a === 'u') { rect(x, fg, ax + 2, ay - 2, 1, 5); rect(x, fg, ax + 1, ay - 2, 3, 1); } else { rect(x, fg, ax + 2, ay - 2, 1, 5); rect(x, fg, ax + 1, ay + 2, 3, 1); } }
+    });
+    return (propCache[key] = { img: c, w, h, ox: w / 2, oy: h, solid: true });
+  };
   S.prop = function (kind) {
     if (propCache[kind]) return propCache[kind];
     let w, h, c, x, solid = false;

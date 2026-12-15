@@ -137,7 +137,7 @@
     let q = lookCache.get(look); if (q) return q;
     q = {
       skin: hx(look.skin || '#e0ac82'), hair: hx(look.hair || '#222222'), shirt: hx(look.shirt || '#888888'), pants: hx(look.pants || '#2a4a8a'), shoes: hx(look.shoes || '#eeeeee'),
-      cap: hx(look.cap || '#223a8a'), acc: look.acc || [], fat: look.fat | 0, style: look.style || 'short', long: look.long !== false, hoodie: !!look.hoodie,
+      cap: hx(look.cap || '#223a8a'), acc: look.acc || [], fat: look.thin ? -0.55 : look.fat | 0, style: look.style || 'short', long: look.long !== false, hoodie: !!look.hoodie,
     };
     q.face = faceCell(q.acc); q.fuv = faces.cell(q.face);
     lookCache.set(look, q); return q;
@@ -158,16 +158,19 @@
     const base = sm.a, mm = sm.m, pm = sm.b, t = sm.c, rm = sm.d;
     rotY(rm, -o.ang); tr(t, o.x, o.y, o.z); mul(t, rm, base);
     if (o.dead) { rotZ(rm, -PI / 2 * o.dead); mul(base, rm, base); base[7] += 2.3 * o.dead; }
+    else if (o.lean) { rotZ(rm, o.lean); mul(base, rm, base); }   // voorovergebogen (junks)
+    if (o.sit) base[7] -= 5.1;                                      // zittend op de grond
     const part = (px, py, pz, ang, cx, cy, cz, hx_, hy_, hz_, col, fuv) => { // pivot (px,py,pz), swing 'ang' om z-as, doos op (cx,cy,cz) t.o.v. pivot
       rotZ(rm, ang); tr(t, px, py, pz); mul(t, rm, pm); mul(base, pm, mm);
       tr(t, cx, cy, cz); mul(mm, t, pm); d.box(pm, hx_, hy_, hz_, C(col), fuv);
     };
     const sw = o.swing, sl = tw * 0.52;
     // benen + schoenen
-    part(0, 7.1, -1.7, sw, 0, -3.5, 0, 1.25, 3.5, 1.15, q.pants);
-    part(0, 7.1, 1.7, -sw, 0, -3.5, 0, 1.25, 3.5, 1.15, q.pants);
-    part(0, 7.1, -1.7, sw, 0.5, -6.55, 0, 1.9, 0.55, 1.2, q.shoes);
-    part(0, 7.1, 1.7, -sw, 0.5, -6.55, 0, 1.9, 0.55, 1.2, q.shoes);
+    const lA = o.sit ? 1.38 - (o.lean || 0) : sw, lB = o.sit ? 1.38 - (o.lean || 0) : -sw;
+    part(0, 7.1, -1.7, lA, 0, -3.5, 0, 1.25, 3.5, 1.15, q.pants);
+    part(0, 7.1, 1.7, lB, 0, -3.5, 0, 1.25, 3.5, 1.15, q.pants);
+    part(0, 7.1, -1.7, lA, 0.5, -6.55, 0, 1.9, 0.55, 1.2, q.shoes);
+    part(0, 7.1, 1.7, lB, 0.5, -6.55, 0, 1.9, 0.55, 1.2, q.shoes);
     // romp
     part(0, 0, 0, 0, 0, 10.4, 0, td, 3.4, tw, q.shirt);
     // armen (schouder op y=13.3)
@@ -189,6 +192,7 @@
       if (sk === 'klapper') { part(0, 0, 0, 0, hxp + 1.7, hyp + 0.5, zi, 2.8, 0.85, 0.85, '#efe6c8'); part(0, 0, 0, 0, hxp + 4.7, hyp + 0.5, zi, 0.6, 0.95, 0.95, o.fire ? '#ffd23a' : '#ff6a20'); }
       else if (sk === 'edible') { part(0, 0, 0, 0, hxp + 0.5, hyp + 0.3, zi, 1.0, 0.7, 1.0, '#6b3e22'); part(0, 0, 0, 0, hxp + 0.5, hyp + 1.05, zi, 0.8, 0.15, 0.8, '#3fae4a'); }
       else if (sk === 'hasj') { part(0, 0, 0, 0, hxp + 0.9, hyp + 0.3, zi, 1.0, 0.45, 0.45, '#5a3a22'); part(0, 0, 0, 0, hxp + 1.9, hyp + 0.3, zi, 0.2, 0.55, 0.55, '#ff7a2a'); }
+      else if (sk === 'pipe') { part(0, 0, 0, 0, hxp + 1.4, hyp + 0.3, zi, 1.6, 0.26, 0.26, '#d8eef0'); part(0, 0, 0, 0, hxp + 3.1, hyp + 0.3, zi, 0.75, 0.75, 0.75, '#eef6f6'); part(0, 0, 0, 0, hxp + 3.1, hyp + 0.3, zi, 0.5, 0.5, 0.5, o.fire ? '#ff9a3a' : '#ff6a20'); }
       else { part(0, 0, 0, 0, hxp + 1.2, hyp + 0.3, zi, 1.3, 0.3, 0.3, '#f4eedc'); part(0, 0, 0, 0, hxp + 2.6, hyp + 0.3, zi, 0.2, 0.34, 0.34, '#ff7a2a'); }
     }
     // wapen in de rechterhand (zijde -z = rechts van het figuur?)  -> we gebruiken arms.r
@@ -291,6 +295,25 @@
       B(0.4, 5.2, -1.0, 1.3, 1.7, 0.5, '#2a2a40'); B(0.4, 5.2, 1.0, 1.3, 1.7, 0.5, '#2a2a40');
       return base;
     }
+    if (TY.hover) { // hovercraft: luchtkussen, romp, cabine met ventilator; de 'verrookte' variant heeft een wietplant op het dak
+      const cop = type === 'copHover', leaf = (cx, cy, cz, a, len, wd, cc) => { tr(t, cx + Math.cos(a) * len / 2, cy, cz + Math.sin(a) * len / 2); mul(base, t, pm); rotY(rm, -a); mul(pm, rm, sm.m); d.box(sm.m, len / 2, 0.14, wd, cc); };
+      B(0, 1.5, 0, hl, 1.5, hw, '#26262c'); B(0, 3.2, 0, hl - 0.6, 0.35, hw - 0.6, '#3a3a44');
+      B(0, 5.4, 0, hl - 1.6, 1.8, hw - 1.6, col); B(hl - 1.0, 5.2, 0, 1.0, 1.3, hw - 3.4, dark); B(0, 7.25, 0, hl - 2.2, 0.2, hw - 2.2, roof);
+      B(2.2, 9.6, 0, 6.4, 2.3, hw - 5, col); B(2.2, 12.0, 0, 6.6, 0.22, hw - 4.8, roof); B(8.7, 9.9, 0, 0.1, 1.5, hw - 5.7, GLASS2);
+      for (let sd = -1; sd <= 1; sd += 2) { B(2.2, 10.1, sd * (hw - 5 + 0.06), 5.2, 1.1, 0.05, GLASS); B(0, 5.5, sd * (hw - 1.6 + 0.06), hl - 3, 1.0, 0.05, cop ? '#1c2a60' : '#e02f2f'); if (!cop) { B(0, 4.5, sd * (hw - 1.6 + 0.07), hl - 3, 0.35, 0.05, '#ffd23f'); B(0, 6.5, sd * (hw - 1.6 + 0.07), hl - 3, 0.35, 0.05, '#2e9a34'); } }
+      // ventilator (draait)
+      B(-hl + 3.4, 8.6, 0, 0.3, 3.6, 0.3, '#3a3a44'); for (let sd = -1; sd <= 1; sd += 2) B(-hl + 3.4, 8.6, sd * 3.7, 0.3, 3.6, 0.3, '#3a3a44'); B(-hl + 3.4, 12.2, 0, 0.3, 0.3, 4, '#3a3a44'); B(-hl + 3.4, 5.0, 0, 0.3, 0.3, 4, '#3a3a44');
+      const fa = S.time * 34 + c.id * 1.7; for (let k = 0; k < 2; k++) { tr(t, -hl + 3.4, 8.6, 0); mul(base, t, pm); rotX(rm, fa + k * PI / 2); mul(pm, rm, sm.m); d.box(sm.m, 0.12, 3.3, 0.45, '#b8bec8'); }
+      if (!cop) { // wietplant in een pot
+        B(2.2, 12.9, 0, 1.3, 0.7, 1.3, '#b5651d'); B(2.2, 15.2, 0, 0.22, 1.6, 0.22, '#2f7a2f');
+        for (let k = 0; k < 7; k++) { const a = k * PI * 2 / 7 + 0.3; leaf(2.2, 14.6, 0, a, k % 2 ? 3.2 : 4.4, 0.4, k % 2 ? '#2e9a34' : '#46b848'); leaf(2.2, 16.3, 0, a + 0.45, 2.8, 0.34, k % 2 ? '#3aa83e' : '#2e9a34'); }
+        B(2.2, 17.8, 0, 0.7, 0.9, 0.7, '#5cc84a');
+      }
+      const roofY = 12.2;
+      [-1, 1].forEach((sd) => { B(hl - 0.5, 5.4, sd * (hw - 4), 0.12, 0.6, 1.0, '#fff2a0'); B(-hl + 0.7, 5.4, sd * (hw - 4), 0.12, 0.6, 1.0, o.brake ? '#ff4a3a' : '#c01c1c'); });
+      if (c.siren && !c.wreck) { const on = Math.floor(S.time * 7) % 2; B(2.2, roofY + 0.6, -1.9, 1.0, 0.6, 1.5, on ? '#ff3a3a' : '#7a1818'); B(2.2, roofY + 0.6, 1.9, 1.0, 0.6, 1.5, on ? '#2a3aaa' : '#3a7aff'); B(2.2, roofY + 0.2, 0, 0.9, 0.2, 3.9, '#222'); }
+      return base;
+    }
     if (type === 'tractor') {
       B(0, 0.9, 0, hl - 1, 0.7, hw - 2, '#1c1a22');
       B(hl * 0.45, 4.2, 0, hl * 0.5, 2.3, 3.4, col); B(hl * 0.45, 6.7, 0, hl * 0.5, 0.25, 3.0, roof);
@@ -380,8 +403,18 @@
       for (const c of S.cars) {
         if (!inV(c.x, c.y)) continue;
         const gy = gh(M, c.x, c.y), o = { x: c.x, y: gy, z: c.y, flash: c.hitT > 0 && Math.floor(c.hitT * 40) % 2, brake: c._brake };
+        const HV = GT.CARS[c.type].hover;
+        if (HV) o.y = gy + 3.2 + Math.sin(S.time * 4.2 + c.id) * 0.45;
         car(solid, c, o);
         if (c.driver === 'player') carSilhouette(silh, c, o);
+        if (HV && !c.wreck) { // stofkussen/spray onder de hovercraft en rook uit de ramen van de verrookte variant
+          const cs0 = Math.cos(c.ang), sn0 = Math.sin(c.ang), spd = Math.min(1, Math.abs(c.sp) / 150);
+          fxB.flat(c.x, gy + 0.4, c.y, c.ang, 44, 30, FUV('glow'), [0.85, 0.92, 0.96], 0.1 + 0.16 * spd);
+          if (c.type === 'hover') for (let k = 0; k < 8; k++) {
+            const ph = (S.time * 0.42 + k / 8 + c.id * 0.173) % 1, sd = k % 2 ? 1 : -1, lx = 2.2 + ((k >> 1) % 3 - 1) * 2.6, lz = sd * (4.5 + ph * 9);
+            fxB.sprite(c.x + cs0 * lx - sn0 * lz, gy + 13 + ph * 16, c.y + sn0 * lx + cs0 * lz, 6 + ph * 17, 6 + ph * 17, FUV('glow'), [0.82, 0.9, 0.8], 0.7 * Math.pow(1 - ph, 1.2) * Math.min(1, ph * 7));
+          }
+        }
         // gloed: sirenes, wrakken, koplampen
         const TY = GT.CARS[c.type];
         if (c.siren && !c.wreck) {
@@ -418,6 +451,12 @@
             if (e.state === 'chase' || e.state === 'fight') { o.gun = 'pistol'; o.arms = { r: PI / 2 * 0.95, l: -r.sw * 0.4 }; }
           }
           if (!isP && e.state === 'fight' && !o.gun && e.atkAnim) o.arms = { r: PI / 2 * 0.9, l: 0 };
+          if (!isP && e.junk) {
+            o.lean = e.state === 'sit' ? -0.3 : -0.2; o.swing *= 0.55;
+            if (e.state === 'sit') { o.sit = 1; o.swing = 0; if (!(e.smk > 0)) o.arms = { r: 1.0, l: 1.0 }; }
+            if (e.smk > 0) { o.sm = Math.min(1, (1.9 - e.smk) / 0.3, e.smk / 0.3); o.smK = 'pipe'; o.fire = e.smk < 1.4 && e.smk > 0.4; if (!o.arms) o.arms = { r: 0, l: 1.0 }; }
+            else if (e.state !== 'sit') o.arms = { r: 0.35, l: 0.5 };
+          }
         }
         if (e.dead) { const a = e.t > 8 ? Math.max(0, 1 - (e.t - 8) / 4) : 1; if (a <= 0.02) return; }
         // bobbing bij lopen
