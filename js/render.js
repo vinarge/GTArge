@@ -136,6 +136,16 @@
     for (const k in GT.SHOPS) { const o = M.pois[k]; if (o && o.door && Math.abs(o.x - cx - W / 2) < W && Math.abs(o.y - cy - H / 2) < H) ring(o.x, o.y, 'rgba(255,140,200,1)', 9); }
     if (S.city === 'kets' && M.pois[M.C.home]) { const o = M.pois[M.C.home]; ring(o.x, o.y, 'rgba(140,220,255,1)', 9); }
     if (tg) ring(tg.x, tg.y, 'rgba(255,225,60,1)', tg.kind === 'goto' ? 22 : 12);
+    // bandensporen
+    if (S.skids && S.skids.length) {
+      ctx.lineWidth = 1; ctx.lineCap = 'butt';
+      for (const k of S.skids) {
+        const age = S.time - k.t; if (age > 24) continue;
+        if (k.x1 < cx - 8 || k.x1 > cx + W + 8 || k.y1 < cy - 8 || k.y1 > cy + H + 8) continue;
+        ctx.strokeStyle = 'rgba(18,16,22,' + (0.5 * k.a * Math.min(1, (24 - age) / 8)).toFixed(3) + ')';
+        ctx.beginPath(); ctx.moveTo(Math.round(k.x1 - cx) + 0.5, Math.round(k.y1 - cy) + 0.5); ctx.lineTo(Math.round(k.x2 - cx) + 0.5, Math.round(k.y2 - cy) + 0.5); ctx.stroke();
+      }
+    }
 
     // lijst met objecten
     const list = [], glows = [];

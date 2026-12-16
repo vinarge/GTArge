@@ -28,7 +28,7 @@
   X.KEYS = ['wiet', 'hasj', 'edible'];
   const EMPTY = ['Je zakken zijn leeg. Alleen een kauwgom uit 2019.', 'Niks bij je. Zelfs je eigen gedachten zijn weg.', 'Leeg. De Crackschuur is open tot de zon er genoeg van heeft.'];
   const HALL = ['De lucht kijkt terug.', 'Dat huis ademt. Ik zeg niks.', 'Elke auto heeft een gezicht. Ze kijken teleurgesteld.', 'Je hand is een dier. Een rustig dier.', 'De zon is een pannenkoek. Niemand durft het te zeggen.', 'Alles klopt. Dat is het enge.', 'Je schaduw loopt een stukje voor. Hij heeft haast.', 'Je vergeet waarom je rent. Het rennen blijft.'];
-  const COMEDOWN = ['Je zakt terug naar de werkelijkheid. Ze is nog steeds hetzelfde. Jammer.', 'De wereld is weer scherp. Daar had je niet om gevraagd.', 'Het is voorbij. Je hebt trek in een frikandel. En in begrip.'];
+  const COMEDOWN = ['Je zakt terug naar de werkelijkheid. Ze is nog steeds hetzelfde. Jammer.', 'De wereld is weer scherp. Daar had je niet om gevraagd.', 'Het is voorbij. Je hebt trek in een dürüm döner. En in begrip.'];
   const CIVCHILL = ['CHILL MAN.', 'WAUW. KLEUREN.', 'IK GA ZITTEN.', 'ALLES IS GOED.', 'IK VOEL MIJN HANDEN.', 'MOOIE LUCHT.'];
   const COPCHILL = ['IK WAS IETS VAN PLAN.', 'WIE IS DE POLITIE?', 'ARRESTEREN IS ZO DRUK.', 'MIJN PET IS ZACHT.', 'IK HEB GEEN HAAST.'];
   const WAKE = ['WAT? WIE? WAAR?', 'IK HEB GESLAPEN.', 'IK DROOMDE VAN KAAS.', 'HEB IK IETS GEMIST?'];
@@ -87,24 +87,28 @@
     const p = S.p; if (!p) return;
     if (!p.car) {
       p.jcd = Math.max(0, (p.jcd || 0) - dt);
-      if (IN.hit('jump') && !(p.z > 0) && p.jcd <= 0 && !(p.useT > 0)) {
-        p.vz = 132; p.z = 0.01; p.jcd = 0.12; A.sfx('jump');
+      /* ondergrond: de grond (0) of het dak van een auto waar je boven/op staat */
+      const top = GT.carTop ? GT.carTop(p.x, p.y, p.z || 0, 2.5) : null, fl = top ? GT.carRoofH(top) : 0;
+      p.gz = fl;
+      if (IN.hit('jump') && p.z <= fl + 0.02 && !(p.vz > 0) && p.jcd <= 0 && !(p.useT > 0)) {
+        p.vz = 132; p.z = fl + 0.01; p.jcd = 0.12; A.sfx('jump');
         S.jumps = (S.jumps || 0) + 1;
         if (S.jumps === 1) toast('Je kunt springen! Dat kon al die tijd. Niemand zei iets.', 3600);
       }
-      if (p.z > 0) {
+      if (p.z > fl + 0.02 || p.vz > 0) {
         p.vz -= 500 * dt; p.z += p.vz * dt;
-        if (p.z <= 0) { p.z = 0; p.vz = 0; A.sfx('land'); GT.puff(p.x, p.y - 2, '#d8cfae', 4, 26, 0.35, 1); }
-      }
+        if (p.z <= fl && p.vz <= 0) {
+          p.z = fl; p.vz = 0; A.sfx('land'); GT.puff(p.x, p.y - 2 + (fl ? -fl : 0), fl ? '#cfd6dc' : '#d8cfae', 4, 26, 0.35, 1);        }
+      } else { p.z = fl; p.vz = 0; }
       if (IN.hit('item')) X.cycle(true);
       if (IN.hit('use')) X.use();
       if (p.useT > 0) useStep(p, dt);
-    } else { p.z = 0; p.vz = 0; p.useT = 0; }
+    } else { p.z = 0; p.vz = 0; p.gz = 0; p.stand = null; p.useT = 0; }
   };
   /* beweegsnelheid-factor: sprong geeft vaart, trip en roken remmen */
   X.speedMul = function () {
     const p = S.p; let m = 1;
-    if (p.z > 0) m *= 1.2;
+    if ((p.z || 0) - (p.gz || 0) > 0.5) m *= 1.2;
     if (p.useT > 0) m *= 0.4;
     m *= 1 - 0.18 * (S.trip || 0);
     return m;

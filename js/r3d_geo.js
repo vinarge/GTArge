@@ -9,7 +9,9 @@
   const hx = (h) => {
     if (Array.isArray(h)) return h;
     if (hcache[h]) return hcache[h];
-    const n = parseInt(h.slice(1), 16);
+    let s = h.slice(1);
+    if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];   // '#aaa' -> '#aaaaaa' (anders kleurde '#555' donkerblauw)
+    const n = parseInt(s, 16);
     return (hcache[h] = [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]);
   };
   const mulc = (c, k) => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)];

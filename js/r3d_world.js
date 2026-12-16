@@ -421,7 +421,7 @@
           signGeo.quad([x - 14, y0, cz2], [x + 14, y0, cz2], [x + 14, y0 + 10, cz2], [x - 14, y0 + 10, cz2], [1, 1, 1], [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]);
         } break;
         case 'billboard': B(-17, 0, -1, -14, 24, 1, '#555', { sh: 0.8 }); B(14, 0, -1, 17, 24, 1, '#555', { sh: 0.8 }); B(-20, 20, -1.2, 20, 36, 1.2, '#222', { sh: 1 }); {
-          const r = signs.add('FRIKANDEL', '#d22'), uv = signs.uv(r), cz2 = z + 1.4, y0 = e + 21.5;
+          const r = signs.add('DURUM SPECIAAL', '#d22'), uv = signs.uv(r), cz2 = z + 1.4, y0 = e + 21.5;
           signGeo.quad([x - 18, y0, cz2], [x + 18, y0, cz2], [x + 18, y0 + 13, cz2], [x - 18, y0 + 13, cz2], [1, 1, 1], [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]);
         } break;
         case 'dirsign': case 'townsign': {

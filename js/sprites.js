@@ -600,7 +600,7 @@
       case 'billboard':
         [c, x] = mk(40, 36); w = 40; h = 36;
         rect(x, '#555', 6, 16, 3, 20); rect(x, '#555', 31, 16, 3, 20); rect(x, '#222', 0, 0, 40, 20); rect(x, '#f6efdc', 2, 2, 36, 16);
-        GT.font.draw(x, 'FRIKANDEL', 3, 4, '#c22', 1); GT.font.draw(x, 'SPECIAAL', 4, 11, '#222', 1); solid = true; break;
+        GT.font.draw(x, 'DURUM', 10, 4, '#c22', 1); GT.font.draw(x, 'SPECIAAL', 4, 11, '#222', 1); solid = true; break;
       case 'palmpot':
         [c, x] = mk(12, 14); w = 12; h = 14; rect(x, '#b5651d', 3, 9, 6, 5); rect(x, '#3fa04a', 1, 2, 10, 4); rect(x, '#2f8a3a', 4, 0, 4, 9); break;
       case 'tent':

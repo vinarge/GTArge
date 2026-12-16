@@ -50,7 +50,7 @@
   GT.TXT = {
     barkHit: ['Ik heb een pacemaker. Hij is nu boos.', 'Dit gaat in mijn dagboek.', 'Mijn moeder slaat harder. En die is dood.', 'Au. Ik voel dat. Hier. En hier.', 'Weet jij wie ik ben? Ik ook niet.', 'Ik ga je opeten. Niet nu. Later.', 'Dat was mijn lievelingsgezicht!', 'Ik ben vader! Gedeeltelijk!'],
     barkFlee: ['AAAH!', 'HELP!', 'Niet mijn gezicht! Dat is nieuw!', 'POLITIE! Of een ambulance! Of Albert Heijn!', 'Ik heb kinderen! Ze zijn niet van mij!', 'MAMAAA!', 'Ik ben net gescheiden!'],
-    barkIdle: ['Ik ben vannacht gestorven. Het viel mee.', 'Mijn vrouw is weg. De hond is gebleven. Ik weet niet wie ik mis.', 'Ik heb een tumor. Hij heet Henk. We hebben een band.', 'Ik wil niks. Ik wil alleen dat jij weggaat.', 'Ik ruik naar kroket en ik vind het prima.', 'Ik heb vandaag drie keer gehuild. Bij de Gamma.', 'Mijn kat kijkt naar me. Alsof ik iets moet.', 'Kets of Tilly? Het is allemaal één grote parkeerplaats.', 'Ik was ooit iemand. Nu ben ik dit.', 'Heb jij ook zo\'n zin om iemand iets aan te doen?', 'Mijn buurman heeft een drone. Ik heb een bijl. We komen eruit.', 'Als ik dood ben mag je mijn fiets. Hij heeft geen zadel.', 'Ik heb honger. Maar niet voor eten.', 'Zeg jongen. Ben jij die gast van het nieuws? Nee? Jammer.', 'Ik zei geen mayo op een kroket! Ik zei het twee keer!', 'Mijn leven is een wachtkamer zonder tijdschriften.'],
+    barkIdle: ['Ik ben vannacht gestorven. Het viel mee.', 'Mijn vrouw is weg. De hond is gebleven. Ik weet niet wie ik mis.', 'Ik heb een tumor. Hij heet Henk. We hebben een band.', 'Ik wil niks. Ik wil alleen dat jij weggaat.', 'Ik ruik naar dürüm en ik vind het prima.', 'Ik heb vandaag drie keer gehuild. Bij de Gamma.', 'Mijn kat kijkt naar me. Alsof ik iets moet.', 'Kets of Tilly? Het is allemaal één grote parkeerplaats.', 'Ik was ooit iemand. Nu ben ik dit.', 'Heb jij ook zo\'n zin om iemand iets aan te doen?', 'Mijn buurman heeft een drone. Ik heb een bijl. We komen eruit.', 'Als ik dood ben mag je mijn fiets. Hij heeft geen zadel.', 'Ik heb honger. Maar niet voor eten.', 'Zeg jongen. Ben jij die gast van het nieuws? Nee? Jammer.', 'Ik zei géén teringhete saus op mijn dürüm! Ik zei het twee keer!', 'Mijn leven is een wachtkamer zonder tijdschriften.'],
     barkCop: ['Stop! Of ik doe iets met mijn gezicht!', 'U staat onder arrest! Het is niet persoonlijk!', 'Handen omhoog! Of omlaag! Maakt mij niks uit!', 'Ik heb hier een formulier voor!', 'Blijf staan! Ik ben ook bang!', 'In naam van de wet en mijn vrouw!'],
     barkCarjack: ['Hé! Mijn auto! Ik moet naar de Gamma!', 'Dief! Ik heb er net nog gras uitgehaald!', 'Mijn stoelverwarming!', 'Er ligt een lijk in de kofferbak! Neem hem maar mee!', 'Hij is niet van mij! Maar ik hou van hem!'],
     junkBeg: ['Heb je een euro? Voor de bus. Er is geen bus.', 'Mijn vrouw is weg. Mijn tanden ook. Heb je wat?', 'Ik ben niet dakloos. Ik ben tussen huizen.', 'Ik was ooit accountant. Dat was het begin van het einde.', 'Heb je vuur? Of een reden?', 'Ik heb een plan. Het is alleen kwijt.', 'Een tientje en ik vergeet dat ik je gezien heb.', 'Ik ruik naar de dood. Maar goedkoop.', 'Mijn dealer is ook mijn beste vriend. Dat is erger.', 'Een muntje? Ik beloof dat ik het niet aan eten besteed.', 'Ken jij Piet? Piet kent mij. Piet heeft me nodig.'],
@@ -58,7 +58,7 @@
     junkHit: ['Slaan helpt niet. Ik voel niks. Dat is het hele punt.', 'Doe maar. Het is de leukste aandacht van de week.', 'Au. Ik voelde iets. Bedankt.'],
     wasted: ['Je lag zo lekker. Opstaan hoeft niet.', 'Dood. Het viel mee. Vooral stil.', 'Je moeder wordt gebeld. Ze neemt niet op.', 'Kapot. Zoals je kansen.', 'Ik zie het licht. Het is de Gamma.', 'Het ziekenhuis stuurt de rekening. Naar je erfgenamen. Je hebt geen erfgenamen. Naar de hond.'],
     busted: ['Je hebt het recht te zwijgen. Doe dat dan ook.', 'Agent Van Beek: "Ik zie wat je deed. Ik heb er een mening over. Ik hou hem voor me."', 'Je mag één telefoontje. Je hebt niemand.', 'De cel ruikt naar kapsalon. Dat is geen toeval. Dat is straf.', 'Agent Van Beek: "Handboeien zijn voor het vertrouwen."', 'Je zit. Je denkt na. Er komt niks. Dat is de straf.'],
-    tips: ['Tip: eet je te veel frikandellen, dan wordt je dik. Ook als je niks eet.', 'Tip: Spuit en Zo maakt alles schoon. Behalve je geweten. Dat is een kwestie van tijd.', 'Tip: de politie houdt van donuts. In Nederland houden ze van kaassoufflé en jouw ellende.', 'Tip: de gym maakt je sterker, het frietkot maakt je gelukkig. Kies maar wie je moeder moet teleurstellen.', 'Tip: springen kan met X. Probeer het bij de politie. Het helpt niet, maar je ziet er sportief uit.', 'Tip: chill is een staat van zijn. Agenten kunnen er ook in komen. Vraag Menno.', 'Tip: een kapsalon geeft meer HP dan een salade. Een salade geeft meer schuldgevoel. Reken maar uit.'],
+    tips: ['Tip: eet je te veel vergeelde dürüm döners, dan wordt je dik. Ook als je niks eet.', 'Tip: Spuit en Zo maakt alles schoon. Behalve je geweten. Dat is een kwestie van tijd.', 'Tip: de politie houdt van donuts. In Nederland houden ze van kaassoufflé en jouw ellende.', 'Tip: de gym maakt je sterker, Gekke Ahmet maakt je gelukkig. Kies maar wie je moeder moet teleurstellen.', 'Tip: springen kan met X. Probeer het bij de politie. Het helpt niet, maar je ziet er sportief uit.', 'Tip: chill is een staat van zijn. Agenten kunnen er ook in komen. Vraag Menno.', 'Tip: een ondergezeken pizza geeft meer HP dan een dürüm. Een dürüm geeft meer verhalen. Reken maar uit.'],
     dj: {
       1: ['Kets FM: de hits van gisteren. Gisteren was ook niks.', 'Kets FM: bij ons is het altijd 2004. Je hebt geen idee hoe erg dat is.', 'Kets FM: wij draaien alleen nummers waar de artiest spijt van heeft.'],
       2: ['Kruikenstad Beats: bassen tot je plafond om vergeving vraagt.', 'Kruikenstad Beats: je buurman haat ons. Perfect.', 'Kruikenstad Beats: 808, 909 en een vergeelde dürüm.'],
@@ -69,7 +69,7 @@
 
   /* ---------- winkels ---------- */
   GT.SHOPS = {
-    frietkot: { title: 'DE VETTE HAP', who: 'dolf', hello: 'Wat mag het zijn? Ik heb frikandellen, kroketten en spijt. De spijt is gratis. De saus niet.' },
+    frietkot: { title: 'GEKKE AHMET', who: 'dolf', hello: 'Wat mag het zijn? Ik heb vergeelde dürüm döner, ondergezeken pizza en spijt. De spijt is gratis. De saus is teringhete. Dat is geen waarschuwing. Dat is reclame.' },
     kapper: { title: 'KAPSALON KARIN', who: 'karin', hello: 'Knippen, kleuren of roddelen? Dat laatste is gratis. Ik weet dingen over je moeder. En over je oom. Vooral over je oom.' },
     gym: { title: 'SPIERBAL GYM', who: 'trainer', hello: 'Geen pijn, geen gain! Geen gain, geen Instagram! Geen Instagram, geen mens! Je bent nu nog niemand, Ketser. Dat is een uitgangspunt.' },
     wapens: { title: 'AMMU-PIET', who: 'piethuis', hello: 'Alles legaal. Vrijwel. Het enige dat hier niet legaal is, ben ik.' },
@@ -94,14 +94,14 @@
   /* stap-types: goto, kill, ram, getcar, collect, escape, rap, wait, wanted */
   GT.MISSIONS = [
     {
-      id: 'm1', city: 'kets', start: 'frietkot', giver: 'dolf', title: 'Frikandel Speciaal', reward: 300,
-      intro: [["dolf", "Ketser! Ga zitten. Nee, blijf staan. Ze hebben mijn frikandellenkar gejat. Mijn KAR. Daar zit dertig jaar bakvet in. Dat is geen bakvet meer, dat is een erfenis."], ["ketser", "Wie?"], ["dolf", "Een paar hangjongeren. Zestien, zeventien. Geen ruggengraat, wel een capuchon. Ze hangen in het park, waar de gemeente het gras niet maait omdat ze het liever ziet wegrotten."], ["ketser", "Wil je dat ik ze aangeef?"], ["dolf", "Aangeven. Hahaha. Je bent echt van dit dorp. Nee, jongen. Je slaat ze bewusteloos. Netjes, zonder saus. Een slapend kind is ook maar een mens met minder opties."]],
+      id: 'm1', city: 'kets', start: 'frietkot', giver: 'dolf', title: 'Dürüm Speciaal', reward: 300,
+      intro: [["dolf", "Ketser! Ga zitten. Nee, blijf staan. Ze hebben mijn dönerkar gejat. Mijn KAR. Daar draait het spit op. Dertig jaar vergeelde dürüm, laag voor laag. Dat is geen vlees meer, dat is een erfenis."], ["ketser", "Wie?"], ["dolf", "Een paar hangjongeren. Zestien, zeventien. Geen ruggengraat, wel een capuchon. Ze hangen in het park, waar de gemeente het gras niet maait omdat ze het liever ziet wegrotten."], ["ketser", "Wil je dat ik ze aangeef?"], ["dolf", "Aangeven. Hahaha. Je bent echt van dit dorp. Nee, jongen. Je slaat ze bewusteloos. Netjes, zonder saus. Een slapend kind is ook maar een mens met minder opties."], ["ketser", "Waarom willen ze een dönerkar?"], ["dolf", "Ze verkopen mijn dürüm door aan studenten in Tilly en Eindje. Als streetfood. Mijn dürüm is geen streetfood. Mijn dürüm is een misdrijf met knoflooksaus."]],
       steps: [
         { t: 'goto', at: 'park', text: 'Ga naar het park', r: 40 },
         { t: 'kill', n: 3, who: 'thug', at: 'hangplek', text: 'Sla de hangjongeren KO', hostile: true },
-        { t: 'goto', at: 'frietkot', text: 'Terug naar De Vette Hap', r: 28 },
+        { t: 'goto', at: 'frietkot', text: 'Breng de dönerkar terug naar Gekke Ahmet', r: 28 },
       ],
-      outro: [["dolf", "Mijn kar. Mijn bakolie. Alles is er nog. Alleen de vrolijkheid niet. Die was er nooit."], ["dolf", "Hier is $300. En een vergeelde dürüm döner. Drie weken oud. Hij kijkt je aan. Niet terugkijken."], ["ketser", "Ik ga hem niet opeten."], ["dolf", "Dat zeggen ze allemaal. Tot het donker wordt."]],
+      outro: [["dolf", "Mijn kar. Mijn spit. Alle dertig jaar dürüm zitten er nog op. Alleen de vrolijkheid niet. Die was er nooit."], ["dolf", "Hier is $300. En een vergeelde dürüm döner. Drie weken oud. Hij kijkt je aan. Niet terugkijken."], ["ketser", "Ik ga hem niet opeten."], ["dolf", "Dat zeggen ze allemaal. Tot het donker wordt."]],
     },
     {
       id: 'm2', city: 'kets', start: 'gerrie', giver: 'gerrie', title: 'Gordijnen Dicht', reward: 400,
@@ -151,7 +151,7 @@
       id: 'm7', city: 'tilly', start: 'theater', giver: 'rudi', title: 'Eindje Roept', reward: 300, unlock: 'eindje',
       intro: [["rudi", "In Eindje woont een rapper. Big Bitterbal. Hij zegt dat jij geen bars hebt. Alleen bartenders."], ["ketser", "Die was goed. Die ga ik onthouden."], ["rudi", "Dat is het probleem met goede grappen. Ze komen altijd van de verkeerde mensen. Ga naar Club Neon en doe een battle. Verlies niet. Verlies is voor gemeenteraden. En voor mijn vader."]],
       steps: [{ t: 'goto', city: 'eindje', at: 'club', text: 'Ga naar Club Neon in Eindje', r: 36, hint: 'Via NS-station of de snelweg (oostkant)' }],
-      outro: [["bitterbal", "Moet je nou kijken. Het jongetje uit De Kets. Ruikt naar frituurvet en onderdrukte woede. Welkom."]],
+      outro: [["bitterbal", "Moet je nou kijken. Het jongetje uit De Kets. Ruikt naar dönervet en onderdrukte woede. Welkom."]],
     },
     {
       id: 'm8', city: 'eindje', start: 'club', giver: 'bitterbal', title: 'Rap Battle', reward: 1000,

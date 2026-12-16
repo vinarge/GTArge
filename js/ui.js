@@ -74,10 +74,14 @@
     const arr = [];
     const W = GT.WEAPONS, add = (t, d, price, go, ok) => arr.push({ t, d, price, go, ok });
     if (id === 'frietkot') {
-      add('Frikandel speciaal', '+25 HP, +2 vet', 8, () => { heal(25); fat(2); return 'Speciaal. Met alles. Ook met spijt.'; });
-      add('Kapsalon', '+60 HP, +6 vet', 15, () => { heal(60); fat(6); return 'Kaas, shoarma, sla. De sla is voor de sier. Net als je vader.'; });
-      add('8 bitterballen', '+30 HP, +3 vet', 10, () => { heal(30); fat(3); return 'Pas op: ze zijn heet. Altijd. Ik weet niet waarom. Niemand weet het.'; });
-      add('Salade', '+10 HP, -2 vet', 12, () => { heal(10); fat(-2); return 'Een salade. Bij een frietkot. Dat is geen keuze maar een noodkreet.'; });
+      add('Vergeelde dürüm döner', '+25 HP, +2 vet', 8, () => { heal(25); fat(2); return 'Hij kijkt je aan. Niet terugkijken. Ahmet: "Drie weken oud. Dat is geen datum, dat is een kwaliteit."'; });
+      add('Teringhete saus', '+10 HP, +1 vet', 3, () => { heal(10); fat(1); return 'Je mond brandt. Je ziel brandt mee. Ahmet: "Dat is de saus. Nee, ik heb geen melk."'; });
+      add('Ondergezeken pizza', '+60 HP, +6 vet', 15, () => { heal(60); fat(6); return 'Hij is ondergezeken. Maar warm. Dat is meer dan je vader ooit was.'; });
+      add('Over de datum B-merk cola', '+20 HP, +2 vet', 4, () => {
+        heal(20); fat(2);
+        if (Math.random() < 0.25) { S.p.hp = Math.max(1, S.p.hp - 14); return 'Over de datum. Je maag stemt tegen. Ahmet: "Dat is democratie."'; }
+        return 'Het schuimt niet meer. Het zucht. Net als jij.';
+      });
     } else if (id === 'home') {
       add('Slapen tot 08:00 (opslaan)', 'Herstelt je HP en slaat het spel op', 0, () => {
         S.t = 8; S.day++; S.p.hp = 100; S.wanted = 0; S.heat = 0; GT.save(); return 'Je slaapt als een roos. Mama maakt ontbijt.';

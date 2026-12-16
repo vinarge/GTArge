@@ -114,6 +114,7 @@
     def('blip', 6, (v) => fit(vox(0.075, 260, 250, [[420 + v * 110, 5, 1], [1400 + v * 190, 7, 0.45]], 0.05, 0.9), 0.7));
     /* nieuwe gameplay-geluiden */
     def('jump', 2, () => { const j = J(); return fit(mix(0.3, [[vox(0.17, 150 * j, 240 * j, [[480, 6, 1], [920, 8, 0.7]], 0.15, 0.8), 1], [bq(nz(0.2, 0.06, 0.03), 'bp', 1400, 0.8), 0.25]]), 0.85); });
+    def('skid', 3, () => { const f = 1250 + rnd() * 500; return fit(mix(0.7, [[bq(nz(0.7, 0.28, 0.06), 'bp', f, 7), 1], [bq(nz(0.7, 0.2, 0.05), 'bp', f * 1.5, 5), 0.5]]), 0.8); });
     def('land', 3, () => fit(mix(0.25, [[sws(0.2, 100, 48, 0.03, 0.06, 1), 1], [bq(nz(0.1, 0.02), 'lp', 900), 0.7], [bq(nz(0.04, 0.008), 'bp', 2000, 1), 0.3]]), 0.9));
     def('smoke', 2, () => fit(mix(1.1, [[sweep(lay(1.0, (t) => wn() * Math.sin(Math.PI * Math.min(1, t))), 'bp', (t) => 500 + 1100 * t, 1.2), 1], [bq(lay(1.0, (t) => (t < 0.35 && rnd() < 0.005 ? wn() : 0)), 'hp', 2500), 0.6]]), 0.8));
     def('exhale', 2, () => fit(sweep(nz(1.7, 0.5, 0.18), 'bp', (t) => 1200 - 500 * t, 0.8), 0.75));
@@ -204,8 +205,8 @@
   }
   A.play = play;
 
-  const MAP = { shot: ['shot', 1.2], uzi: ['uzi', 1.09], shotgun: ['shotgun', 1.26], punch: ['punch', 1.66], hit: ['punch', 1.5], hurt: ['hurt', 0.97], cash: ['cash', 0.57], buy: ['buy', 0.49], bad: ['bad', 0.45], deny: ['bad', 0.42], ok: ['ok', 0.5], select: ['select', 1.4], beep: ['beep', 0.78], boom: ['boom', 0.96], horn: ['horn', 0.47], door: ['door', 1.5], carDoor: ['carDoor', 1.2], pickup: ['pickup', 0.58], gold: ['gold', 0.49], win: ['win', 0.48], lose: ['lose', 0.57], slot: ['slot', 1.26], rapMiss: ['rapMiss', 0.78], jump: ['jump', 0.84], land: ['land', 1.4], smoke: ['smoke', 0.53], exhale: ['exhale', 0.48], cough: ['cough', 0.73], eat: ['eat', 0.54], klapper: ['klapper', 0.64], chill: ['chill', 0.48], snore: ['snore', 0.4], bell: ['bell', 0.5], tape: ['tape', 0.75], dig: ['dig', 0.57] };
-  const GAP = { shot: 0.06, uzi: 0.05, shotgun: 0.12, punch: 0.09, hit: 0.09, hurt: 0.15, cash: 0.08, bad: 0.2, deny: 0.2, ok: 0.15, select: 0.04, crash: 0.12, boom: 0.25, horn: 0.3, door: 0.15, carDoor: 0.15, pickup: 0.08, gold: 0.1, win: 0.5, lose: 0.5, slot: 0.07, beep: 0.05, rapHit: 0.03, rapMiss: 0.1, blip: 0.045, jump: 0.2, land: 0.15, smoke: 0.6, exhale: 0.6, cough: 0.5, eat: 0.3, klapper: 0.4, snore: 1, bell: 0.3, buy: 0.2, tape: 0.3 };
+  const MAP = { shot: ['shot', 1.2], uzi: ['uzi', 1.09], shotgun: ['shotgun', 1.26], punch: ['punch', 1.66], hit: ['punch', 1.5], hurt: ['hurt', 0.97], cash: ['cash', 0.57], buy: ['buy', 0.49], bad: ['bad', 0.45], deny: ['bad', 0.42], ok: ['ok', 0.5], select: ['select', 1.4], beep: ['beep', 0.78], boom: ['boom', 0.96], horn: ['horn', 0.47], door: ['door', 1.5], carDoor: ['carDoor', 1.2], pickup: ['pickup', 0.58], gold: ['gold', 0.49], win: ['win', 0.48], lose: ['lose', 0.57], slot: ['slot', 1.26], rapMiss: ['rapMiss', 0.78], jump: ['jump', 0.84], land: ['land', 1.4], skid: ['skid', 0.5], smoke: ['smoke', 0.53], exhale: ['exhale', 0.48], cough: ['cough', 0.73], eat: ['eat', 0.54], klapper: ['klapper', 0.64], chill: ['chill', 0.48], snore: ['snore', 0.4], bell: ['bell', 0.5], tape: ['tape', 0.75], dig: ['dig', 0.57] };
+  const GAP = { shot: 0.06, uzi: 0.05, shotgun: 0.12, punch: 0.09, hit: 0.09, hurt: 0.15, cash: 0.08, bad: 0.2, deny: 0.2, ok: 0.15, select: 0.04, crash: 0.12, boom: 0.25, horn: 0.3, door: 0.15, carDoor: 0.15, pickup: 0.08, gold: 0.1, win: 0.5, lose: 0.5, slot: 0.07, beep: 0.05, rapHit: 0.03, rapMiss: 0.1, blip: 0.045, jump: 0.2, land: 0.15, skid: 0.5, smoke: 0.6, exhale: 0.6, cough: 0.5, eat: 0.3, klapper: 0.4, snore: 1, bell: 0.3, buy: 0.2, tape: 0.3 };
   const VIP = { boom: 1, win: 1, lose: 1, crash: 1, shotgun: 1, hurt: 1, bad: 1, ok: 1, buy: 1 };
   /* o = {x,y} (positie in de wereld: afstand + stereo), {v} = volumefactor, {i} = hevigheid, {lane,perfect} voor rapHit */
   A.sfx = function (name, o) {
@@ -245,6 +246,26 @@
     play('blip', { g: 0.84, rate: Math.max(0.55, Math.min(2.4, (pitch || 260) / 260)) * (0.94 + rnd() * 0.12) });
   };
 
+  /* ---- bandengekrijs: aanhoudend terwijl de speler slipt (level 0..1) ---- */
+  A.setSkid = function (level) {
+    if (!A.ctx || !A.ready) return;
+    const ctx = A.ctx, t = ctx.currentTime; level = clamp01(level || 0);
+    if (!A.skid) {
+      if (level <= 0.02) return;
+      const pk = B.pink && B.pink[0]; if (!pk) return;
+      const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), hp = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = pk; s.loop = true; s.playbackRate.value = 1.25; bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 6.5; hp.type = 'highpass'; hp.frequency.value = 650; g.gain.value = 0;
+      s.connect(bp); bp.connect(hp); hp.connect(g); g.connect(A.sfxBus); s.start(0, rnd() * 5);
+      A.skid = { s, bp, g, off: 0 };
+    }
+    const K = A.skid;
+    K.g.gain.setTargetAtTime(level * 0.2, t, level > 0 ? 0.04 : 0.07);
+    K.bp.frequency.setTargetAtTime(1250 + level * 750 + Math.sin(t * 21) * 110, t, 0.03);
+    if (level <= 0.01) {
+      if (!K.off) K.off = t; else if (t - K.off > 0.6) { try { K.s.stop(); K.g.disconnect(); } catch (e) { /* */ } A.skid = null; }
+    } else K.off = 0;
+  };
+
   /* ---- motor: geluid volgt toerental/snelheid; model per voertuigtype ---- */
   const EK = { hover: ['hover', 1.05, 0.9], copHover: ['hover', 1.1, 1.0], bike: ['bike', 1, 0.9], sport: ['sport', 1, 1], bus: ['diesel', 1, 1.1], tractor: ['diesel', 0.9, 1.2], van: ['car', 0.85, 1], icecream: ['car', 0.9, 0.9] };
   A.setEngine = function (on, sf, type) {
@@ -270,6 +291,7 @@
       E.wg.gain.setTargetAtTime(0.16 * sf * sf, t, 0.2);
       return;
     }
+    if (A.skid) A.setSkid(0);
     const E = A.engine; if (!E || E.dying) return; E.dying = true;
     E.g.gain.setTargetAtTime(0, t, 0.06); E.rg.gain.setTargetAtTime(0, t, 0.06); E.wg.gain.setTargetAtTime(0, t, 0.06);
     setTimeout(() => { try { E.s.stop(); E.rs.stop(); E.ws.stop(); E.g.disconnect(); E.rg.disconnect(); E.wg.disconnect(); } catch (x) { /* */ } if (A.engine === E) A.engine = null; }, 450);

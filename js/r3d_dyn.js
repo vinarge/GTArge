@@ -399,6 +399,18 @@
       const inV = (x, z) => x > vx0 && x < vx1 && z > vz0 && z < vz1;
       const pl = S.p, drawnPlayer = pl && !pl.car;
       R.pickEntities = []; // voor debug
+      /* bandensporen (vlakke donkere streepjes op de grond; vervagen na ~24 s) */
+      if (S.skids) {
+        for (let i = S.skids.length - 1; i >= 0; i--) {
+          const k = S.skids[i], age = S.time - k.t;
+          if (age > 24) { S.skids.splice(0, i + 1); break; }
+        }
+        for (const k of S.skids) {
+          const mx = (k.x1 + k.x2) / 2, mz = (k.y1 + k.y2) / 2; if (!inV(mx, mz)) continue;
+          const age = S.time - k.t, ln = Math.hypot(k.x2 - k.x1, k.y2 - k.y1) + 0.6;
+          fxB.flat(mx, gh(M, mx, mz) + 0.22, mz, Math.atan2(k.y2 - k.y1, k.x2 - k.x1), ln, 1.9, FUV('white'), [0.06, 0.05, 0.07], 0.7 * k.a * Math.min(1, (24 - age) / 8));
+        }
+      }
       /* auto's */
       for (const c of S.cars) {
         if (!inV(c.x, c.y)) continue;
@@ -446,7 +458,11 @@
             else if (e.atkT > 0) o.arms = { r: PI / 2 * 0.95, l: r.sw * 0.9 };
             if (e.useT > 0) { o.sm = Math.min(1, (1.9 - e.useT) / 0.3, e.useT / 0.3); o.smK = e.useK; o.fire = true; }
             else if (S.cur === 'klapper' && e.atkT > 0) { o.sm = Math.min(1, (0.75 - e.atkT) / 0.18, e.atkT / 0.18); o.smK = 'klapper'; o.fire = e.atkT > 0.3; }
-            if (e.z > 0) { o.y += e.z; o.swing = 0.85; if (!o.gun && !(o.sm > 0)) o.arms = { r: 2.5, l: 2.5 }; fxB.flat(e.x, gyT + 0.25, e.y, 0, 7, 4, FUV('shadow'), [0.1, 0.05, 0.2], 0.4); }
+            if (e.z > 0) {
+              o.y += e.z;
+              if (e.z - (e.gz || 0) > 0.6) { o.swing = 0.85; if (!o.gun && !(o.sm > 0)) o.arms = { r: 2.5, l: 2.5 }; }
+              fxB.flat(e.x, gyT + 0.25 + (e.gz || 0), e.y, 0, 7, 4, FUV('shadow'), [0.1, 0.05, 0.2], 0.4);
+            }
           } else if (e.weapon === 'pistol' || e.kind === 'cop' || e.kind === 'me') {
             if (e.state === 'chase' || e.state === 'fight') { o.gun = 'pistol'; o.arms = { r: PI / 2 * 0.95, l: -r.sw * 0.4 }; }
           }
