@@ -194,6 +194,8 @@
     // cassettebandje
     px(x, '#1c1424', 9, 18, 15, 11); px(x, '#d8d0c0', 10, 19, 13, 9); px(x, '#e0508a', 10, 19, 13, 3); px(x, '#1c1424', 12, 23, 3, 3); px(x, '#1c1424', 18, 23, 3, 3); px(x, '#f6efdc', 13, 24, 1, 1); px(x, '#f6efdc', 19, 24, 1, 1);
     cells.tape = [9, 17, 16, 13];
+    // wapens die je kunt oprapen (vrije hoek onder de gloed/schaduw)
+    ['wpistol', 'wuzi', 'wshotgun', 'wrpg', 'wklapper'].forEach((k, i) => { const cx = (i % 4) * 16, cy = 32 + Math.floor(i / 4) * 16; x.drawImage(GT.spr.pickup(k).img, cx + 2, cy + 2); cells[k] = [cx, cy, 16, 16]; });
     // blobschaduw (zacht, gedithered)
     for (let r = 0; r < 14; r++) for (let q = 0; q < 28; q++) {
       const dx = (q - 13.5) / 14, dy = (r - 6.5) / 7, d = Math.sqrt(dx * dx + dy * dy);

@@ -31,6 +31,12 @@
           const e = GT.spawnPed(st.who, sp.x, sp.y, { state: 'guard', hostile: true, mission: true, noCrime: st.who === 'thug', weapon: st.who === 'security' ? 'pistol' : null });
           ms.ents.push(e);
         }
+        if (st.boss) {   // de baas van de hangjongeren: Berookte Edwin, met zijn klapperjonko
+          const sp = GT.findSpot(M, o.x, o.y, 22, { walk: true });
+          const e = GT.spawnPed('thug', sp.x, sp.y, { state: 'guard', hostile: true, mission: true, noCrime: true, weapon: 'klapper', look: GT.CAST[st.boss].look });
+          e.boss = st.boss; e.hp = e.maxHp = 70; e.spd = 24; e.story = st.boss; e.drop = 'klapper';
+          ms.ents.push(e);
+        }
         break;
       }
       case 'ram': {
@@ -131,7 +137,7 @@
         if (Math.hypot(P.x - o.x, P.y - o.y) < (st.r || 30) && (!st.needCar || inCar)) next();
         break;
       }
-      case 'kill': if (ms.n >= st.n) next(); break;
+      case 'kill': if (ms.n >= st.n + (st.boss ? 1 : 0)) next(); break;
       case 'getcar':
         if (st.talk && !ms.talked && ms.junk && !ms.junk.dead && !S.p.car && Math.hypot(P.x - ms.junk.x, P.y - ms.junk.y) < 34 && S.state === 'play') {
           ms.talked = true; ms.junk.bark = null; GT.ui.dialog(st.talk, () => { S.state = 'play'; });
@@ -156,7 +162,7 @@
     const st = cur(); if (!st) return '';
     if (stepCity(st) !== S.city) return 'Reis naar ' + GT.CITIES[stepCity(st)].name + (st.hint ? ' (' + st.hint + ')' : '');
     let t = st.text || '';
-    if (st.t === 'kill') t += ' (' + ms.n + '/' + st.n + ')';
+    if (st.t === 'kill') t += ' (' + ms.n + '/' + (st.n + (st.boss ? 1 : 0)) + ')';
     if (st.t === 'ram') t += ' (' + ms.hits + '/' + st.n + ')';
     if (st.t === 'collect') t += ' (' + ms.n + '/' + st.n + ')';
     if (st.t === 'goto' && st.needCar && !(S.p.car && (!ms.car || S.p.car === ms.car))) t = ms.car ? 'Stap terug in de missie-auto' : 'Stap in een auto en ' + t.toLowerCase();

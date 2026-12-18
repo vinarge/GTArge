@@ -40,7 +40,7 @@
       pois: [
         { id: 'station', blk: [0, 1], dx: 3, w: 8, h: 4, kind: 'shop', sign: 'STATION TILLY', signCol: '#ffffff', awning: '#2f5bd8', wall: '#f0d040', roof: '#6a7078', glassDoor: true },
         { id: 'theater', blk: [1, 1], dx: 3, w: 10, h: 5, kind: 'flat', sign: 'SCHOUWBURG', signCol: '#ffd23f', emblem: 'flag', wall: '#b83a4a', roof: '#6a2a3a', glassDoor: true },
-        { id: 'frietkot', blk: [1, 1], dx: 15, w: 5, h: 4, kind: 'shop', sign: 'GEKKE AHMET 2', signCol: '#ffd23f', awning: '#e8403a', wall: '#f2d9a0', roof: '#c0392b' },
+        { id: 'frietkot', blk: [1, 1], dx: 15, w: 5, h: 4, kind: 'shop', sign: 'DE NEEF VAN GEKKE AHMET', signCol: '#ffd23f', awning: '#e8403a', wall: '#f2d9a0', roof: '#c0392b' },
         { id: 'casino', blk: [2, 1], dx: 4, w: 7, h: 4, kind: 'shop', sign: 'CASINO KRUIK', signCol: '#ff4a8a', awning: '#8a1a5a', wall: '#3a2a4a', roof: '#2a1a3a' },
         { id: 'kapper', blk: [2, 1], dx: 14, w: 5, h: 4, kind: 'shop', sign: 'SNIP EN SNAP', signCol: '#ff8ad8', awning: '#c050a0', wall: '#f0e0f0', roof: '#8a5a8a' },
         { id: 'gym', blk: [1, 2], dx: 3, w: 6, h: 5, kind: 'shop', sign: 'IJZERSTAD GYM', signCol: '#6fb4ff', awning: '#3a6ad0', wall: '#d8dce4', roof: '#6a7078' },

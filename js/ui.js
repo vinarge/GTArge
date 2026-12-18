@@ -16,6 +16,12 @@
     while (box.children.length > 3) box.removeChild(box.firstChild);
     setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, ms || 2600);
   };
+  let carNameT = 0;
+  UI.carName = function (text) {
+    const d = $('carName'); if (!d) return;
+    d.textContent = text; d.classList.add('on'); clearTimeout(carNameT);
+    carNameT = setTimeout(() => d.classList.remove('on'), 2600);
+  };
   UI.banner = function (title, sub) {
     $('bannerT').textContent = title; $('bannerS').textContent = sub || '';
     show('banner'); setTimeout(() => hide('banner'), 3200);
@@ -101,6 +107,7 @@
         if (!have) add(W[w[0]].n, 'Incl. ' + w[2] + ' kogels', w[1], () => { S.wep[w[0]] = 1; S.ammo[w[0]] = (S.ammo[w[0]] || 0) + w[2]; S.cur = w[0]; return 'Piet: "Niet tegen m\'n moeder zeggen."'; });
         else add('Munitie ' + W[w[0]].n + ' (+' + w[2] + ')', 'Je hebt er nu ' + (S.ammo[w[0]] || 0), w[3], () => { S.ammo[w[0]] = Math.min(W[w[0]].max, (S.ammo[w[0]] || 0) + w[2]); return 'Gevuld. Gebruik met mate. Of met buurman.'; });
       });
+      if (S.wep.rpg) add('Raketten bazooka (+2)', 'Je hebt er nu ' + (S.ammo.rpg || 0), 250, () => { S.ammo.rpg = Math.min(W.rpg.max, (S.ammo.rpg || 0) + 2); return 'Piet: "Waar heb je die vandaan?! ...Ik wil het niet weten. Hier, twee. Niet in de winkel."'; });
       add('Kogelvrij vest', 'Pantser naar 100', 150, () => { S.p.armor = 100; return 'Piet: "Die zit als gegoten. Of niet. Teruggave kan niet. Doden ook niet."'; });
     } else if (id === 'crackschuur') {
       const IT = GT.extras.ITEMS;
@@ -126,11 +133,11 @@
   let shopId = null;
   UI.shop = function (id) {
     if (id === 'casino') { return UI.slots(); }
-    shopId = id; S.state = 'shop'; show('shop'); drawShop(GT.SHOPS[id] ? GT.SHOPS[id].hello : 'Welkom thuis, schat.');
+    shopId = id; S.state = 'shop'; show('shop'); drawShop(id === 'frietkot' && S.city === 'tilly' ? 'Ik ben de neef van Gekke Ahmet. Zelfde menu. Zelfde saus. Andere neef. Hij is ook gek, maar op een nettere manier. Wat mag het zijn?' : GT.SHOPS[id] ? GT.SHOPS[id].hello : 'Welkom thuis, schat.');
   };
   function drawShop(msg) {
     const id = shopId, info = GT.SHOPS[id] || { title: 'THUIS', who: 'mama' };
-    $('shopTitle').textContent = info.title;
+    $('shopTitle').textContent = id === 'frietkot' && S.city === 'tilly' ? 'DE NEEF VAN GEKKE AHMET' : info.title;
     const pc = $('shopPort').getContext('2d'); pc.imageSmoothingEnabled = false; pc.clearRect(0, 0, 32, 32); pc.drawImage(GT.spr.portrait(GT.CAST[info.who].port), 0, 0);
     $('shopMsg').textContent = msg;
     $('shopMoney').textContent = '$' + S.money;
@@ -262,9 +269,10 @@
     $('endText').innerHTML = GT.ENDING.map((t, i) => (i === 0 ? '<h2>' + esc(t) + '</h2>' : '<p>' + esc(t) + '</p>')).join('') + '<p class="stat">Kills: ' + S.stats.kills + ' - Aangehouden: ' + S.stats.busted + ' - KO: ' + S.stats.wasted + ' - Geld: $' + S.money + '</p>';
   };
   const gfxLabel = () => 'Beeld: ' + (GT.gfx3d ? '3D' : 'Retro 2D');
-  const camLabel = () => 'Camera: ' + (GT.r3d && GT.r3d.camMode === 'schuin' ? 'schuin' : 'recht');
+  const outLabel = () => 'Randen: ' + (GT.r3d && GT.r3d.outline === false ? 'uit' : 'aan');
+  const camLabel = () => 'Camera: ' + (GT.r3d && GT.r3d.camMode === 'schuin' ? 'schuin' : GT.r3d && GT.r3d.camMode === 'derde' ? 'third-person' : 'recht');
   function pause(on) {
-    if (on) { S.state = 'paused'; show('pause'); $('btnGfx').textContent = gfxLabel(); $('btnCam').textContent = camLabel(); $('btnCam').style.display = GT.gfx3d ? '' : 'none'; $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); }
+    if (on) { S.state = 'paused'; show('pause'); $('btnGfx').textContent = gfxLabel(); $('btnCam').textContent = camLabel(); $('btnCam').style.display = GT.gfx3d ? '' : 'none'; $('btnOutline').textContent = outLabel(); $('btnOutline').style.display = GT.gfx3d ? '' : 'none'; $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); }
     else { hide('pause'); S.state = 'play'; }
   }
   UI.title = function () {
@@ -315,15 +323,17 @@
     // audio volgt de situatie
     if (A.ctx) { if (S.state !== 'play' || !(S.p && S.p.car)) A.setEngine(false); if (S.state !== 'play') A.setSiren(false); }
     if (A.update) A.update(dt);
-    if (IN.hit('radiotog') && S.state === 'play') GT.radio.toggle();
+    if (IN.hit('radiotog') && S.state === 'play' && S.p && S.p.car) GT.radio.toggle();
     GT.radio.tick(dt);
     if (!S.p || S.state === 'title') { IN.endFrame(); return; }
     const p = S.p;
     set('hpBar', 'hp', Math.round(p.hp), (e, v) => (e.style.width = Math.max(0, v) + '%'));
     set('arBar', 'ar', Math.round(p.armor), (e, v) => { e.style.width = v + '%'; e.parentNode.style.display = v > 0 ? '' : 'none'; });
+    { const fc = p.car && p.car.type === 'droom' ? p.car : null, fb = $('fuBox');
+      if (fb) { fb.style.display = fc ? '' : 'none'; if (fc) { $('fuBar').style.width = Math.max(0, Math.round(fc.fuel == null ? 100 : fc.fuel)) + '%'; fb.classList.toggle('lock', !!fc.fuelLock); fb.classList.toggle('low', fc.fuel != null && fc.fuel < 22); } } }
     set('money', 'mo', S.money, (e, v) => (e.textContent = '$' + v));
     set('clock', 'cl', GT.clockText(), (e, v) => (e.textContent = v));
-    set('stars', 'st', S.wanted, (e, v) => { e.innerHTML = '<i class="' + (v > 0 ? 'on' : '') + '"></i>'.repeat(0) + [1, 2, 3, 4, 5].map((n) => '<b class="' + (n <= v ? 'on' : '') + '">★</b>').join(''); document.body.classList.toggle('wanted', v > 0); });
+    set('stars', 'st', S.wanted, (e, v) => { e.innerHTML = [1, 2, 3, 4, 5].map((n) => '<b class="' + (n <= v ? 'on' : '') + '">★</b>').join(''); document.body.classList.toggle('wanted', v > 0); });
     const w = S.cur, ammo = w === 'fist' ? '' : S.ammo[w] || 0;
     set('wepImg', 'w', w, (e, v) => (e.src = GT.icons[v === 'fist' ? 'fist' : v]));
     set('wepAmmo', 'wa', ammo, (e, v) => (e.textContent = v === '' ? '∞' : v));
@@ -334,6 +344,14 @@
     set('radioName', 'rn', GT.radio.hud(), (e, v) => (e.textContent = v));
     S.objT = (S.objT || 0) - dt;
     if (S.objT <= 0) { S.objT = 0.2; set('objective', 'ob', GT.missions.objective(), (e, v) => { e.textContent = v; e.style.display = v ? '' : 'none'; }); }
+    { /* aanraakknoppen: per situatie alleen wat nu zin heeft (lopen / rijden / motor / vlammenwerper-auto) */
+      const cr = S.p && S.p.car, mode = cr ? 'car' + (cr.type === 'bike' ? ' moto' : cr.type === 'droom' ? ' flame' : '') : 'foot';
+      if (mode !== last.mode) {
+        last.mode = mode; const cl = document.body.classList; ['m-foot', 'm-car', 'm-moto', 'm-flame'].forEach((c) => cl.remove(c)); mode.split(' ').forEach((m) => cl.add('m-' + m));
+        const lab = (b, t) => { const e = document.querySelector('#btns [data-btn="' + b + '"]'); if (e) e.innerHTML = t; };
+        lab('atk', cr ? 'REM' : 'SLA'); lab('act', cr ? 'UIT' : 'ACTIE'); lab('jump', cr ? 'WHEELIE' : 'SPRING'); lab('wpn', cr ? '&#128293;<br>VUUR' : 'WAPEN');
+      }
+    }
     set('prompt', 'pr', S.prompt, (e, v) => { e.textContent = v ? (touch() ? '▶ ' : '[E] ') + v : ''; e.style.display = v ? '' : 'none'; document.body.classList.toggle('canact', !!v); });
     set('bust', 'bu', Math.round(S.bust * 20), (e, v) => { e.style.display = v > 0 ? '' : 'none'; e.firstChild.style.width = v * 5 + '%'; });
     set('cityName', 'ci', S.M ? S.M.name : '', (e, v) => (e.textContent = v));
@@ -353,10 +371,11 @@
     $('btnSave').onclick = () => { GT.save(); UI.toast('Spel opgeslagen.', 1500); };
     $('btnSound').onclick = () => { A.setMuted(!A.muted); $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); };
     $('btnHelp2').onclick = () => show('help');
-    $('btnGfx').onclick = () => { GT.setGfx(GT.gfx3d ? '2d' : '3d'); $('btnGfx').textContent = gfxLabel(); $('btnCam').style.display = GT.gfx3d ? '' : 'none'; };
-    $('btnCam').onclick = () => { if (GT.r3d && GT.r3d.setCam) { GT.r3d.setCam(GT.r3d.camMode === 'schuin' ? 'recht' : 'schuin'); $('btnCam').textContent = camLabel(); } };
-    $('btnRadio').onclick = () => { GT.radio.panel(); document.getElementById('radioNote').textContent = ''; show('radioPanel'); };
-    $('btnRadioOn').onclick = () => { GT.radio.toggle(); GT.radio.panel(); };
+    $('btnGfx').onclick = () => { GT.setGfx(GT.gfx3d ? '2d' : '3d'); $('btnGfx').textContent = gfxLabel(); $('btnCam').style.display = GT.gfx3d ? '' : 'none'; $('btnOutline').style.display = GT.gfx3d ? '' : 'none'; };
+    $('btnOutline').onclick = () => { if (GT.r3d) { GT.r3d.outline = GT.r3d.outline === false; try { localStorage.setItem('gtarge.outline', GT.r3d.outline ? '1' : '0'); } catch (e) {} $('btnOutline').textContent = outLabel(); } };
+    $('btnCam').onclick = () => { if (GT.r3d && GT.r3d.setCam) { GT.r3d.setCam(GT.r3d.camMode === 'recht' ? 'schuin' : GT.r3d.camMode === 'schuin' ? 'derde' : 'recht'); $('btnCam').textContent = camLabel(); } };
+    $('btnRadio').onclick = () => { GT.radio.panel(); show('radioPanel'); };
+    $('btnRadioOn').onclick = () => { if (!(S.p && S.p.car)) return; GT.radio.toggle(); GT.radio.panel(); };
     $('btnRadioClose').onclick = () => hide('radioPanel');
     $('btnQuit').onclick = () => { GT.save(); hide('pause'); UI.title(); };
     $('shopClose').onclick = () => UI.closeShop();

@@ -48,7 +48,7 @@
   const KEYMAP = {
     ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left',
     ArrowRight: 'right', KeyD: 'right', Space: 'atk', KeyJ: 'atk', ShiftLeft: 'sprint', ShiftRight: 'sprint',
-    KeyK: 'sprint', KeyE: 'act', Enter: 'act', KeyQ: 'wpn', KeyR: 'radio', Escape: 'pause', KeyP: 'pause', KeyH: 'horn', KeyT: 'radiotog', KeyX: 'jump', KeyU: 'use', KeyI: 'item',
+    KeyK: 'sprint', KeyE: 'act', Enter: 'act', KeyQ: 'wpn', KeyR: 'radio', Escape: 'pause', KeyP: 'pause', KeyH: 'horn', KeyT: 'radiotog', KeyX: 'jump', KeyF: 'flame', KeyU: 'use', KeyI: 'item',
   };
   function press(k) { if (!down[k]) pressed[k] = true; down[k] = true; }
   function release(k) { down[k] = false; }

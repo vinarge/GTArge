@@ -263,20 +263,20 @@
 
   /* ---------- voertuigen ---------- */
   GT.CARS = {
-    hatch: { n: 'Kets-Hatchback', l: 22, w: 12, v: 140, a: 120, t: 2.8, hp: 90, cols: ['#d94f3a', '#3a7bd5', '#e8c33a', '#4aa86b', '#d8d8d8', '#9b59b6'] },
-    sedan: { n: 'Opa-Sedan', l: 27, w: 13, v: 150, a: 115, t: 2.5, hp: 110, cols: ['#8aa0b8', '#b03030', '#2f6d4a', '#c9b99c', '#303844'] },
-    sport: { n: 'Ketsflitser', l: 26, w: 12, v: 215, a: 190, t: 3.0, hp: 90, cols: ['#f5a623', '#e02f2f', '#2f7bf0'] },
-    van: { n: 'Bestelbus', l: 31, w: 14, v: 125, a: 85, t: 2.0, hp: 140, cols: ['#ececec'] },
-    icecream: { n: 'Ijscowagen', l: 31, w: 14, v: 135, a: 100, t: 2.1, hp: 150, cols: ['#f6efdc'] },
-    taxi: { n: 'Taxi', l: 27, w: 13, v: 160, a: 130, t: 2.6, hp: 110, cols: ['#f5c518'] },
-    cop: { n: 'Politieauto', l: 27, w: 13, v: 190, a: 160, t: 2.9, hp: 120, cols: ['#f2f2f2'] },
-    me: { n: 'ME-bus', l: 33, w: 15, v: 170, a: 120, t: 2.2, hp: 260, cols: ['#2d3a52'] },
-    bus: { n: 'Stadsbus', l: 46, w: 16, v: 105, a: 55, t: 1.5, hp: 240, cols: ['#e07a2a'] },
-    tractor: { n: 'Trekker', l: 22, w: 15, v: 80, a: 50, t: 2.2, hp: 170, cols: ['#3fa04a'] },
-    hover: { n: 'Verrookte Hovercraft', l: 30, w: 18, v: 205, a: 150, t: 3.3, hp: 110, cols: ['#8fd14a'], hover: true },
-    copHover: { n: 'Politie-hovercraft', l: 30, w: 18, v: 225, a: 175, t: 3.3, hp: 150, cols: ['#f2f2f2'], hover: true },
-    droom: { n: 'Droomkever', l: 22, w: 12, v: 170, a: 150, t: 3.0, hp: 130, cols: ['#ff8ad8'] },
-    bike: { n: 'Fiets', l: 13, w: 5, v: 72, a: 90, t: 3.4, hp: 30, cols: ['#b03030', '#2f6d9b', '#222'] },
+    hatch: { n: 'Duffe Bak', l: 22, w: 12, v: 140, a: 120, t: 2.8, hp: 90, cols: ['#d94f3a', '#3a7bd5', '#e8c33a', '#4aa86b', '#d8d8d8', '#9b59b6'] },
+    sedan: { n: 'Besjefte Wagon', l: 27, w: 13, v: 150, a: 115, t: 2.5, hp: 110, cols: ['#8aa0b8', '#b03030', '#2f6d4a', '#c9b99c', '#303844'] },
+    sport: { n: 'Opgefokte Ketsflitser', l: 26, w: 12, v: 215, a: 190, t: 3.0, hp: 90, cols: ['#f5a623', '#e02f2f', '#2f7bf0'] },
+    van: { n: 'Verschrikkelijke Begaaibak', l: 31, w: 14, v: 125, a: 85, t: 2.0, hp: 140, cols: ['#ececec'] },
+    icecream: { n: 'Aangekoekte Ijsbak', l: 31, w: 14, v: 135, a: 100, t: 2.1, hp: 150, cols: ['#f6efdc'] },
+    taxi: { n: 'Overpriste Taxibak', l: 27, w: 13, v: 160, a: 130, t: 2.6, hp: 110, cols: ['#f5c518'] },
+    cop: { n: 'Bonzende Boevenbak', l: 27, w: 13, v: 190, a: 160, t: 2.9, hp: 120, cols: ['#f2f2f2'] },
+    me: { n: 'Brute Beukbus', l: 33, w: 15, v: 170, a: 120, t: 2.2, hp: 260, cols: ['#2d3a52'] },
+    bus: { n: 'Rammelende Rotbus', l: 46, w: 16, v: 105, a: 55, t: 1.5, hp: 240, cols: ['#e07a2a'] },
+    tractor: { n: 'Scheve Mesttrekker', l: 22, w: 15, v: 80, a: 50, t: 2.2, hp: 170, cols: ['#3fa04a'] },
+    hover: { n: 'Groene Heer', l: 30, w: 18, v: 205, a: 150, t: 3.3, hp: 110, cols: ['#8fd14a'], hover: true },
+    copHover: { n: 'Zwevende Zwaailichtbak', l: 30, w: 18, v: 225, a: 175, t: 3.3, hp: 150, cols: ['#f2f2f2'], hover: true },
+    droom: { n: 'Vurige Droomkever', l: 22, w: 12, v: 170, a: 150, t: 3.0, hp: 130, cols: ['#ff8ad8'] },
+    bike: { n: 'Knettergekke Motor', l: 15, w: 6, v: 175, a: 150, t: 3.6, hp: 40, moto: true, cols: ['#b03030', '#2f6d9b', '#222', '#e8a020'] },
   };
   const carBase = {};
   function drawCarBase(type, col) {
@@ -639,6 +639,16 @@
       rect(x, '#222', 1, 3, 10, 7); rect(x, '#555', 1, 3, 10, 2); rect(x, '#f0c030', 5, 5, 2, 2);
     } else if (kind === 'tape') {
       rect(x, '#1c1424', 1, 2, 10, 8); rect(x, '#ff5aa8', 2, 3, 8, 3); rect(x, '#fff6e0', 3, 4, 2, 1); rect(x, '#fff6e0', 7, 4, 2, 1); rect(x, '#3a2c52', 3, 7, 6, 2); rect(x, '#ffe13c', 4, 8, 1, 1); rect(x, '#ffe13c', 7, 8, 1, 1);
+    } else if (kind === 'wpistol') {
+      rect(x, '#1a1a22', 1, 3, 10, 4); rect(x, '#2a2a34', 1, 3, 10, 3); rect(x, '#6a6a7a', 2, 3, 8, 1); rect(x, '#2a2a34', 2, 6, 4, 5); rect(x, '#6a4a2a', 2, 7, 3, 4);
+    } else if (kind === 'wuzi') {
+      rect(x, '#1a1a22', 0, 3, 12, 5); rect(x, '#2a2a34', 0, 3, 12, 4); rect(x, '#6a6a7a', 1, 3, 10, 1); rect(x, '#2a2a34', 3, 7, 3, 5); rect(x, '#2a2a34', 8, 7, 2, 3); rect(x, '#44444e', 10, 4, 2, 2);
+    } else if (kind === 'wshotgun') {
+      rect(x, '#44444e', 0, 3, 12, 2); rect(x, '#2a2a34', 0, 5, 9, 1); rect(x, '#6b4524', 6, 5, 5, 4); rect(x, '#8a5a30', 6, 5, 5, 1); rect(x, '#6b4524', 2, 6, 3, 2);
+    } else if (kind === 'wrpg') {
+      rect(x, '#2a3a24', 0, 3, 12, 5); rect(x, '#4a6a3a', 1, 3, 10, 2); rect(x, '#7a9a5a', 2, 3, 6, 1); rect(x, '#111', 0, 3, 1, 5); rect(x, '#8a2a1a', 11, 4, 1, 3); rect(x, '#2a2a34', 4, 8, 2, 3); rect(x, '#2a2a34', 8, 8, 2, 2);
+    } else if (kind === 'wklapper') {
+      rect(x, '#e6dcc0', 1, 4, 9, 4); rect(x, '#f8f2de', 1, 4, 9, 1); rect(x, '#cdbf9a', 1, 7, 9, 1); rect(x, '#4a8a3a', 4, 5, 2, 1); rect(x, '#ff7a2a', 10, 4, 2, 4); rect(x, '#ffd23a', 11, 5, 1, 2);
     } else if (kind === 'beer') {
       rect(x, '#e8a820', 3, 3, 5, 7); rect(x, '#fff', 3, 2, 5, 2); rect(x, '#e8a820', 8, 4, 2, 4); rect(x, '#fff3b0', 4, 4, 1, 4);
     }
@@ -656,6 +666,7 @@
     icon('uzi', 16, 12, (x) => { rect(x, '#2a2a34', 1, 3, 13, 4); rect(x, '#44444e', 1, 3, 13, 1); rect(x, '#2a2a34', 4, 7, 3, 5); rect(x, '#2a2a34', 9, 7, 2, 3); rect(x, '#1a1a22', 13, 4, 2, 2); });
     icon('shotgun', 22, 12, (x) => { rect(x, '#44444e', 1, 4, 20, 2); rect(x, '#2a2a34', 1, 6, 14, 1); rect(x, '#6b4524', 0, 6, 8, 4); rect(x, '#8a5a30', 0, 6, 8, 1); rect(x, '#6b4524', 9, 7, 5, 2); });
     icon('klapper', 22, 12, (x) => { rect(x, '#e6dcc0', 1, 5, 17, 4); rect(x, '#f8f2de', 1, 5, 17, 1); rect(x, '#cdbf9a', 1, 8, 17, 1); rect(x, '#4a8a3a', 5, 6, 2, 1); rect(x, '#4a8a3a', 10, 7, 2, 1); rect(x, '#8a7a5a', 0, 6, 2, 2); rect(x, '#ff7a2a', 18, 5, 3, 4); rect(x, '#ffd23a', 20, 6, 1, 2); rect(x, '#d8d8e4', 19, 2, 2, 1); rect(x, '#b8b8c8', 17, 1, 2, 1); });
+    icon('rpg', 24, 12, (x) => { rect(x, '#2a3a24', 1, 3, 21, 5); rect(x, '#4a6a3a', 2, 3, 19, 2); rect(x, '#7a9a5a', 3, 3, 8, 1); rect(x, '#111', 0, 2, 2, 7); rect(x, '#111', 21, 3, 2, 5); rect(x, '#8a2a1a', 22, 4, 1, 3); rect(x, '#2a2a34', 8, 8, 3, 4); rect(x, '#6a4a2a', 9, 8, 2, 3); rect(x, '#2a2a34', 15, 8, 2, 2); });
     icon('bat', 18, 12, (x) => { rect(x, '#d8b070', 1, 5, 14, 3); rect(x, '#e8c888', 1, 5, 14, 1); rect(x, '#b08840', 13, 4, 4, 5); rect(x, '#333', 0, 5, 2, 3); });
   })();
 

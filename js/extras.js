@@ -208,6 +208,82 @@
     }
   };
 
+
+  /* ---------- vlammenwerper op de Droomkever ----------
+     vuurknop (F, Q of de WAPEN-knop op je telefoon) = vlammen uit de neus. De tank (balk onder je levensbalk) loopt leeg
+     terwijl je vuurt en vult daarna langzaam vanzelf weer bij. Leeg = even niet meer kunnen vuren tot er genoeg in zit. */
+  const FLAME_COL = ['#fff6b0', '#ffe060', '#ffc030', '#ff9a20', '#ff7a18'];
+  X.flame = function (c, dt) {
+    const D = GT.CARS[c.type];
+    if (c.fuel == null) { c.fuel = 100; c.fuelCd = 0; c.fuelLock = false; c.flT = 0; }
+    const want = !!(IN.down.flame || IN.down.wpn);
+    if (c.fuelLock && c.fuel >= 22) c.fuelLock = false;
+    const fire = want && !c.fuelLock && c.fuel > 0;
+    c.fuelCd = Math.max(0, c.fuelCd - dt);
+    if (fire) {
+      c.fuel = Math.max(0, c.fuel - 21 * dt); c.fuelCd = 0.8;
+      if (c.fuel <= 0) { c.fuelLock = true; A.sfx('beep'); }
+    } else if (c.fuelCd <= 0) c.fuel = Math.min(100, c.fuel + 8 * dt);
+    c.firing = fire;
+    A.setFlame && A.setFlame(fire ? 1 : 0);
+    if (!fire) return;
+    const co = Math.cos(c.ang), si = Math.sin(c.ang), nx = c.x + co * (D.l * 0.5 + 1), ny = c.y + si * (D.l * 0.5 + 1), L = 66;
+    // vlammen (deeltjes)
+    c.flT += dt;
+    while (c.flT > 0.011) {
+      c.flT -= 0.011;
+      const a = c.ang + (Math.random() - 0.5) * 0.26, sp = 150 + Math.random() * 50 + Math.max(0, c.sp) * 0.7, life = 0.26 + Math.random() * 0.14;
+      S.parts.push({ x: nx, y: ny, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life, max: life, col: pick(FLAME_COL), size: 1.4, g: 0, fl: true });
+    }
+    // schade in de kegel
+    const hit = (e, dmg) => { if (S.time - (e._ft || -9) < 0.12) return false; e._ft = S.time; GT.hurtPed(e, dmg, 'p', co * 30, si * 30); e.burnT = 2.6; e.burnTick = 0; return true; };
+    let any = false;
+    for (const e of S.peds) {
+      if (e.dead || e.inCar || e.rm) continue;
+      const rx = e.x - nx, ry = e.y - ny; if (rx * rx + ry * ry > (L + 10) * (L + 10)) continue;
+      const f = rx * co + ry * si, cr = Math.abs(-rx * si + ry * co);
+      if (f > -4 && f < L && cr < 5 + Math.max(0, f) * 0.26) { any = true; if (hit(e, 7) && (e.kind === 'cop' || e.kind === 'me')) GT.crime('copassault', e.x, e.y, e); }
+    }
+    for (const o of S.cars) {
+      if (o === c || o.wreck || o.rm) continue;
+      const Do = GT.CARS[o.type]; const rx = o.x - nx, ry = o.y - ny; if (rx * rx + ry * ry > (L + Do.l) * (L + Do.l)) continue;
+      const f = rx * co + ry * si, cr = Math.abs(-rx * si + ry * co);
+      if (f > -Do.l * 0.5 && f < L + Do.l * 0.5 && cr < Do.w * 0.5 + 5 + Math.max(0, f) * 0.2) {
+        any = true; o.hp -= 58 * dt; o.hitT = Math.max(o.hitT, 0.05);
+        if (Math.random() < dt * 14) GT.puff(o.x + (Math.random() - 0.5) * Do.l * 0.6, o.y + (Math.random() - 0.5) * Do.w * 0.6, pick(FLAME_COL), 1, 22, 0.35, 2, 1);
+        if (o.ai && o.ai.mode === 'route' && o.driver === 'ai') o.ai.blockT = Math.max(o.ai.blockT || 0, 0.4);
+      }
+    }
+    if (any) { c.crT = (c.crT || 0) - dt; if (c.crT <= 0) { c.crT = 0.6; GT.crime('assault', nx + co * 30, ny + si * 30); } }
+    S.shake = Math.max(S.shake, 0.6);
+  };
+  /* brandende poppetjes: rennen in paniek en nemen nog even schade */
+  X.burnTick = function (e, dt) {
+    if (!(e.burnT > 0)) return false;
+    e.burnT -= dt; e.burnTick = (e.burnTick || 0) - dt;
+    if (Math.random() < dt * 22) S.parts.push({ x: e.x + (Math.random() - 0.5) * 5, y: e.y - 2, vx: (Math.random() - 0.5) * 12, vy: -6, life: 0.45, max: 0.45, col: pick(FLAME_COL), size: 1.2, g: 0, fl: true });
+    if (e.burnTick <= 0) { e.burnTick = 0.4; GT.hurtPed(e, 3.2, 'boom', 0, 0); }
+    return true;
+  };
+
+  /* ---------- Berookte Edwin: blaast rook uit zijn klapperjonko; wie het inademt wordt high (trager, wazig) ---------- */
+  let edwinToastT = -99;
+  X.edwinBlow = function (e) {
+    const p = S.p, pp = p.car || p, dx = pp.x - e.x, dy = pp.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+    e.blowT = 0.9; e.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : dy > 0 ? 'd' : 'u';
+    A.sfx('klapper', { x: e.x, y: e.y });
+    for (let i = 0; i < 16; i++) {
+      const a = Math.atan2(uy, ux) + (Math.random() - 0.5) * 0.7, sp = 26 + Math.random() * 36;
+      S.parts.push({ x: e.x + ux * 7, y: e.y - 8 + uy * 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 4, life: 1.5, max: 1.7, col: pick(['#eeeef4', '#d4d9e0', '#d8ead0', '#e6e0f0']), size: 2.0, g: 1 });
+    }
+    if (d < 64 && GT.airZ(p) < 6) {
+      const was = (S.tripT || 0) > 0;
+      S.tripGoal = Math.min(1, Math.max(S.tripGoal || 0, 0.6) + (was ? 0.08 : 0));
+      S.tripT = Math.min(150, (S.tripT || 0) + 9);
+      if (S.time - edwinToastT > 9) { edwinToastT = S.time; toast(pick(['Edwin blaast rook in je gezicht. Alles wordt zacht.', 'Je ademt in. Dat was niet je bedoeling. Het is nu wel gebeurd.', 'Rook. Overal rook. Ook in je gedachten.']), 2600); }
+    }
+  };
+
   /* ---------- junks: sjofele types die rondschuifelen of met een crackpijp op de grond zitten ---------- */
   const JSKIN = ['#cbb59c', '#bfa48a', '#d4c0a8', '#b89a80'], JHAIR = ['#3a3028', '#5a4a3a', '#8a8a80', '#2a2420'], JSHIRT = ['#6a6a5a', '#7a5a4a', '#4a5a5a', '#8a8068', '#5a4a58'], JPANTS = ['#3a3a3a', '#4a4038', '#2e3a44'];
   X.junkLook = function () {

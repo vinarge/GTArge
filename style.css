@@ -41,6 +41,10 @@ body.touch #objective { max-width: 40%; font-size: 1rem; left: 52%; }
 .bar i { display: block; height: 100%; }
 .bar.hp i { background: #e8283c; }
 .bar.ar i { background: #3a7bf0; }
+.bar.fu i { background: linear-gradient(90deg, #ff7a18, #ffd23f); }
+.bar.fu.low i { background: #8a5a30; }
+.bar.fu.lock { animation: fuf .35s infinite alternate; }
+@keyframes fuf { from { opacity: 1; } to { opacity: .35; } }
 #money { font-size: 2.3rem; color: #6cff5a; letter-spacing: .05rem; line-height: 1; }
 #stars { font-size: 1.5rem; letter-spacing: .1rem; }
 #stars b { color: #3a3040; }
@@ -202,3 +206,22 @@ body.t3d #titleArt { display: none; }
 body.t3d #titleShade { background: radial-gradient(ellipse at 50% 46%, rgba(20,8,40,.5), rgba(20,8,40,0) 62%), linear-gradient(180deg, rgba(20,8,40,0) 55%, rgba(20,8,40,.5)); }
 body.t3d #title { z-index: 50; }
 #titleBox .aka { margin: .25rem 0 0; font-size: .95rem; letter-spacing: .12em; color: #ffe9b0; text-shadow: .1rem .1rem 0 #1c1424; opacity: .9; }
+
+/* naam van het voertuig bij het instappen */
+#carName { position: absolute; left: 50%; bottom: 24%; transform: translateX(-50%) scale(.9); font-size: 1.8rem; font-weight: bold; letter-spacing: .06em; color: #ffd23f; text-align: center; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .35s, transform .35s; text-shadow: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; }
+#carName.on { opacity: 1; transform: translateX(-50%) scale(1); }
+body.touch #carName { font-size: 1.3rem; bottom: 30%; }
+#radioList .trk.ro:not(.locked) { opacity: .75; cursor: default; }
+#btnRadioOn:disabled { opacity: .45; cursor: default; }
+
+/* ---------- aanraakknoppen per situatie ---------- */
+#btns [data-btn] { display: none; }
+body.m-foot #btns [data-btn="act"], body.m-foot #btns [data-btn="atk"], body.m-foot #btns [data-btn="sprint"], body.m-foot #btns [data-btn="wpn"], body.m-foot #btns [data-btn="jump"] { display: block; }
+body.m-foot.hasitem #btns [data-btn="use"] { display: block; }
+body.m-car #btns [data-btn="act"], body.m-car #btns [data-btn="atk"], body.m-car #btns [data-btn="horn"], body.m-car #btns [data-btn="radio"] { display: block; }
+body.m-moto #btns [data-btn="jump"] { display: block; }
+body.m-flame #btns [data-btn="wpn"] { display: block; width: 4.6rem; height: 4.6rem; font-size: .8rem; background: rgba(230, 110, 20, .72); border-color: #ffd23f; }
+body.m-car #btns [data-btn="radio"] { right: 8.6rem; bottom: 6.6rem; }
+body.m-car #btns [data-btn="jump"] { right: 8.2rem; bottom: 11.4rem; }
+body.m-car.m-moto #btns [data-btn="jump"] { width: 4.6rem; height: 4.6rem; font-size: .68rem; }
+body.m-car #btns [data-btn="wpn"] { right: .1rem; bottom: 9.2rem; }

@@ -93,9 +93,10 @@
     /* camera-vlak (sprite die naar de camera kijkt) */
     sprite(x, y, z, w, h, uv, col, alpha, anchorBottom) {
       if (this.n + 6 > this.max) return;
-      const hw = w / 2, y0 = anchorBottom ? 0 : -h / 2, y1 = y0 + h, ux = 0, uy = R.CY, uz = -R.SY; // camera-up = (0, cos, -sin)
-      const a = [x - hw, y + y0 * uy, z + y0 * uz], b = [x + hw, y + y0 * uy, z + y0 * uz], c = [x + hw, y + y1 * uy, z + y1 * uz], d = [x - hw, y + y1 * uy, z + y1 * uz];
-      this.face(a, b, c, d, 0, R.SY, R.CY, col, alpha, uv);
+      const b = R.bb, hw = w / 2, y0 = anchorBottom ? 0 : -h / 2, y1 = y0 + h;   // b = camera-rechts (0..2), camera-omhoog (3..5), naar de kijker toe (6..8)
+      const rx = b[0] * hw, ry = b[1] * hw, rz = b[2] * hw, u0x = b[3] * y0, u0y = b[4] * y0, u0z = b[5] * y0, u1x = b[3] * y1, u1y = b[4] * y1, u1z = b[5] * y1;
+      const a = [x - rx + u0x, y - ry + u0y, z - rz + u0z], bb = [x + rx + u0x, y + ry + u0y, z + rz + u0z], c = [x + rx + u1x, y + ry + u1y, z + rz + u1z], d = [x - rx + u1x, y - ry + u1y, z - rz + u1z];
+      this.face(a, bb, c, d, b[6], b[7], b[8], col, alpha, uv);
     }
     commit() {
       this.geo.setDrawRange(0, this.n);
@@ -197,8 +198,8 @@
     }
     // wapen in de rechterhand (zijde -z = rechts van het figuur?)  -> we gebruiken arms.r
     if (o.gun && !(o.sm > 0)) {
-      const g = o.gun, len = g === 'shotgun' ? 5.2 : g === 'uzi' ? 3.2 : g === 'klapper' ? 3.0 : 2.6;
-      part(0, 13.1, -(tw + 0.95), ar.r, 0, -6.3 - len, 0, g === 'klapper' ? 0.95 : 0.75, len, g === 'klapper' ? 0.95 : 0.65, g === 'shotgun' ? '#3a3a42' : g === 'klapper' ? '#efe6c8' : '#23232c');
+      const g = o.gun, len = g === 'rpg' ? 6.4 : g === 'shotgun' ? 5.2 : g === 'uzi' ? 3.2 : g === 'klapper' ? 3.0 : 2.6;
+      part(0, 13.1, -(tw + 0.95), ar.r, 0, -6.3 - len, 0, g === 'klapper' ? 0.95 : g === 'rpg' ? 1.5 : 0.75, len, g === 'klapper' ? 0.95 : g === 'rpg' ? 1.5 : 0.65, g === 'shotgun' ? '#3a3a42' : g === 'klapper' ? '#efe6c8' : g === 'rpg' ? '#4a6a3a' : '#23232c');
       if (g === 'klapper') part(0, 13.1, -(tw + 0.95), ar.r, 0, -6.3 - 2 * len - 0.4, 0, 1.05, 0.45, 1.05, '#ff6a20');
       if (g === 'shotgun') part(0, 13.1, -(tw + 0.95), ar.r, 0, -5.2, 0, 0.9, 1.9, 0.85, '#6b4524');
       if (g === 'uzi') part(0, 13.1, -(tw + 0.95), ar.r, 0, -8.4, 0.0, 0.8, 1.1, 0.5, '#18181e');
@@ -289,10 +290,17 @@
     const B = (cx, cy, cz, X, Y, Z, cc) => { tr(t, cx, cy, cz); mul(base, t, pm); d.box(pm, X, Y, Z, cc); };
     const wheel = (cx, cz, r, wd) => B(cx, r, cz, r, r, wd, '#16151a');
     const silhY = [0.4, 1];
-    if (type === 'bike') {
-      wheel(-4.5, 0, 2.2, 0.5); wheel(4.5, 0, 2.2, 0.5); B(0, 3.4, 0, 4.6, 0.35, 0.4, col); B(-2.3, 5.2, 0, 0.4, 1.6, 0.4, col); B(2.6, 5.4, 0, 0.35, 0.35, 1.6, '#222');
-      B(-1.0, 8.2, 0, 1.0, 1.9, 1.6, '#2a2a40'); B(-0.6, 11.3, 0, 1.4, 1.4, 1.4, '#e2b08a'); B(-1.2, 12.5, 0, 1.5, 0.5, 1.5, '#222');
-      B(0.4, 5.2, -1.0, 1.3, 1.7, 0.5, '#2a2a40'); B(0.4, 5.2, 1.0, 1.3, 1.7, 0.5, '#2a2a40');
+    if (type === 'bike') {   // motor: kan een wheelie (voorwiel omhoog, draaipunt bij het achterwiel)
+      if (c.wh > 0.01) {
+        tr(t, -5.2, 0, 0); mul(base, t, pm); rotZ(rm, c.wh * 0.66); mul(pm, rm, sm.m); tr(t, 5.2, 0, 0); mul(sm.m, t, base);
+      }
+      wheel(-5.2, 0, 2.6, 0.75); wheel(5.4, 0, 2.6, 0.75);
+      B(-0.2, 4.4, 0, 3.9, 0.9, 0.95, '#2a2a30'); B(-0.6, 3.5, 0, 1.6, 0.8, 0.8, '#4a4a54');         // blok / motor
+      B(1.0, 6.0, 0, 2.1, 0.85, 1.0, col); B(-3.0, 5.7, 0, 2.2, 0.4, 0.95, '#1d1d22'); B(-6.0, 5.3, 0, 1.6, 0.3, 0.9, col);   // tank, zadel, staart
+      B(5.0, 5.2, 0, 0.35, 2.6, 0.45, '#4a4a54'); B(4.5, 8.0, 0, 0.3, 0.3, 2.5, '#222'); B(5.8, 6.7, 0, 0.5, 0.8, 0.9, '#fff0b0');   // voorvork, stuur, koplamp
+      B(-3.8, 2.6, 1.3, 2.6, 0.35, 0.35, '#b8bec8'); B(-3.8, 2.6, -1.3, 0.6, 0.2, 0.2, '#555');                                       // uitlaat
+      B(-1.8, 8.0, 0, 1.1, 2.0, 1.6, '#2a2a40'); B(-0.4, 11.2, 0, 1.7, 1.6, 1.6, '#e8e8f0'); B(0.9, 11.2, 0, 0.5, 0.7, 1.4, '#1a2030');   // rijder, helm, vizier
+      B(1.6, 7.9, 1.6, 2.4, 0.4, 0.4, '#2a2a40'); B(1.6, 7.9, -1.6, 2.4, 0.4, 0.4, '#2a2a40'); B(-0.6, 5.0, 1.1, 1.8, 0.55, 0.5, '#2a2a40'); B(-0.6, 5.0, -1.1, 1.8, 0.55, 0.5, '#2a2a40');
       return base;
     }
     if (TY.hover) { // hovercraft: luchtkussen, romp, cabine met ventilator; de 'verrookte' variant heeft een wietplant op het dak
@@ -382,7 +390,7 @@
     return base;
   }
   function carSilhouette(d, c, o) {
-    const TY = GT.CARS[c.type], t = sm.c, rm = sm.d, base = sm.a, pm = sm.b, hgt = c.type === 'bus' ? 12 : c.type === 'bike' ? 9 : 8;
+    const TY = GT.CARS[c.type], t = sm.c, rm = sm.d, base = sm.a, pm = sm.b, hgt = c.type === 'bus' ? 12 : c.type === 'bike' ? 12 : 8;
     rotY(rm, -c.ang); tr(t, o.x, o.y, o.z); mul(t, rm, base);
     tr(t, 0, hgt / 2, 0); mul(base, t, pm); d.box(pm, TY.l / 2, hgt / 2, TY.w / 2, [0.45, 0.85, 1.0]);
   }
@@ -395,7 +403,7 @@
       if (!built) setup();
       const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000 || 0.016); lastT = now;
       solid.reset(); silh.reset(); fxA.reset(); fxB.reset();
-      const cam = R.cam, vx0 = cam.x - 280, vx1 = cam.x + 280, vz0 = cam.z - 230, vz1 = cam.z + 260;
+      const cam = R.cam, tpv = R.camTP, vx0 = cam.x - (tpv ? 340 : 280), vx1 = cam.x + (tpv ? 340 : 280), vz0 = cam.z - (tpv ? 340 : 230), vz1 = cam.z + (tpv ? 340 : 260);
       const inV = (x, z) => x > vx0 && x < vx1 && z > vz0 && z < vz1;
       const pl = S.p, drawnPlayer = pl && !pl.car;
       R.pickEntities = []; // voor debug
@@ -466,6 +474,10 @@
           } else if (e.weapon === 'pistol' || e.kind === 'cop' || e.kind === 'me') {
             if (e.state === 'chase' || e.state === 'fight') { o.gun = 'pistol'; o.arms = { r: PI / 2 * 0.95, l: -r.sw * 0.4 }; }
           }
+          if (!isP && e.weapon === 'klapper' && !e.dead && !e.sleeping) {   // Berookte Edwin: klapperjonko altijd bij de mond; blazen = hand naar voren
+            if (e.blowT > 0.35) { o.gun = 'klapper'; o.arms = { r: PI / 2 * 0.95, l: -r.sw * 0.4 }; }
+            else { o.sm = 1; o.smK = 'klapper'; o.fire = (S.time * 0.7 + e.id) % 2.5 < 0.5; }
+          }
           if (!isP && e.state === 'fight' && !o.gun && e.atkAnim) o.arms = { r: PI / 2 * 0.9, l: 0 };
           if (!isP && e.junk) {
             o.lean = e.state === 'sit' ? -0.3 : -0.2; o.swing *= 0.55;
@@ -497,6 +509,7 @@
         fxB.flat(k.x, gy + 0.2, k.y, 0, 9, 5, FUV('shadow'), [0.1, 0.05, 0.2], 0.45);
         if (kk === 'gold') fxB.sprite(k.x, gy + 8 + b, k.y, 20, 20, FUV('glow'), [1, 0.88, 0.4], 0.35 + 0.15 * Math.sin((k.t || 0) * 6));
         if (kk === 'hoed') fxB.sprite(k.x, gy + 8 + b, k.y, 22, 22, FUV('glow'), [1, 0.88, 0.25], 0.4 + 0.2 * Math.sin((k.t || 0) * 6));
+        if (kk.charAt(0) === 'w') fxB.sprite(k.x, gy + 8 + b, k.y, 20, 20, FUV('glow'), [0.7, 0.85, 1], 0.3 + 0.15 * Math.sin((k.t || 0) * 6));
         if (kk === 'tape') fxB.sprite(k.x, gy + 9 + b, k.y, 26, 26, FUV('glow'), [1, 0.4, 0.8], 0.45 + 0.2 * Math.sin((k.t || 0) * 6));
         fxA.sprite(k.x, gy + 3 + b, k.y, sz, sz, FUV(kk), [1, 1, 1], 1);
       }
@@ -506,6 +519,12 @@
       for (const k in GT.SHOPS) { const o = M.pois[k]; if (o && o.door && inV(o.x, o.y)) ring(o.x, o.y, [1, 0.55, 0.78], 9); }
       if (S.city === 'kets' && M.pois[M.C.home] && inV(M.pois[M.C.home].x, M.pois[M.C.home].y)) { const o = M.pois[M.C.home]; ring(o.x, o.y, [0.55, 0.86, 1], 9); }
       if (tg) ring(tg.x, tg.y, [1, 0.88, 0.24], tg.kind === 'goto' ? 22 : 12);
+      /* raketten */
+      for (const r of S.rockets || []) {
+        const sp = Math.hypot(r.vx, r.vy) || 1, ux = r.vx / sp, uy = r.vy / sp;
+        fxB.sprite(r.x, 9, r.y + 2, 6, 6, FUV('glow'), [1, 0.7, 0.25], 0.7);
+        for (let i = 0; i < 4; i++) fxB.sprite(r.x - ux * i * 1.6, 9, r.y + 2 - uy * i * 1.6, 3.2, 3.2, FUV('white'), i === 0 ? [1, 0.95, 0.8] : [0.62, 0.7, 0.55], 1);
+      }
       /* kogels en deeltjes */
       for (const b of S.bullets) {
         const x = b.x, z = b.y + 6, y = 9;
@@ -513,6 +532,11 @@
         fxB.sprite(x - b.vx * 0.02, y, z - b.vy * 0.02 * 1.0, 2.2, 2.2, FUV('white'), [1, 0.9, 0.5], 0.5);
       }
       for (const q of S.parts) {
+        if (q.fl) {   // vlam: geel -> oranje -> rood, groeit en stijgt een beetje
+          const a = GT.clamp(q.life / q.max, 0, 1), ag = 1 - a, fs = 2 + ag * 5.5, fc = ag < 0.3 ? [1, 0.93, 0.5] : ag < 0.62 ? [1, 0.6, 0.12] : [0.78, 0.2, 0.06];
+          fxB.sprite(q.x, 7 + ag * 3, q.y + 6, fs, fs, FUV('white'), fc, Math.min(1, a * 1.6) * 0.95);
+          continue;
+        }
         const a = GT.clamp(q.life / q.max, 0, 1), s = Math.max(1.2, q.size * (q.g ? 1 + (1 - q.life / q.max) * 2 : 1) * 1.5), cl = hx(q.col);
         const rise = q.g ? (1 - a) * 6 : 0;
         fxB.sprite(q.x, 7 + rise, q.y + 6, s, s, FUV('white'), cl, a);

@@ -88,6 +88,7 @@
 
   /* ---- aan/uit en bediening ---- */
   R.toggle = function () {
+    if (!(S.p && S.p.car)) return;   // de radio bedien je alleen vanuit een voertuig
     if (inDroom()) { toast('De radio van de Droomkever is vastgelast. Het is een kunstwerk, geen auto.', 2800); return; }
     R.on = !R.on; GT.store.set('radio', R.on);
     toast(R.on ? 'Radio Arge. aan' : 'Radio Arge. uit', 1800); A.sfx('select');
@@ -151,6 +152,7 @@
   R.panel = function () {
     const box = document.getElementById('radioList'); if (!box) return;
     box.textContent = '';
+    const drive = !!(S.p && S.p.car);
     GT.TRACKS.forEach((t) => {
       const row = document.createElement('button'); row.className = 'trk ' + t.cat;
       if (unlocked(t)) {
@@ -164,10 +166,12 @@
         row.innerHTML = '<b></b><i></i><em></em>';
         row.children[0].textContent = '🔒 ??? ??? ???'; row.children[1].textContent = t.unlock ? t.unlock.hint : ''; row.children[2].textContent = GT.TRACK_TAG[t.cat];
       }
+      if (!drive) { row.onclick = null; row.disabled = true; row.classList.add('ro'); }
       box.appendChild(row);
     });
     const un = GT.TRACKS.filter((x) => x.cat === 'onuitgebracht');
     document.getElementById('radioCount').textContent = 'Onuitgebracht gevonden: ' + un.filter(unlocked).length + ' / ' + un.length;
-    document.getElementById('btnRadioOn').textContent = 'Radio: ' + (R.on ? 'aan' : 'uit');
+    const bo = document.getElementById('btnRadioOn'); bo.textContent = 'Radio: ' + (R.on ? 'aan' : 'uit'); bo.disabled = !drive;
+    document.getElementById('radioNote').textContent = drive ? '' : 'De radio bedien je alleen vanuit een voertuig. Stap in en probeer het daar.';
   };
 })();

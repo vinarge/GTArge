@@ -9,20 +9,25 @@
   const SIN = Math.sin(PITCH), COS = Math.cos(PITCH);
   let YAW = 0, SY = 0, CY = 1; // camerahoek: 0 = recht van achteren, 38 = schuin; de wereld is YAW graden gedraaid t.o.v. het scherm
   const SKEW = 38 * Math.PI / 180;
-  R.camMode = 'recht';
+  R.camMode = 'recht';   // 'recht' | 'schuin' | 'derde' (third-person: achter het personage/voertuig, draait mee met de kijkrichting)
+  const FOV_TP = 62, TP = { h: -Math.PI / 2, init: true, d: 0, sky: null, skyN: -1, bg0: null };
+  const applyLens = () => { if (!camera) return; const tp = R.camMode === 'derde'; camera.fov = tp ? FOV_TP : FOV; camera.near = tp ? 3 : 40; camera.far = tp ? 1500 : 1600; camera.updateProjectionMatrix(); };
   R.setCam = function (mode) {
-    R.camMode = mode === 'schuin' ? 'schuin' : 'recht';
-    YAW = R.camMode === 'schuin' ? SKEW : 0; SY = Math.sin(YAW); CY = Math.cos(YAW);
+    R.camMode = mode === 'schuin' ? 'schuin' : mode === 'derde' ? 'derde' : 'recht';
+    if (R.camMode === 'derde') TP.init = true;
+    else { YAW = R.camMode === 'schuin' ? SKEW : 0; SY = Math.sin(YAW); CY = Math.cos(YAW); }
+    applyLens();
     try { localStorage.setItem('gtarge.cam', R.camMode); } catch (e) { /* geen opslag: dan blijft het bij deze sessie */ }
     if (R.updView) R.updView();
   };
-  try { const m = localStorage.getItem('gtarge.cam'); if (m === 'schuin') R.setCam('schuin'); } catch (e) { /* idem */ }
   let renderer = null, scene, camera, sun, hemi, cv3 = null, ov = null, octx = null, wrap = null;
   let world = null, worldKey = null, RW = 640, RH = 360, K = 2, ok = false, qual = 1;
-  const tgt = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const tgt = new THREE.Vector3(), tmp = new THREE.Vector3(), eye = new THREE.Vector3(), look = new THREE.Vector3();
+  try { const m = localStorage.getItem('gtarge.cam'); if (m === 'schuin' || m === 'derde') R.setCam(m); } catch (e) { /* idem */ }
   R.size = () => ({ w: RW, h: RH });
   /* scherm <-> wereld: scherm-vector (rechts, omlaag) -> wereld-vector; identiteit in 2D */
   Object.defineProperty(GT, 'camYaw', { get: () => (GT.gfx3d && ok ? YAW : 0), configurable: true });
+  Object.defineProperty(GT, 'camTP', { get: () => !!(GT.gfx3d && ok && R.camMode === 'derde'), configurable: true });
   GT.scr2world = (sx, sy) => (GT.gfx3d && ok ? { x: sx * CY + sy * SY, y: -sx * SY + sy * CY } : { x: sx, y: sy });
   GT.world2scr = (x, y) => (GT.gfx3d && ok ? { x: x * CY - y * SY, y: x * SY + y * CY } : { x, y });
 
@@ -45,6 +50,7 @@
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x1c2a1a);
     camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 40, 1600);
+    applyLens();
     hemi = new THREE.HemisphereLight(0x9aa6dc, 0x6a5a82, 1.0);
     scene.add(hemi);
     sun = new THREE.DirectionalLight(0xfff0d0, 1.0);
@@ -81,7 +87,7 @@
     R.dist = RH * UPP / (2 * Math.tan(FOV * Math.PI / 360));
     camera.updateProjectionMatrix();
     // virtuele kijkgrootte voor het volgen van de camera (spel-logica rekent in wereldeenheden)
-    R.updView = () => { const w0 = RW * UPP, h0 = RH * UPP / SIN; GT.view.w = w0 * CY + h0 * SY; GT.view.h = w0 * SY + h0 * CY; }; // omhullende van het gedraaide beeld (spawn/cull-logica)
+    R.updView = () => { if (R.camMode === 'derde') { GT.view.w = GT.view.h = 400; return; } const w0 = RW * UPP, h0 = RH * UPP / SIN; GT.view.w = w0 * CY + h0 * SY; GT.view.h = w0 * SY + h0 * CY; }; // omhullende van het gedraaide beeld (spawn/cull-logica)
     R.updView();
     makePost();
     octx.imageSmoothingEnabled = false;
@@ -111,8 +117,10 @@
   /* ---------- nabewerking: cartoon-outlines (diepte-Laplace) + trip-effect ---------- */
   const post = { on: false, rt: null, a: null, b: null, cur: 0, mat: null, copy: null, scene: null, cam: null };
   R.outline = true;
+  try { if (localStorage.getItem('gtarge.outline') === '0' || /[?&]outline=0/.test(location.search)) R.outline = false; } catch (e) { /* idem */ }
   const POST_V = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   const POST_F = [
+    'precision highp float; precision highp sampler2D;',
     'varying vec2 vUv; uniform sampler2D tC, tD, tP; uniform vec2 uPx; uniform float uNear, uFar, uTrip, uTime, uOut, uGhost, uMode, uFade;',
     'float lz(vec2 uv){ float d = texture2D(tD, uv).x; return (2.0*uNear*uFar)/(uFar+uNear-(2.0*d-1.0)*(uFar-uNear)); }',
     'vec3 hue(vec3 c, float a){ vec3 k = vec3(0.57735); float co = cos(a), si = sin(a); return c*co + cross(k, c)*si + k*dot(k, c)*(1.0-co); }',
@@ -128,7 +136,7 @@
     '    if (uMode > 0.5) {',
     '      float zmx = max(max(zl,zr),max(zu,zd));',
     '      if (zc < 560.0 && zmx - zc > 0.05*zc + 1.5 && zc - zmin < 0.02*zc) col = mix(col, col*0.26 + vec3(0.015, 0.0, 0.045), uOut);',
-    '    } else if (zc - zmin < 2.5 && abs(L0) > 0.3) {',
+    '    } else if (zc - zmin < 2.5 && abs(L0) > max(0.3, 1.5e-6*zc*zc)) {',
     '      float zll = lz(uv-2.0*ox), zrr = lz(uv+2.0*ox), zuu = lz(uv+2.0*oy), zdd = lz(uv-2.0*oy);',
     '      float zlu = lz(uv-ox+oy), zru = lz(uv+ox+oy), zld = lz(uv-ox-oy), zrd = lz(uv+ox-oy);',
     '      float LL = zll+zc+zlu+zld-4.0*zl, LR = zc+zrr+zru+zrd-4.0*zr, LU = zlu+zru+zuu+zc-4.0*zu, LD = zld+zrd+zc+zdd-4.0*zd;',
@@ -152,11 +160,11 @@
       post.on = false;
       if (!renderer || !(renderer.capabilities.isWebGL2 || renderer.extensions.has('WEBGL_depth_texture'))) return;
       ['rt', 'a', 'b'].forEach((k) => { if (post[k]) { post[k].dispose(); post[k] = null; } });
-      const mkRT = (depth) => { const t = new THREE.WebGLRenderTarget(RW, RH, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, stencilBuffer: false }); if (depth) t.depthTexture = new THREE.DepthTexture(RW, RH); return t; };
+      const mkRT = (depth) => { const t = new THREE.WebGLRenderTarget(RW, RH, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, stencilBuffer: false }); if (depth) { t.depthTexture = new THREE.DepthTexture(RW, RH, THREE.UnsignedIntType); t.depthTexture.minFilter = t.depthTexture.magFilter = THREE.NearestFilter; } return t; };
       post.rt = mkRT(true); post.a = mkRT(false); post.b = mkRT(false);
       if (!post.mat) {
         post.mat = new THREE.ShaderMaterial({ vertexShader: POST_V, fragmentShader: POST_F, depthTest: false, depthWrite: false, uniforms: { tC: { value: null }, tD: { value: null }, tP: { value: null }, uPx: { value: new THREE.Vector2(1, 1) }, uNear: { value: 40 }, uFar: { value: 1600 }, uTrip: { value: 0 }, uTime: { value: 0 }, uOut: { value: 1 }, uGhost: { value: 0 }, uMode: { value: 0 }, uFade: { value: 1 } } });
-        post.copy = new THREE.ShaderMaterial({ vertexShader: POST_V, fragmentShader: 'varying vec2 vUv; uniform sampler2D tC; void main(){ gl_FragColor = vec4(texture2D(tC, vUv).rgb, 1.0); }', depthTest: false, depthWrite: false, uniforms: { tC: { value: null } } });
+        post.copy = new THREE.ShaderMaterial({ vertexShader: POST_V, fragmentShader: 'precision highp float; precision highp sampler2D; varying vec2 vUv; uniform sampler2D tC; void main(){ gl_FragColor = vec4(texture2D(tC, vUv).rgb, 1.0); }', depthTest: false, depthWrite: false, uniforms: { tC: { value: null } } });
         post.scene = new THREE.Scene(); post.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
         post.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post.mat); post.quad.frustumCulled = false; post.scene.add(post.quad);
       }
@@ -191,12 +199,74 @@
     R.afterCity && R.afterCity(M);
   };
 
+  /* third-person: de camerahoek volgt de kijkrichting. Auto: de neus (met wat vertraging, dan zie je hem driften).
+     Te voet: alleen als je beweegt draait de camera mee in de richting waarin je loopt; achteruit lopen (naar de camera toe) draait niet. */
+  R.tpUpdate = function (dt) {
+    if (R.camMode !== 'derde' || !ok || !S.p) return;
+    const P = S.p, car = P.car;
+    if (TP.init) {
+      TP.init = false;
+      TP.h = car ? car.ang : (P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2); TP.d = 0;
+    } else if (car) {
+      if (car.sp > -14) TP.h += GT.angDiff(TP.h, car.ang) * Math.min(1, dt * 3.2);
+    } else if (P.anim > 0) {
+      const d = GT.angDiff(TP.h, Math.atan2(P.fy, P.fx));
+      TP.h += GT.clamp(1.25 * Math.sin(d), -2, 2) * dt;
+    }
+    SY = -Math.cos(TP.h); CY = -Math.sin(TP.h); YAW = Math.atan2(SY, CY);
+  };
+  /* sprite-basis van de camera (rechts, omhoog, naar de kijker toe): billboards kijken zo naar elke camera */
+  R.bb = [1, 0, 0, 0, Math.cos(PITCH), -Math.sin(PITCH), 0, Math.sin(PITCH), Math.cos(PITCH)];
+  const setBB = (cam) => { const e = cam.matrixWorld.elements; R.bb = [e[0], e[1], e[2], e[4], e[5], e[6], e[8], e[9], e[10]]; };
+  /* lucht voor de third-person-camera: verloop van dag naar nacht; de mist krijgt de kleur van de horizon */
+  function tpSky(night, hr) {
+    const key = Math.round(night * 24) * 100 + Math.round(hr * 2);
+    if (TP.sky && TP.skyN === key) return;
+    TP.skyN = key;
+    if (!TP.sky) { const c = document.createElement('canvas'); c.width = 4; c.height = 96; TP.cv = c; TP.sky = new THREE.CanvasTexture(c); TP.sky.magFilter = THREE.NearestFilter; TP.sky.minFilter = THREE.NearestFilter; TP.sky.generateMipmaps = false; TP.fog = new THREE.Fog(0xffffff, 250, 640); }
+    const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    let top = [84, 142, 226], hor = [206, 226, 244];
+    const eve = hr > 17 && hr < 21 ? Math.sin(Math.PI * (hr - 17) / 4) : (hr > 5 && hr < 8 ? Math.sin(Math.PI * (hr - 5) / 3) : 0);
+    top = mix(top, [120, 74, 150], eve * 0.8); hor = mix(hor, [248, 164, 104], eve * 0.85);
+    top = mix(top, [8, 10, 34], night); hor = mix(hor, [34, 30, 66], night);
+    const g = TP.cv.getContext('2d');
+    for (let y = 0; y < 96; y++) {
+      const t = y / 95, k = t < 0.42 ? t / 0.42 : 1;   // verloop tot de horizon, daaronder horizonkleur
+      const c = mix(top, hor, Math.pow(k, 1.4));
+      g.fillStyle = 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')'; g.fillRect(0, y, 4, 1);
+    }
+    TP.sky.needsUpdate = true; TP.fog.color.setRGB(hor[0] / 255, hor[1] / 255, hor[2] / 255);
+  }
+  let lastRT = 0;
+
   R.render = function () {
     if (!ok) return;
     const M = S.M; if (!M) return;
     R.setCity(M);
     if (title.on) { title.on = false; scene.fog = null; scene.background = title.bg; }
     const sh = S.shake;
+    const nowT = performance.now(), rdt = Math.min(0.1, (nowT - lastRT) / 1000 || 0.016); lastRT = nowT;
+    if (!TP.bg0) TP.bg0 = scene.background;
+    if (R.camMode === 'derde') {
+      // ---- third-person: camera achter en boven het personage/voertuig, kijkt vooruit ----
+      const P = GT.ppos(), car = S.p.car, sp = car ? Math.abs(car.sp || 0) : 0, spk = Math.min(1, sp / 170);
+      const fx = -SY, fz = -CY, ax = P.x, az = P.y, gy = R.groundH(M, ax, az);
+      const cl = car ? (GT.CARS[car.type] || { l: 24 }).l : 0;
+      const D = car ? 38 + cl * 1.1 + 34 * spk : 46, H = car ? 27 + cl * 0.25 + 8 * spk : 24, L = car ? 46 + 34 * spk : 30, Ht = car ? 4 : 5;
+      // niet door gebouwen en boomkruinen heen kijken: de camera houdt ~11 eenheden afstand tot alles wat massief is (bomen zijn massieve tegels)
+      const free = (x, z) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (GT.solidAt(M, x + i * 11, z + j * 11)) return false; return true; };
+      let d = D; while (d > 8 && !free(ax - fx * d, az - fz * d)) d -= 4;
+      if (!TP.d || d < TP.d) TP.d = d; else TP.d += (d - TP.d) * Math.min(1, rdt * 3);
+      const sx = sh ? (Math.random() - 0.5) * sh * 0.6 : 0, sz = sh ? (Math.random() - 0.5) * sh * 0.6 : 0, sy = sh ? (Math.random() - 0.5) * sh * 0.4 : 0;
+      const k = TP.d / D;
+      eye.set(ax - fx * TP.d + sx, gy + H * (0.6 + 0.4 * k) + sy, az - fz * TP.d + sz);
+      look.set(ax + fx * L, gy + Ht, az + fz * L);
+      camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(look); camera.updateMatrixWorld();
+      R.cam = { x: ax + fx * 90, z: az + fz * 90 }; R.camTP = true;
+      tgt.set(ax + fx * 100, 0, az + fz * 100);
+      tpSky(GT.nightFactor(), S.t); scene.background = TP.sky; scene.fog = TP.fog;
+    } else {
+    R.camTP = false; if (scene.fog && !title.on) scene.fog = null; if (scene.background !== TP.bg0) scene.background = TP.bg0;
     // doelpunt van de camera (afgerond naar hele renderpixels, zodat de texturen niet 'zwemmen')
     let cx = S.cam.x + GT.view.w / 2 + (sh ? (Math.random() - 0.5) * sh : 0), cz = S.cam.y + GT.view.h / 2 + (sh ? (Math.random() - 0.5) * sh : 0);
     { // snap in schermassen (rechts = (CY,-SY), vooruit = (-SY,-CY))
@@ -206,9 +276,11 @@
     }
     tgt.set(cx, 0, cz);
     camera.position.set(cx + SY * R.dist * COS, R.dist * SIN, cz + CY * R.dist * COS);
-    camera.lookAt(tgt);
+    camera.up.set(0, 1, 0); camera.lookAt(tgt);
     camera.updateMatrixWorld();
     R.cam = { x: cx, z: cz };
+    }
+    setBB(camera);
 
     const toSun = lighting();
     // schaduwcamera meebewegen in stappen van 1 schaduwtexel (tegen flikkeren)
@@ -266,7 +338,7 @@
     const bob = Math.sin(title.t * 0.9) * 1.5, sway = Math.sin(title.t * 0.42) * 13;
     cam.position.set(x, 15 + bob + 2 * Math.sin(title.t * 0.37), rz + sway);
     cam.up.set(0.045 * Math.sin(title.t * 0.4), 1, 0).normalize();
-    cam.lookAt(x - 120, 15 + bob - 12.5, rz + sway * 0.5 + 8 * Math.sin(title.t * 0.3)); cam.updateMatrixWorld();
+    cam.lookAt(x - 120, 15 + bob - 12.5, rz + sway * 0.5 + 8 * Math.sin(title.t * 0.3)); cam.updateMatrixWorld(); setBB(cam);
     // het spel-personage en de bevolking volgen de camera (zodat er om ons heen leven is)
     S.p.x = x + 90; S.p.y = rz - 44; S.cam.x = x - 150 - GT.view.w / 2; S.cam.y = rz - GT.view.h / 2;
     R.cam = { x: x - 150, z: rz };
@@ -288,6 +360,7 @@
   const pv = new THREE.Vector3();
   R.project = function (x, y, z) {
     pv.set(x, y, z).project(camera);
+    if (pv.z > 1 || pv.z < -1) return [-9999, -9999];   // achter de camera (third-person) of voorbij het zicht: buiten beeld
     return [(pv.x * 0.5 + 0.5) * RW, (-pv.y * 0.5 + 0.5) * RH];
   };
   R.camera = () => camera;

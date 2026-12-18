@@ -82,7 +82,7 @@
     } else if (isP) {
       if (S.cur !== 'fist') {
         ctx.fillStyle = S.cur === 'klapper' ? '#efe6c8' : '#23232c';
-        const ln = S.cur === 'shotgun' ? 10 : S.cur === 'uzi' ? 7 : 6;
+        const ln = S.cur === 'rpg' ? 12 : S.cur === 'shotgun' ? 10 : S.cur === 'uzi' ? 7 : 6;
         for (let i = 3; i < ln; i += 2) ctx.fillRect(x + Math.round(e.fx * i) - 1, y - 9 + Math.round(e.fy * i) - 1, 2, 2);
         if (S.cur === 'klapper') { ctx.fillStyle = Math.floor(S.time * 8) % 2 ? '#ff7a2a' : '#ffd23a'; ctx.fillRect(x + Math.round(e.fx * 8) - 1, y - 9 + Math.round(e.fy * 8) - 1, 2, 2); }
       }
@@ -243,7 +243,7 @@
   function drawMini() {
     const M = S.M, P = GT.ppos(); if (!M || !P) return;
     const R = 16, tx = P.x / T, ty = P.y / T, sc = 64 / (R * 2);
-    const phi = GT.camYaw || 0, cph = Math.cos(phi), sph = Math.sin(phi), k = phi ? 1.5 : 1;   // gedraaid beeld: kaart meedraaien zodat 'omhoog' = schermboven
+    const phi = GT.camYaw || 0, cph = Math.cos(phi), sph = Math.sin(phi), k = (phi || (GT.gfx3d && GT.r3d && GT.r3d.camMode === 'derde')) ? 1.5 : 1;   // gedraaid beeld: kaart meedraaien zodat 'omhoog' = schermboven
     mctx.fillStyle = '#10140e'; mctx.fillRect(0, 0, 64, 64);
     mctx.save(); mctx.translate(32, 32); mctx.rotate(phi);
     mctx.drawImage(M.mini, tx - R * k, ty - R * k, R * 2 * k, R * 2 * k, -32 * k, -32 * k, 64 * k, 64 * k);

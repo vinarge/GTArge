@@ -16,14 +16,15 @@ Een open-wereld spel in een moderne pixel-3D-stijl (echte 3D, op lage resolutie 
 | | Pc | Telefoon |
 |---|---|---|
 | Lopen / sturen | `WASD` of pijltjes | sleep links op het scherm (te voet én in de auto: duw naar waar je heen wilt, de stand van de auto bepaalt vooruit of achteruit) |
-| Springen | `X` | SPRING-knop |
+| Springen / wheelie (motor) | `X` | SPRING-knop (in de motor: WHEELIE) |
 | Joint / hasj / space cake gebruiken | `U` (`I` wisselt van spul) | GEBRUIK-knop (alleen zichtbaar als je iets bij je hebt) |
-| Rennen / handrem | `Shift` / `Spatie` | REN-REM-knop |
+| Rennen (te voet) / remmen en handrem (in de auto) | `Shift` / `Spatie` | REN-knop te voet, REM-knop in de auto |
 | Slaan / schieten | `Spatie` of `J` | SLA-knop |
 | Praten, winkelen, in- en uitstappen | `E` | ACTIE-knop |
-| Wapen wisselen | `Q` | WAPEN-knop (ook de klapperjonko) |
-| Radio Arge.: volgend nummer | `R` | RADIO-knop |
-| Radio Arge.: aan/uit | `T` | pauzemenu → Radio Arge. |
+| Wapen wisselen (te voet) | `Q` | WAPEN-knop (ook de klapperjonko en de bazooka) |
+| Vlammenwerper (alleen in de Droomkever) | `F` (of `Q`) | VUUR-knop |
+| Radio Arge.: volgend nummer (alleen als je in een voertuig zit) | `R` | RADIO-knop (alleen zichtbaar in een voertuig) |
+| Radio Arge.: aan/uit (alleen in een voertuig) | `T` | pauzemenu → Radio Arge. |
 | Claxon | `H` | TOET-knop |
 | Pauze | `Esc` of `P` | II-knop |
 
@@ -37,7 +38,23 @@ Een open-wereld spel in een moderne pixel-3D-stijl (echte 3D, op lage resolutie 
 - **De Crackschuur**: koop een wiet-joint, hasj of space cake en gebruik ze met `U`. Het hoofdpersonage steekt op of eet, en het scherm krijgt een tijdelijke 'Fear and Loathing'-trip (kleurverschuiving, echo, golvende beelden; in de 2D-modus een wazig kleurfilter). Space cake werkt pas na ongeveer 12 seconden.
 - **Klapperjonko** (alleen te koop in De Crackschuur, duurder dan joint, hasj en cake): blaast een rookwolk. Wie hem inademt wordt chill en valt in slaap, agenten ook. Een chille agent arresteert, schiet en achtervolgt niet. Navullen kan bij Menno.
 - **De Droomkever**: één zeldzame roze auto, geparkeerd in Tilly bij de oude fabriek. Alleen als je erin rijdt draait de onuitgebrachte track *Droomland*, op geen enkele andere zender.
-- **Camera**: standaard kijk je recht van boven-achter (dat speelt het prettigst). Wie het schuine beeld mooier vindt, zet het in het pauzemenu op **Camera: schuin**; de keuze wordt onthouden.
+- **Alle voertuigen hebben een grappige naam**, die even in beeld komt als je instapt: de Duffe Bak (hatchback), de Besjefte Wagon (sedan), de Verschrikkelijke Begaaibak (bestelbus), de Groene Heer (de hovercraft met de wietplant), de Knettergekke Motor, de Vurige Droomkever en nog meer.
+- **De Vurige Droomkever heeft vlammenwerpers** (`F`, of `Q` / VUUR op de telefoon). Het vuur kost brandstof: de balk onderin loopt leeg zolang je vuurt en vult zich langzaam weer aan zodra je stopt. Is hij leeg, dan blijft het wapen even op slot. Voetgangers vatten vlam, auto's gaan branden.
+- **Berookte Edwin** is de baas van de hangjongeren in missie 1 (*Dürüm Speciaal*). Hij houdt afstand, blaast rook (jij krijgt een trip) en je moet hem ook KO slaan voordat de missie verder gaat. Hij laat zijn klapperjonko vallen.
+- **Wheelies op de Knettergekke Motor** (`X` / WHEELIE): voorwiel omhoog en harder, maar je stuurt slechter en te lang volhouden mag niet (hij koelt dan even af).
+- **Wapens laten vallen**: een agent of bewaker die je KO slaat, laat zijn pistool vallen (ME'ers hun uzi). Pak het op, met munitie.
+- **De bazooka** ligt ergens verstopt in Tilly (zoek achter de oude fabriek). Eén raket maakt een auto kapot. Auto's in de buurt gaan meestal ook in brand en ontploffen, dus je krijgt kettingreacties. Heb je de bazooka eenmaal gevonden, dan verkoopt Ammu-Piet er raketten voor.
+- **Overrijden in plaats van duwen**: rij je met snelheid op voetgangers en agenten af, dan gaan ze eronder in plaats van dat je ze voor je uit duwt. Voetgangers en agenten lopen niet meer door elkaar of door jou heen en lopen na ongeveer drie seconden om een obstakel heen.
+- **Echte aanrijdingen**: auto's botsen op hun werkelijke vorm (neus, flank, achterkant) in plaats van op een cirkel, dus ze rijden niet meer 'in' elkaar. Bij een half overlappende aanrijding glijden ze langs elkaar. Verkeer wordt opzij geschoven en veert terug.
+- **Verkeer loopt niet meer vast**: tegenliggers blokkeren elkaar niet meer en een file lost vanzelf op (een voetganger stapt opzij, auto's die elkaar blokkeren rijden na een paar seconden door). Staat jouw auto te lang in de weg, dan zet de bestuurder zijn auto een stukje achteruit.
+- **De Neef van Gekke Ahmet** heet de eettent in Tilly (zelfde menu, ander gezicht). In Eindje blijft het Gekke Ahmet 040.
+- **Telefoonbediening per situatie**: te voet zie je alleen knoppen voor lopen, praten, slaan, wapen en springen. In een auto zie je remmen, radio en claxon, in de motor ook de wheelie en in de Droomkever ook VUUR.
+- **Radio alleen in voertuigen**: te voet kun je de radio niet meer bedienen.
+- **Randen aan/uit**: in het pauzemenu staat **Randen**. Staan er op jouw telefoon streepjes over het beeld (dat kan bij sommige GPU's gebeuren met de contourlijnen), zet dit dan op uit; de keuze wordt onthouden. Ook te forceren met `?outline=0`. Als vermoedelijke oorzaak (te lage rekenprecisie van de dieptebuffer op telefoon-GPU's) is er een fix ingebouwd, maar die kon alleen in een emulator worden getest, niet op een echte telefoon. Helpt het niet, dan is de schakelaar de uitweg.
+- **Foutje met de sterren verholpen**: de eerste ster van je wanted-niveau stond altijd (spook)geel; dat klopt nu.
+- **Camera**: standaard kijk je recht van boven-achter (dat speelt het prettigst). In het pauzemenu wissel je met de knop **Camera** tussen *recht*, *schuin* en **third-person**; de keuze wordt onthouden.
+  - **Third-person** zet de camera laag achter je personage of voertuig. De camera draait mee: in een auto volgt hij de neus (met een beetje vertraging, dus je ziet hem driften), te voet draait hij mee in de richting waarin je loopt (achteruit lopen draait de camera niet). De besturing is relatief aan de camera. Op de telefoon werkt de joystick in een voertuig dan als stuur en gas (omhoog = gas, omlaag = rem/achteruit, links/rechts = sturen). De camera schuift niet door gebouwen en bomen heen, er is een lucht met mist, en de minikaart draait mee zodat 'omhoog' altijd vooruit is.
+- **Gekke Ahmet** begroet iedereen met 'Hey vuile kutjonge' en noemt nooit iemand bij naam, in zijn missie en in de eettent.
 - **Een organischere wereld**: naast het wegenraster liggen kronkelwegen door de open stukken (zand, parkeerterreinen, parken) en bochtige paden in de parken. Bochtwegen zijn alleen voor jou en de hovercraft: het verkeer blijft op het raster.
 - **Junks**: sjofele types die door de stad schuifelen en je om geld vragen, of met een crackpijp op de grond zitten. Eén van hen, Impresario Ivo, zit in missie 6 bij het decor-busje en weet meer dan hij wil.
 - **Wegwijzers en plaatsnaamborden**: bij de stadsingangen en hier en daar langs de weg staan borden voor Tilly, De Kets en Eindje.
