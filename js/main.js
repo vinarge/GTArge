@@ -30,7 +30,7 @@
     GT.fitPix();
     window.addEventListener('resize', () => { GT.resize(); GT.fitPix(); });
     window.addEventListener('orientationchange', () => setTimeout(() => { GT.resize(); GT.fitPix(); }, 200));
-    document.addEventListener('visibilitychange', () => { if (document.hidden && S.state === 'play') GT.input.press('pause'); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && S.state === 'play') GT.input.tap('pause'); });
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('gesturestart', (e) => e.preventDefault());
     if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});

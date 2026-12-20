@@ -108,7 +108,7 @@
     /* voetstappen per ondergrond: 6 varianten elk */
     def('st_asph', 6, () => { const j = J(); return fit(mix(0.18, [[bq(nz(0.08, 0.006 * j), 'bp', 2200 * j, 0.9), 0.55], [bq(nz(0.1, 0.02), 'lp', 700), 0.55], [sws(0.09, 120, 70, 0.02, 0.025, 0.5), 0.5]]), 0.85); });
     def('st_tile', 6, () => { const j = J(); return fit(mix(0.18, [[bq(nz(0.08, 0.005 * j), 'bp', 3000 * j, 1.1), 0.6], [bq(nz(0.09, 0.015), 'lp', 900), 0.4], [sws(0.08, 160, 95, 0.015, 0.02, 0.45), 0.5]]), 0.85); });
-    def('st_grass', 6, () => { const j = J(); return fit(mix(0.26, [[bq(bq(nz(0.22, 0.075 * j, 0.04), 'bp', 1500 * j, 0.6), 'hp', 450), 0.85], [bq(lay(0.2, (t) => (rnd() < 0.014 ? wn() * Math.exp(-t / 0.09) : 0)), 'hp', 3200), 0.32, 0.015], [sws(0.09, 85, 52, 0.02, 0.03, 0.22, 0.008), 0.18, 0.01]]), 0.42); });
+    def('st_grass', 6, () => { const j = J(); return fit(mix(0.26, [[bq(bq(bq(nz(0.22, 0.075 * j, 0.04), 'bp', 1050 * j, 0.6), 'hp', 380), 'lp', 2600), 0.85], [bq(lay(0.2, (t) => (rnd() < 0.014 ? wn() * Math.exp(-t / 0.09) : 0)), 'bp', 2200, 0.7), 0.1, 0.015], [sws(0.09, 85, 52, 0.02, 0.03, 0.22, 0.008), 0.22, 0.01]]), 0.3); });
     def('st_sand', 6, () => { const j = J(); return fit(mix(0.26, [[bq(bq(nz(0.2, 0.06 * j, 0.01), 'hp', 1400), 'lp', 6000), 0.7], [bq(lay(0.2, (t) => (rnd() < 0.02 ? wn() * Math.exp(-t / 0.08) : 0)), 'hp', 2500), 0.5]]), 0.75); });
     def('st_water', 4, () => { const j = J(); return fit(mix(0.4, [[sweep(nz(0.35, 0.1, 0.01), 'bp', (t) => 500 + 1500 * t, 1.2), 0.8], [sws(0.15, 380 * j, 900 * j, 0.05, 0.04, 0.5, 0.004), 0.5]]), 0.8); });
     def('blip', 6, (v) => fit(vox(0.075, 260, 250, [[420 + v * 110, 5, 1], [1400 + v * 190, 7, 0.45]], 0.05, 0.9), 0.7));
@@ -116,7 +116,7 @@
     def('jump', 2, () => { const j = J(); return fit(mix(0.3, [[vox(0.17, 150 * j, 240 * j, [[480, 6, 1], [920, 8, 0.7]], 0.15, 0.8), 1], [bq(nz(0.2, 0.06, 0.03), 'bp', 1400, 0.8), 0.25]]), 0.85); });
     def('skid', 3, () => { const f = 1250 + rnd() * 500; return fit(mix(0.7, [[bq(nz(0.7, 0.28, 0.06), 'bp', f, 7), 1], [bq(nz(0.7, 0.2, 0.05), 'bp', f * 1.5, 5), 0.5]]), 0.8); });
     def('land', 3, () => fit(mix(0.25, [[sws(0.2, 100, 48, 0.03, 0.06, 1), 1], [bq(nz(0.1, 0.02), 'lp', 900), 0.7], [bq(nz(0.04, 0.008), 'bp', 2000, 1), 0.3]]), 0.9));
-    def('smoke', 2, () => fit(mix(1.1, [[sweep(lay(1.0, (t) => wn() * Math.sin(Math.PI * Math.min(1, t))), 'bp', (t) => 500 + 1100 * t, 1.2), 1], [bq(lay(1.0, (t) => (t < 0.35 && rnd() < 0.005 ? wn() : 0)), 'hp', 2500), 0.6]]), 0.8));
+    def('smoke', 2, () => fit(mix(1.1, [[sweep(lay(1.0, (t) => wn() * Math.sin(Math.PI * Math.min(1, t))), 'bp', (t) => 380 + 650 * t, 1.1), 1], [bq(lay(1.0, (t) => (t < 0.35 && rnd() < 0.005 ? wn() : 0)), 'bp', 1800, 0.8), 0.2]]), 0.55));
     def('exhale', 2, () => fit(sweep(nz(1.7, 0.5, 0.18), 'bp', (t) => 1200 - 500 * t, 0.8), 0.75));
     def('cough', 3, () => fit(mix(0.75, [[vox(0.14, 170, 110, [[700, 6, 1], [1300, 8, 0.7]], 0.45, 1), 1], [vox(0.18, 150, 95, [[650, 6, 1], [1250, 8, 0.7]], 0.5, 1.2), 0.9, 0.22], [bq(nz(0.5, 0.12), 'bp', 1800, 1.2), 0.15]]), 0.9));
     def('eat', 2, () => { const parts = []; [0, 0.17, 0.36].forEach((t0) => { parts.push([bq(nz(0.09, 0.02), 'bp', 1500 + rnd() * 900, 1.1), 0.8, t0]); parts.push([sws(0.07, 160, 90, 0.02, 0.03, 0.5), 0.6, t0]); }); return fit(mix(0.6, parts), 0.85); });
@@ -135,7 +135,7 @@
     BASS.forEach((n, i) => def('bass' + i, 1, () => { const f = mtof(n); return fit(bq(lay(0.5, (t) => Math.sin(TAU * f * t) * Math.exp(-t / 0.25) + 0.3 * Math.sin(TAU * 2 * f * t) * Math.exp(-t / 0.1)), 'lp', 500), 0.85); }));
     CH.forEach((c, i) => def('chord' + i, 1, () => fit(bq(mix(0.8, c.map((n, k) => [lay(0.75, (t) => (Math.sin(TAU * mtof(n) * t) + 0.12 * Math.sin(TAU * 3 * mtof(n) * t)) * Math.exp(-t / 0.35) * Math.min(1, t / 0.02)), 1, k * 0.012])), 'lp', 1800), 0.8)));
     /* buiten-geluiden (eenmalig) */
-    def('bird', 7, () => { const a = mk(0.9), n = 2 + ((rnd() * 5) | 0), base = 2400 + rnd() * 2600, up = rnd() < 0.5; let t0 = 0.02; for (let c = 0; c < n; c++) { const d = 0.04 + rnd() * 0.06, f0 = base * (0.85 + rnd() * 0.4), f1 = f0 * (up ? 1.3 + rnd() * 0.4 : 0.6 + rnd() * 0.2), s0 = Math.round(t0 * SR), L = Math.round(d * SR); let ph = 0; for (let i = 0; i < L && s0 + i < a.length; i++) { const u = i / L, e = Math.sin(Math.PI * u); ph += TAU * (f0 + (f1 - f0) * u) / SR; a[s0 + i] += Math.sin(ph + 0.6 * Math.sin(ph * 2.01)) * e * e * 0.6; } t0 += d + 0.03 + rnd() * 0.07; } return fit(bq(a, 'lp', 7000), 0.8); });
+    def('bird', 7, () => { const a = mk(0.9), n = 2 + ((rnd() * 5) | 0), base = 1700 + rnd() * 1600, up = rnd() < 0.5; let t0 = 0.02; for (let c = 0; c < n; c++) { const d = 0.04 + rnd() * 0.06, f0 = base * (0.85 + rnd() * 0.4), f1 = f0 * (up ? 1.3 + rnd() * 0.4 : 0.6 + rnd() * 0.2), s0 = Math.round(t0 * SR), L = Math.round(d * SR); let ph = 0; for (let i = 0; i < L && s0 + i < a.length; i++) { const u = i / L, e = Math.sin(Math.PI * u); ph += TAU * (f0 + (f1 - f0) * u) / SR; a[s0 + i] += Math.sin(ph + 0.35 * Math.sin(ph * 2.01)) * e * e * 0.5; } t0 += d + 0.03 + rnd() * 0.07; } return fit(bq(bq(a, 'lp', 4200), 'lp', 4200), 0.6); });
     def('dog', 3, (v) => { const parts = []; const bk = v === 2 ? [0, 0.34] : [0, 0.3, 0.6]; bk.forEach((t0) => parts.push([vox(0.17, 420 * J(), 250, [[700, 5, 1], [1400, 7, 0.6], [2600, 8, 0.3]], 0.35, 1), 1, t0])); return fit(bq(mix(0.9, parts), 'lp', 3000), 0.8); });
     def('crow', 2, () => { const caw = (t0) => [lay(0.4, (t) => 0), 0, t0]; const one = vox(0.4, 620, 520, [[900, 6, 1], [1700, 8, 0.7]], 0.2, 0.7); for (let i = 0; i < one.length; i++) one[i] *= 0.65 + 0.35 * Math.sin(TAU * 70 * i / SR); return fit(mix(1.0, [[one, 1], [one, 0.9, 0.55]]), 0.8); });
     def('owl', 2, () => { const hoot = (d, f) => lay(d, (t) => Math.sin(TAU * f * t + 2 * Math.sin(TAU * 5 * t)) * Math.sin(Math.PI * Math.min(1, t / d)) * 0.8); return fit(bq(mix(2.0, [[hoot(0.35, 420), 1], [hoot(0.3, 400), 0.9, 0.55], [hoot(0.7, 370), 1, 1.1]]), 'lp', 900), 0.7); });
@@ -143,7 +143,7 @@
     def('church', 1, () => fit(bq(mix(6.2, [[bell(196, 6, { ratio: 2.4, idx: 1.8, tau: 1.4 }), 1], [bell(392, 5, { ratio: 2.4, idx: 1, tau: 0.9 }), 0.4]]), 'lp', 2500), 0.8));
     /* lussen: roze ruis, krekels, geroezemoes, motoren */
     job(() => { B.pink = [toBuf(rmsNorm(loopify(pinkRaw(Math.round(SR * 6.5)), 0.5), 0.22))]; });
-    job(() => { const raw = mk(7); for (let k = 0; k < 4; k++) { const f = 3600 + rnd() * 1300, per = 0.55 + rnd() * 0.3, ph0 = rnd() * per, amp = 0.25 + rnd() * 0.15; for (let t0 = ph0; t0 < 7; t0 += per) for (let p = 0; p < 3 + (rnd() < 0.4 ? 1 : 0); p++) { const s0 = Math.round((t0 + p * 0.028) * SR), L = Math.round(0.014 * SR); for (let i = 0; i < L && s0 + i < raw.length; i++) raw[s0 + i] += Math.sin(TAU * f * i / SR) * Math.pow(Math.sin(Math.PI * i / L), 2) * amp; } } B.cricket = [toBuf(rmsNorm(loopify(bq(raw, 'hp', 2500), 0.5), 0.06))]; });
+    job(() => { const raw = mk(7); for (let k = 0; k < 4; k++) { const f = 2700 + rnd() * 800, per = 0.65 + rnd() * 0.35, ph0 = rnd() * per, amp = 0.25 + rnd() * 0.15; for (let t0 = ph0; t0 < 7; t0 += per) for (let p = 0; p < 3 + (rnd() < 0.4 ? 1 : 0); p++) { const s0 = Math.round((t0 + p * 0.028) * SR), L = Math.round(0.014 * SR); for (let i = 0; i < L && s0 + i < raw.length; i++) raw[s0 + i] += Math.sin(TAU * f * i / SR) * Math.pow(Math.sin(Math.PI * i / L), 2) * amp; } } B.cricket = [toBuf(rmsNorm(loopify(bq(bq(raw, 'hp', 1800), 'lp', 3600), 0.5), 0.05))]; });
     job(() => { const N = Math.round(SR * 8.5), raw = new Float32Array(N); for (let v = 0; v < 6; v++) { const f0 = 105 + rnd() * 120, a = new Float32Array(N); let ph = 0, env = 0, tgt = 0, nextT = 0; const sy = 0.18 + rnd() * 0.1; for (let i = 0; i < N; i++) { const t = i / SR; if (t >= nextT) { tgt = rnd() < 0.3 ? 0 : 0.5 + rnd() * 0.5; nextT = t + sy * (0.7 + rnd() * 0.8) * (rnd() < 0.15 ? 3 : 1); } env += (tgt - env) * 0.0016; ph += (f0 * (1 + 0.12 * Math.sin(t * (0.8 + v * 0.13)))) / SR; if (ph >= 1) ph -= 1; a[i] = (2 * ph - 1) * env; } const c1 = bq(Float32Array.from(a), 'bp', 500 + rnd() * 200, 3), c2 = bq(Float32Array.from(a), 'bp', 1500 + rnd() * 400, 4); for (let i = 0; i < N; i++) raw[i] += c1[i] + 0.5 * c2[i]; } bq(raw, 'lp', 3000); B.babble = [toBuf(rmsNorm(loopify(raw, 0.5), 0.2))]; });
     const ENG = { hover: { f: 118, res: 760, tau: 0.005, jit: 0.34, click: 1.3, lp: 3400, drive: 1.3 }, car: { f: 38, res: 105, tau: 0.014, jit: 0.06, click: 0.35, lp: 1600, drive: 2.2 }, sport: { f: 58, res: 190, tau: 0.009, jit: 0.04, click: 0.5, lp: 2600, drive: 2.8 }, diesel: { f: 24, res: 80, tau: 0.022, jit: 0.1, click: 0.9, lp: 1200, drive: 1.8 }, bike: { f: 78, res: 330, tau: 0.006, jit: 0.07, click: 0.5, lp: 3200, drive: 2.5 } };
     Object.keys(ENG).forEach((k) => job(() => {
@@ -170,6 +170,7 @@
       A.music = ctx.createGain(); A.music.gain.value = MUSIC; A.music.connect(pre);
       // sfx + geluidsbed: via de trip-filter (laagdoorlaat + zweverige echo, staat uit tot de trip begint)
       A.sfxBus = ctx.createGain(); A.sfxBus.gain.value = 0.9;
+      A.fxBus = ctx.createGain(); A.fxBus.gain.value = 1; A.fxBus.connect(A.sfxBus);   // losse effecten: gaan zachter tijdens het rijden (radio en motor niet)
       A.ambBus = ctx.createGain(); A.ambBus.gain.value = 0; A.ambBus.connect(A.sfxBus);
       A.tripLP = ctx.createBiquadFilter(); A.tripLP.type = 'lowpass'; A.tripLP.frequency.value = 20000; A.tripLP.Q.value = 0.5;
       A.sfxBus.connect(A.tripLP); A.tripLP.connect(pre);
@@ -200,13 +201,13 @@
     let tail = g; s.connect(g);
     if (o.lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; f.Q.value = 0.5; tail.connect(f); tail = f; }
     if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); tail.connect(p); tail = p; }
-    tail.connect(o.bus || A.sfxBus);
+    tail.connect(o.bus || A.fxBus || A.sfxBus);
     A.voices++; s.onended = () => { A.voices--; try { s.disconnect(); tail.disconnect(); } catch (e) { /* */ } };
     s.start(o.at || 0); return s;
   }
   A.play = play;
 
-  const MAP = { shot: ['shot', 1.2], uzi: ['uzi', 1.09], shotgun: ['shotgun', 1.26], punch: ['punch', 1.66], hit: ['punch', 1.5], hurt: ['hurt', 0.97], cash: ['cash', 0.57], buy: ['buy', 0.49], bad: ['bad', 0.45], deny: ['bad', 0.42], ok: ['ok', 0.5], select: ['select', 1.4], beep: ['beep', 0.78], boom: ['boom', 0.96], horn: ['horn', 0.47], door: ['door', 1.5], carDoor: ['carDoor', 1.2], pickup: ['pickup', 0.58], gold: ['gold', 0.49], win: ['win', 0.48], lose: ['lose', 0.57], slot: ['slot', 1.26], rapMiss: ['rapMiss', 0.78], jump: ['jump', 0.84], land: ['land', 1.4], skid: ['skid', 0.5], smoke: ['smoke', 0.53], exhale: ['exhale', 0.48], cough: ['cough', 0.73], eat: ['eat', 0.54], klapper: ['klapper', 0.64], rpg: ['rpg', 0.85], chill: ['chill', 0.48], snore: ['snore', 0.4], bell: ['bell', 0.5], tape: ['tape', 0.75], dig: ['dig', 0.57] };
+  const MAP = { shot: ['shot', 1.2], uzi: ['uzi', 1.09], shotgun: ['shotgun', 1.26], punch: ['punch', 1.66], hit: ['punch', 1.5], hurt: ['hurt', 0.97], cash: ['cash', 0.57], buy: ['buy', 0.49], bad: ['bad', 0.45], deny: ['bad', 0.42], ok: ['ok', 0.5], select: ['select', 1.4], beep: ['beep', 0.78], boom: ['boom', 0.96], horn: ['horn', 0.47], door: ['door', 1.5], carDoor: ['carDoor', 1.2], pickup: ['pickup', 0.58], gold: ['gold', 0.49], win: ['win', 0.48], lose: ['lose', 0.57], slot: ['slot', 1.26], rapMiss: ['rapMiss', 0.78], jump: ['jump', 0.84], land: ['land', 1.4], skid: ['skid', 0.5], smoke: ['smoke', 0.24], exhale: ['exhale', 0.48], cough: ['cough', 0.73], eat: ['eat', 0.54], klapper: ['klapper', 0.64], rpg: ['rpg', 0.85], chill: ['chill', 0.48], snore: ['snore', 0.4], bell: ['bell', 0.5], tape: ['tape', 0.75], dig: ['dig', 0.57] };
   const GAP = { shot: 0.06, uzi: 0.05, shotgun: 0.12, punch: 0.09, hit: 0.09, hurt: 0.15, cash: 0.08, bad: 0.2, deny: 0.2, ok: 0.15, select: 0.04, crash: 0.12, boom: 0.25, horn: 0.3, door: 0.15, carDoor: 0.15, pickup: 0.08, gold: 0.1, win: 0.5, lose: 0.5, slot: 0.07, beep: 0.05, rapHit: 0.03, rapMiss: 0.1, blip: 0.045, jump: 0.2, land: 0.15, skid: 0.5, smoke: 0.6, exhale: 0.6, cough: 0.5, eat: 0.3, klapper: 0.4, rpg: 0.3, snore: 1, bell: 0.3, buy: 0.2, tape: 0.3 };
   const VIP = { boom: 1, win: 1, lose: 1, crash: 1, shotgun: 1, hurt: 1, bad: 1, ok: 1, buy: 1 };
   /* o = {x,y} (positie in de wereld: afstand + stereo), {v} = volumefactor, {i} = hevigheid, {lane,perfect} voor rapHit */
@@ -221,6 +222,7 @@
       if (gain < 0.03) return; if (d > 110) lp = 7000 - d * 14;
     }
     A.last[name] = now;
+    if (name === 'crash' || name === 'boom') gain *= GT.S.p && GT.S.p.car ? 1.5 : 1;   // botsing/ontploffing blijven goed hoorbaar ondanks de zachtere effecten in de auto
     const op = { g: gain, pan, lp, vip: !!VIP[name], rate: 1 };
     if (name === 'crash') { const v = clamp01(o && o.i != null ? o.i : 0.7); op.g *= 0.35 + 0.8 * v; op.rate = 1.15 - 0.3 * v; play('crash', op); return; }
     if (name === 'rapHit') { const l = (o && o.lane) | 0; op.g *= 0.57; play('rapHit' + (l & 3), op); if (o && o.perfect) play('rapPerf', { g: 0.3 * gain, at: now + 0.02 }); return; }
@@ -260,7 +262,7 @@
       A.skid = { s, bp, g, off: 0 };
     }
     const K = A.skid;
-    K.g.gain.setTargetAtTime(level * 0.2, t, level > 0 ? 0.04 : 0.07);
+    K.g.gain.setTargetAtTime(level * 0.12, t, level > 0 ? 0.04 : 0.07);
     K.bp.frequency.setTargetAtTime(1250 + level * 750 + Math.sin(t * 21) * 110, t, 0.03);
     if (level <= 0.01) {
       if (!K.off) K.off = t; else if (t - K.off > 0.6) { try { K.s.stop(); K.g.disconnect(); } catch (e) { /* */ } A.skid = null; }
@@ -338,7 +340,7 @@
     Sn.dying = false;
     const hi = Math.floor(t / 0.7) % 2;
     if (hi !== Sn.hi) { Sn.hi = hi; const f = hi ? 880 : 660; Sn.o.frequency.setTargetAtTime(f, t, 0.03); Sn.o2.frequency.setTargetAtTime(f, t, 0.03); }
-    Sn.g.gain.setTargetAtTime(0.02 + 0.05 * clamp01(v), t, 0.15); Sn.lp.frequency.setTargetAtTime(900 + 900 * clamp01(v), t, 0.2);
+    Sn.g.gain.setTargetAtTime((0.02 + 0.05 * clamp01(v)) * (GT.S.p && GT.S.p.car ? 0.7 : 1), t, 0.15); Sn.lp.frequency.setTargetAtTime(900 + 900 * clamp01(v), t, 0.2);
   };
 
   /* ---- beat voor de rap-battle: rustige boom-bap, vast aan het ritme van de noten ---- */
@@ -379,7 +381,8 @@
   function step(x, y, own, sprint) {
     const P = GT.S.p, d = own ? 0 : Math.hypot(x - P.x, y - P.y); let g = own ? (sprint ? 0.62 : 0.5) : 0.2 * Math.pow(clamp01(1 - d / 150), 1.5); if (g < 0.008) return;
     Amb.ps = -Amb.ps || 1;
-    play('st_' + surf(x, y), { g, rate: 0.93 + rnd() * 0.14 + (sprint ? 0.05 : 0), pan: own ? 0.1 * Amb.ps : Math.max(-0.8, Math.min(0.8, (x - P.x) / 160)), lp: own ? 0 : 3500 });
+    const sf = surf(x, y); g *= sf === 'grass' ? 0.5 : sf === 'sand' ? 0.8 : 1;
+    play('st_' + sf, { g, rate: 0.93 + rnd() * 0.14 + (sprint ? 0.05 : 0), pan: own ? 0.1 * Amb.ps : Math.max(-0.8, Math.min(0.8, (x - P.x) / 160)), lp: own ? 0 : 3500 });
   }
   A.update = function (dt) {
     if (!A.ctx || !A.ready || A.muted) return;
@@ -396,8 +399,9 @@
       Amb.tripOn = Amb.trip > 0.003; const k = Amb.trip;
       A.tripLP.frequency.setTargetAtTime(20000 - k * 17500 + Math.sin(now * 0.7) * 700 * k, now, 0.1); A.tripWet.gain.setTargetAtTime(k * 0.5, now, 0.2); A.tripLfoG.gain.setTargetAtTime(0.006 * k, now, 0.3);
     }
-    A.ambBus.gain.setTargetAtTime(0.9 * act, now, 0.5);
+    A.ambBus.gain.setTargetAtTime(0.9 * act * (P && P.car ? 0.65 : 1), now, 0.5);
     const car = P && P.car, onFoot = P && !car;
+    A.fxBus.gain.setTargetAtTime(car ? 0.5 : 1, now, 0.35);
     // ---- voetstappen (speler) ----
     if (P && onFoot && st === 'play') {
       if (Amb.px != null) { const dx = P.x - Amb.px, dy = P.y - Amb.py, d = Math.hypot(dx, dy); if (d < 30 && !(P.z > 1)) { Amb.acc += d; const sprint = d / Math.max(dt, 0.001) > 80, sd = sprint ? 15 : 11.5; if (Amb.acc >= sd) { Amb.acc -= sd; step(P.x, P.y, true, sprint); } } else Amb.acc = 0; }
@@ -435,20 +439,20 @@
       const set = (l, v, tc) => l.g.gain.setTargetAtTime(v, now, tc || 0.5);
       set(L.wind, 0.45 * cfg.wind * (0.55 + 0.9 * Amb.gust) * k, 0.8); L.wind.f.frequency.setTargetAtTime(320 + 350 * Amb.gust, now, 0.8);
       set(L.hum, 0.36 * cfg.hum * (night ? 0.7 : 1) * k); set(L.traffic, 0.28 * cfg.traffic * (night ? 0.45 : 1) * k, 0.8);
-      set(L.cricket, night ? 0.28 * (S.city === 'kets' ? 1 : 0.4) * k : 0, 1.5);
+      set(L.cricket, night ? 0.09 * (S.city === 'kets' ? 1 : 0.4) * k : 0, 1.5);
       set(L.babble, 0.25 * Math.min(1, nPed / 5) * (0.5 + cfg.hum * 0.6) * (night ? 0.3 : 1) * (car ? 0.3 : 1), 0.6);
       if (Amb.trip > 0.02) { const wob = 1 + 0.03 * Amb.trip * Math.sin(now * 0.9); L.wind.s.playbackRate.setTargetAtTime(wob, now, 0.3); }
     }
     // ---- losse gebeurtenissen: vogels, hond, kraai, uil, verre sirene, klokken, claxon ----
     if (P && st === 'play') {
       const cfg = CITY[S.city] || CITY.kets, h = S.t == null ? 12 : S.t, night = h < 5.5 || h >= 21, vol = car ? 0.45 : 1, pn = () => rnd() * 1.6 - 0.8;
-      if (!night && now >= Amb.nb) { Amb.nb = now + (1.3 + rnd() * 3.8) / Math.max(0.15, cfg.bird); if (h > 5.5 && h < 20.5) play('bird', { g: (0.1 + rnd() * 0.12) * vol, pan: pn(), rate: 0.9 + rnd() * 0.3, lp: 6500 }); }
-      if (cfg.dog > 0.1 && now >= Amb.nd) { Amb.nd = now + (12 + rnd() * 25) / cfg.dog; play('dog', { g: 0.13 * vol, pan: pn(), rate: 0.9 + rnd() * 0.25, lp: 2600 }); }
-      if (!night && cfg.crow > 0.1 && now >= Amb.nc) { Amb.nc = now + (14 + rnd() * 30) / cfg.crow; play('crow', { g: 0.13 * vol, pan: pn(), rate: 0.9 + rnd() * 0.2, lp: 3000 }); }
-      if (night && cfg.owl > 0 && now >= Amb.no) { Amb.no = now + 14 + rnd() * 28; play('owl', { g: 0.14 * vol, pan: pn(), lp: 1500 }); }
-      if (cfg.far > 0 && now >= Amb.nf) { Amb.nf = now + (30 + rnd() * 40) / cfg.far; play('farsiren', { g: 0.09 * cfg.far * vol, pan: pn() }); }
+      if (!night && now >= Amb.nb) { Amb.nb = now + (2.6 + rnd() * 6) / Math.max(0.15, cfg.bird); if (h > 5.5 && h < 20.5) play('bird', { g: (0.04 + rnd() * 0.045) * vol, pan: pn(), rate: 0.9 + rnd() * 0.25, lp: 4000 }); }
+      if (cfg.dog > 0.1 && now >= Amb.nd) { Amb.nd = now + (12 + rnd() * 25) / cfg.dog; play('dog', { g: 0.09 * vol, pan: pn(), rate: 0.9 + rnd() * 0.25, lp: 2600 }); }
+      if (!night && cfg.crow > 0.1 && now >= Amb.nc) { Amb.nc = now + (14 + rnd() * 30) / cfg.crow; play('crow', { g: 0.08 * vol, pan: pn(), rate: 0.9 + rnd() * 0.2, lp: 3000 }); }
+      if (night && cfg.owl > 0 && now >= Amb.no) { Amb.no = now + 14 + rnd() * 28; play('owl', { g: 0.1 * vol, pan: pn(), lp: 1500 }); }
+      if (cfg.far > 0 && now >= Amb.nf) { Amb.nf = now + (30 + rnd() * 40) / cfg.far; play('farsiren', { g: 0.06 * cfg.far * vol, pan: pn() }); }
       if (cfg.far > 0 && now >= Amb.nh) { Amb.nh = now + (18 + rnd() * 40) / cfg.far; play('horn', { g: 0.05 * vol, pan: pn(), lp: 1600, rate: 0.95 + rnd() * 0.1 }); }
-      const hi = Math.floor(h); if (Amb.lastH < 0) Amb.lastH = hi; else if (hi !== Amb.lastH) { Amb.lastH = hi; if (cfg.church && hi >= 8 && hi <= 21) { const n = Math.min(5, hi % 12 || 12); for (let i = 0; i < n; i++) play('church', { g: 0.11 * vol, at: now + 0.5 + i * 2.2, lp: 3000, pan: -0.3 }); } }
+      const hi = Math.floor(h); if (Amb.lastH < 0) Amb.lastH = hi; else if (hi !== Amb.lastH) { Amb.lastH = hi; if (cfg.church && hi >= 8 && hi <= 21) { const n = Math.min(5, hi % 12 || 12); for (let i = 0; i < n; i++) play('church', { g: 0.08 * vol, at: now + 0.5 + i * 2.2, lp: 3000, pan: -0.3 }); } }
     }
   };
   /* proefmodus voor de tests: alles in één keer opbouwen op een gegeven (offline) context */

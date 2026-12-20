@@ -20,21 +20,18 @@
     const vw = GT.$('view');
     vw.style.width = Math.floor(w * sc) + 'px'; vw.style.height = Math.floor(h * sc) + 'px';
   };
-  /* kies tussen de 3D-weergave en de oude 2D-weergave ('retro') */
+  /* De wereld wordt altijd in 3D getekend. De oude vlakke weergave bestaat alleen nog als stille noodoplossing
+     voor een apparaat zonder WebGL (of als de grafische kaart halverwege wegvalt); er is geen keuze of knop meer voor. */
   GT.setGfx = function (mode) {
     const want3d = mode === '3d' && GT.r3d && GT.r3d.active && GT.r3d.active();
     GT.gfx3d = !!want3d;
     GT.$('view').classList.toggle('g3', GT.gfx3d);
-    GT.store.set('gfx', GT.gfx3d ? '3d' : '2d');
     GT.resize();
     if (GT.S.p) { const P = GT.ppos(); GT.S.cam.x = P.x - GT.view.w / 2; GT.S.cam.y = P.y - GT.view.h / 2; }
   };
   GT.initGfx = function () {
-    let want = (location.search.match(/[?&]gfx=(2d|3d)/) || [])[1] || GT.store.get('gfx', '3d');
     let ok = false;
-    if (want === '3d') {
-      try { ok = !!(window.THREE && GT.r3d && GT.r3d.init && GT.r3d.supported() && GT.r3d.init(GT.$('game3d'), GT.$('ov3d'))); } catch (e) { ok = false; if (window.console) console.warn('3D niet beschikbaar, retro-weergave:', e); }
-    }
+    try { ok = !!(window.THREE && GT.r3d && GT.r3d.init && GT.r3d.supported() && GT.r3d.init(GT.$('game3d'), GT.$('ov3d'))); } catch (e) { ok = false; if (window.console) console.warn('3D niet beschikbaar:', e); }
     GT.setGfx(ok ? '3d' : '2d');
   };
 

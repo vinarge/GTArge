@@ -51,7 +51,7 @@
     if (!k || !(S.inv[k] > 0)) { const a = X.avail(); if (!a.length) { A.sfx('beep'); toast(pick(EMPTY), 2200); return; } k = S.item = a[0]; }
     if ((S.tripT || 0) > 120) { A.sfx('beep'); toast('Zo is het wel genoeg voor nu. Echt.', 2200); return; }
     S.inv[k]--; p.useT = USE_T; p.useK = k; p.useDone = false;
-    A.sfx(k === 'edible' ? 'eat' : 'smoke');
+    A.sfx(k === 'edible' ? 'eat' : 'smoke', k === 'edible' ? undefined : { v: 1.6 });
     if (S.inv[k] <= 0) { const a = X.avail(); if (a.length) S.item = a[0]; }
   };
   function startTrip(k) {

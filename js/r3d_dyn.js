@@ -152,40 +152,51 @@
   function normA(a) { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }
   const DIRA = { r: 0, d: PI / 2, l: PI, u: -PI / 2 };
 
-  /* tekent een persoon; o = {x,y(grond-y),z,ang,swing,arms:{r:angle,l:angle},gun,dead,flash,alpha} */
+  /* tekent een persoon; o = {x,y(grond-y),z,ang,swing,arms:{r:angle,l:angle},gun,dead,flash,alpha}
+     PS = schaal: poppetjes zijn iets kleiner dan voorheen (verhouding tot auto's en gebouwen). Alle maten hieronder zijn 'ongeschaald'. */
+  const PS = 0.86;
   function person(d, q, o) {
     const fat = q.fat, tw = 3.1 + fat * 0.9, td = 1.9 + fat * 0.45, flash = o.flash ? 0.65 : 0;
     const C = (c) => { if (typeof c === 'string') c = hx(c); return flash ? mix(c, flash) : c; };
     const base = sm.a, mm = sm.m, pm = sm.b, t = sm.c, rm = sm.d;
     rotY(rm, -o.ang); tr(t, o.x, o.y, o.z); mul(t, rm, base);
-    if (o.dead) { rotZ(rm, -PI / 2 * o.dead); mul(base, rm, base); base[7] += 2.3 * o.dead; }
+    if (o.dead) { rotZ(rm, -PI / 2 * o.dead); mul(base, rm, base); base[7] += 2.3 * o.dead * PS; }
     else if (o.lean) { rotZ(rm, o.lean); mul(base, rm, base); }   // voorovergebogen (junks)
-    if (o.sit) base[7] -= 5.1;                                      // zittend op de grond
+    if (o.sit) base[7] -= 5.1 * PS;                                  // zittend op de grond
     const part = (px, py, pz, ang, cx, cy, cz, hx_, hy_, hz_, col, fuv) => { // pivot (px,py,pz), swing 'ang' om z-as, doos op (cx,cy,cz) t.o.v. pivot
-      rotZ(rm, ang); tr(t, px, py, pz); mul(t, rm, pm); mul(base, pm, mm);
-      tr(t, cx, cy, cz); mul(mm, t, pm); d.box(pm, hx_, hy_, hz_, C(col), fuv);
+      rotZ(rm, ang); tr(t, px * PS, py * PS, pz * PS); mul(t, rm, pm); mul(base, pm, mm);
+      tr(t, cx * PS, cy * PS, cz * PS); mul(mm, t, pm); d.box(pm, hx_ * PS, hy_ * PS, hz_ * PS, C(col), fuv);
     };
     const sw = o.swing, sl = tw * 0.52;
-    // benen + schoenen
-    const lA = o.sit ? 1.38 - (o.lean || 0) : sw, lB = o.sit ? 1.38 - (o.lean || 0) : -sw;
-    part(0, 7.1, -1.7, lA, 0, -3.5, 0, 1.25, 3.5, 1.15, q.pants);
-    part(0, 7.1, 1.7, lB, 0, -3.5, 0, 1.25, 3.5, 1.15, q.pants);
-    part(0, 7.1, -1.7, lA, 0.5, -6.55, 0, 1.9, 0.55, 1.2, q.shoes);
-    part(0, 7.1, 1.7, lB, 0.5, -6.55, 0, 1.9, 0.55, 1.2, q.shoes);
-    // romp
-    part(0, 0, 0, 0, 0, 10.4, 0, td, 3.4, tw, q.shirt);
-    // armen (schouder op y=13.3)
+    // benen (bovenbeen dik, onderbeen smaller) + schoenen
+    let lA = o.sit ? 1.38 - (o.lean || 0) : sw, lB = o.sit ? 1.38 - (o.lean || 0) : -sw;
+    const lw = 1.2 + fat * 0.12;
+    if (o.kick) { lA = (o.kickA || 1.35) * o.kick + sw * (1 - o.kick); lB = -0.3 * o.kick - sw * (1 - o.kick); }   // trap: rechterbeen naar voren
+    if (o.legs) { lA = o.legs[0]; lB = o.legs[1]; }                                                                 // vaste standen (Boston crab)
+    [[-1.65, lA], [1.65, lB]].forEach((l) => {
+      part(0, 7.2, l[0], l[1], 0, -1.95, 0, lw + 0.12, 2.0, lw, q.pants);
+      part(0, 7.2, l[0], l[1], 0.1, -5.35, 0, lw - 0.18, 1.8, lw - 0.2, q.pants);
+      part(0, 7.2, l[0], l[1], 0.65, -6.75, 0, 2.0, 0.5, lw - 0.02, q.shoes);
+    });
+    // bekken, middel en borst: smal in de taille, breder bij de schouders
+    part(0, 0, 0, 0, 0, 7.7, 0, td + 0.1, 0.9, tw * 0.8 + 0.1, q.pants);
+    part(0, 0, 0, 0, 0, 9.9, 0, td * 0.9, 1.6, tw * 0.8, q.shirt);
+    part(0, 0, 0, 0, 0, 12.1, 0, td, 1.55, tw, q.shirt);
+    part(0, 0, 0, 0, 0, 14.2, 0, 0.95, 0.8, 0.95, q.skin);                       // nek
+    part(0, 0, 0, 0, 0, 13.3, -(tw + 0.7), 1.05, 0.8, 1.1, q.shirt);             // schouderrondingen
+    part(0, 0, 0, 0, 0, 13.3, tw + 0.7, 1.05, 0.8, 1.1, q.shirt);
+    // armen (schouder op y=13.1)
     const sleeveH = q.long ? 2.8 : 1.5, handCol = q.skin, ar = o.arms || { r: -sw * 0.9, l: sw * 0.9 };
     [[-1, ar.r], [1, ar.l]].forEach((a) => {
       const side = a[0], ang = a[1];
       if (o.sm > 0 && side === -1) return;   // rechterarm wordt apart getekend (hand naar mond)
-      part(0, 13.1, side * (tw + 0.95), ang, 0, -sleeveH / 2 - 0.2, 0, 0.95, sleeveH / 2 + 0.2, 0.95, q.shirt);
-      part(0, 13.1, side * (tw + 0.95), ang, 0, -sleeveH - 1.9 - 0.2, 0, 0.8, 1.9 - (q.long ? 0 : 0), 0.8, q.long ? mulc(q.shirt, 0.95) : handCol);
-      part(0, 13.1, side * (tw + 0.95), ang, 0, -6.3, 0, 0.85, 0.85, 0.85, handCol);
+      part(0, 13.1, side * (tw + 0.9), ang, 0, -sleeveH / 2 - 0.2, 0, 0.9, sleeveH / 2 + 0.2, 0.9, q.shirt);
+      part(0, 13.1, side * (tw + 0.9), ang, 0, -sleeveH - 1.9 - 0.2, 0, 0.75, 1.9, 0.75, q.long ? mulc(q.shirt, 0.95) : handCol);
+      part(0, 13.1, side * (tw + 0.9), ang, 0, -6.3, 0, 0.8, 0.85, 0.8, handCol);
     });
     // rechterarm gebogen: hand bij de mond (roken / eten / klapperjonko)
     if (o.sm > 0) {
-      const k = o.sm, a1 = 1.0 * k, a2 = 3.07 * k, L1 = 3.4, L2 = 4.05, zz = -(tw + 0.95);
+      const k = o.sm, a1 = 1.0 * k, a2 = 3.07 * k, L1 = 3.4, L2 = 4.05, zz = -(tw + 0.9);
       part(0, 13.1, zz, a1, 0, -L1 / 2, 0, 0.95, L1 / 2, 0.95, q.shirt);
       const ex = Math.sin(a1) * L1, ey = 13.1 - Math.cos(a1) * L1;
       part(ex, ey, zz, a2, 0, -L2 / 2, 0, 0.8, L2 / 2, 0.8, q.long ? mulc(q.shirt, 0.95) : handCol);
@@ -199,10 +210,10 @@
     // wapen in de rechterhand (zijde -z = rechts van het figuur?)  -> we gebruiken arms.r
     if (o.gun && !(o.sm > 0)) {
       const g = o.gun, len = g === 'rpg' ? 6.4 : g === 'shotgun' ? 5.2 : g === 'uzi' ? 3.2 : g === 'klapper' ? 3.0 : 2.6;
-      part(0, 13.1, -(tw + 0.95), ar.r, 0, -6.3 - len, 0, g === 'klapper' ? 0.95 : g === 'rpg' ? 1.5 : 0.75, len, g === 'klapper' ? 0.95 : g === 'rpg' ? 1.5 : 0.65, g === 'shotgun' ? '#3a3a42' : g === 'klapper' ? '#efe6c8' : g === 'rpg' ? '#4a6a3a' : '#23232c');
-      if (g === 'klapper') part(0, 13.1, -(tw + 0.95), ar.r, 0, -6.3 - 2 * len - 0.4, 0, 1.05, 0.45, 1.05, '#ff6a20');
-      if (g === 'shotgun') part(0, 13.1, -(tw + 0.95), ar.r, 0, -5.2, 0, 0.9, 1.9, 0.85, '#6b4524');
-      if (g === 'uzi') part(0, 13.1, -(tw + 0.95), ar.r, 0, -8.4, 0.0, 0.8, 1.1, 0.5, '#18181e');
+      part(0, 13.1, -(tw + 0.9), ar.r, 0, -6.3 - len, 0, g === 'klapper' ? 0.95 : g === 'rpg' ? 1.5 : 0.75, len, g === 'klapper' ? 0.95 : g === 'rpg' ? 1.5 : 0.65, g === 'shotgun' ? '#3a3a42' : g === 'klapper' ? '#efe6c8' : g === 'rpg' ? '#4a6a3a' : '#23232c');
+      if (g === 'klapper') part(0, 13.1, -(tw + 0.9), ar.r, 0, -6.3 - 2 * len - 0.4, 0, 1.05, 0.45, 1.05, '#ff6a20');
+      if (g === 'shotgun') part(0, 13.1, -(tw + 0.9), ar.r, 0, -5.2, 0, 0.9, 1.9, 0.85, '#6b4524');
+      if (g === 'uzi') part(0, 13.1, -(tw + 0.9), ar.r, 0, -8.4, 0.0, 0.8, 1.1, 0.5, '#18181e');
     }
     // accessoires op het lijf
     const acc = q.acc;
@@ -214,54 +225,57 @@
     if (acc.includes('badge')) front(11.4, 0.6, 0.6, '#f0d040', 0.05);
     if (acc.includes('stripe')) front(10.6, 0.35, tw, '#f2f2f2', 0.03);
     if (q.hoodie) part(0, 0, 0, 0, -td - 0.4, 12.6, 0, 0.7, 1.1, tw * 0.8, q.shirt);
-    // hoofd
-    const HY = 16.6, hs = 2.55;
+    // hoofd: ovaal (smal kaakje, hoge schedel), oren
+    const HY = 17.1, hs = 2.35, hy = hs + 0.15, hz = hs - 0.2, top = HY + hy;
     if (q.style === 'hood') {
-      part(0, 0, 0, 0, -0.35, HY + 0.1, 0, hs + 0.55, hs + 0.5, hs + 0.55, q.shirt);                 // capuchon
-      part(0, 0, 0, 0, hs + 0.5, HY - 0.2, 0, 0.1, hs - 0.5, hs - 0.7, q.skin, q.fuv);                // gezicht in de opening
-      part(0, 0, 0, 0, hs + 0.5, HY + hs - 0.1, 0, 0.35, 0.3, hs + 0.2, mulc(q.shirt, 0.8));         // rand
+      part(0, 0, 0, 0, -0.35, HY + 0.1, 0, hs + 0.55, hy + 0.45, hz + 0.6, q.shirt);                 // capuchon
+      part(0, 0, 0, 0, hs + 0.5, HY - 0.2, 0, 0.1, hs - 0.5, hz - 0.7, q.skin, q.fuv);               // gezicht in de opening
+      part(0, 0, 0, 0, hs + 0.5, HY + hs - 0.1, 0, 0.35, 0.3, hz + 0.2, mulc(q.shirt, 0.8));         // rand
     } else {
-      part(0, 0, 0, 0, 0, HY, 0, hs, hs, hs, q.skin, q.fuv);
-      const st = q.style, H = q.hair, top = HY + hs;
+      part(0, 0, 0, 0, 0, HY, 0, hs, hy, hz, q.skin, q.fuv);
+      part(0, 0, 0, 0, 0.2, HY - hy + 0.1, 0, hs - 0.55, 0.55, hz - 0.45, q.skin);                    // kaak
+      part(0, 0, 0, 0, -0.1, HY - 0.2, -(hz + 0.12), 0.45, 0.6, 0.2, mulc(q.skin, 0.94));            // oren
+      part(0, 0, 0, 0, -0.1, HY - 0.2, hz + 0.12, 0.45, 0.6, 0.2, mulc(q.skin, 0.94));
+      const st = q.style, H = q.hair;
       if (st === 'short' || st === 'comb') {
-        part(0, 0, 0, 0, -0.1, top + 0.45, 0, hs + 0.15, 0.55, hs + 0.15, H);
-        part(0, 0, 0, 0, -hs + 0.3, HY + 0.4, 0, 0.45, hs - 0.2, hs + 0.1, H);
-        part(0, 0, 0, 0, 0, HY + 0.6, -hs - 0.05, hs, hs - 0.6, 0.15, H); part(0, 0, 0, 0, 0, HY + 0.6, hs + 0.05, hs, hs - 0.6, 0.15, H);
-        if (st === 'comb') part(0, 0, 0, 0, 1.4, top + 1.1, 0, 1.3, 0.55, hs - 0.5, H);
+        part(0, 0, 0, 0, -0.1, top + 0.2, 0, hs + 0.1, 0.5, hz + 0.1, H);
+        part(0, 0, 0, 0, -hs + 0.3, HY + 0.4, 0, 0.45, hy - 0.2, hz + 0.1, H);
+        part(0, 0, 0, 0, 0, HY + 0.7, -hz - 0.05, hs, hy - 0.7, 0.15, H); part(0, 0, 0, 0, 0, HY + 0.7, hz + 0.05, hs, hy - 0.7, 0.15, H);
+        if (st === 'comb') part(0, 0, 0, 0, 1.4, top + 1.0, 0, 1.3, 0.55, hz - 0.5, H);
       } else if (st === 'wild') {
-        part(0, 0, 0, 0, -0.2, top + 1.0, 0, hs + 1.2, 1.5, hs + 1.3, H);
-        part(0, 0, 0, 0, -hs - 0.2, HY + 1.0, 0, 1.0, hs, hs + 1.0, H);
+        part(0, 0, 0, 0, -0.2, top + 1.0, 0, hs + 1.2, 1.5, hz + 1.3, H);
+        part(0, 0, 0, 0, -hs - 0.2, HY + 1.0, 0, 1.0, hs, hz + 1.0, H);
       } else if (st === 'long') {
-        part(0, 0, 0, 0, -0.1, top + 0.45, 0, hs + 0.2, 0.55, hs + 0.2, H);
-        part(0, 0, 0, 0, -hs - 0.25, HY - 1.2, 0, 0.55, hs + 1.4, hs + 0.5, H);
-        part(0, 0, 0, 0, 0, HY + 0.3, -hs - 0.2, hs, hs - 0.3, 0.45, H); part(0, 0, 0, 0, 0, HY + 0.3, hs + 0.2, hs, hs - 0.3, 0.45, H);
+        part(0, 0, 0, 0, -0.1, top + 0.2, 0, hs + 0.12, 0.5, hz + 0.12, H);
+        part(0, 0, 0, 0, -hs - 0.25, HY - 1.2, 0, 0.55, hs + 1.4, hz + 0.5, H);
+        part(0, 0, 0, 0, 0, HY + 0.3, -hz - 0.2, hs, hs - 0.3, 0.45, H); part(0, 0, 0, 0, 0, HY + 0.3, hz + 0.2, hs, hs - 0.3, 0.45, H);
       } else if (st === 'bun') {
-        part(0, 0, 0, 0, -0.1, top + 0.45, 0, hs + 0.15, 0.55, hs + 0.15, H); part(0, 0, 0, 0, -hs + 0.3, HY + 0.4, 0, 0.45, hs - 0.2, hs + 0.1, H);
-        part(0, 0, 0, 0, -0.8, top + 1.9, 0, 1.1, 1.1, 1.1, H);
+        part(0, 0, 0, 0, -0.1, top + 0.2, 0, hs + 0.1, 0.5, hz + 0.1, H); part(0, 0, 0, 0, -hs + 0.3, HY + 0.4, 0, 0.45, hy - 0.2, hz + 0.1, H);
+        part(0, 0, 0, 0, -0.8, top + 1.8, 0, 1.1, 1.1, 1.1, H);
       } else if (st === 'beanie') {
-        part(0, 0, 0, 0, 0, top + 0.7, 0, hs + 0.3, 1.0, hs + 0.3, q.cap); part(0, 0, 0, 0, 0, top - 0.3, 0, hs + 0.38, 0.55, hs + 0.38, mulc(q.cap, 1.18));
+        part(0, 0, 0, 0, 0, top + 0.7, 0, hs + 0.3, 1.0, hz + 0.3, q.cap); part(0, 0, 0, 0, 0, top - 0.3, 0, hs + 0.38, 0.55, hz + 0.38, mulc(q.cap, 1.18));
       }
     }
     // hoofddeksels
-    const top = HY + hs;
-    if (acc.includes('cap') && q.style !== 'hood') { part(0, 0, 0, 0, 0, top + 0.5, 0, hs + 0.3, 0.85, hs + 0.3, q.cap); part(0, 0, 0, 0, hs + 1.1, top - 0.15, 0, 1.4, 0.25, hs - 0.4, mulc(q.cap, 0.75)); }
+    if (acc.includes('cap') && q.style !== 'hood') { part(0, 0, 0, 0, 0, top + 0.45, 0, hs + 0.3, 0.85, hz + 0.3, q.cap); part(0, 0, 0, 0, hs + 1.1, top - 0.2, 0, 1.4, 0.25, hz - 0.4, mulc(q.cap, 0.75)); }
     if (acc.includes('strawhat')) { part(0, 0, 0, 0, 0, top + 0.3, 0, 4.6, 0.25, 4.6, '#e8cc70'); part(0, 0, 0, 0, 0, top + 1.1, 0, 2.2, 0.9, 2.2, '#d8b858'); }
-    if (acc.includes('paperhat')) { part(0, 0, 0, 0, 0, top + 1.0, 0, hs + 0.1, 1.0, hs + 0.1, '#fafafa'); part(0, 0, 0, 0, 0, top + 0.25, 0, hs + 0.2, 0.3, hs + 0.2, '#d33'); }
-    if (acc.includes('icehat')) { part(0, 0, 0, 0, 0, top + 1.0, 0, hs + 0.1, 1.0, hs + 0.1, '#f8a8c8'); part(0, 0, 0, 0, 0, top + 0.25, 0, hs + 0.2, 0.3, hs + 0.2, '#fff'); }
+    if (acc.includes('paperhat')) { part(0, 0, 0, 0, 0, top + 1.0, 0, hs + 0.1, 1.0, hz + 0.1, '#fafafa'); part(0, 0, 0, 0, 0, top + 0.25, 0, hs + 0.2, 0.3, hz + 0.2, '#d33'); }
+    if (acc.includes('icehat')) { part(0, 0, 0, 0, 0, top + 1.0, 0, hs + 0.1, 1.0, hz + 0.1, '#f8a8c8'); part(0, 0, 0, 0, 0, top + 0.25, 0, hs + 0.2, 0.3, hz + 0.2, '#fff'); }
     return base;
   }
   function personSilhouette(d, o) {
     const rm = sm.d, t = sm.c, base = sm.a, pm = sm.b, c = [1.0, 0.88, 0.25];
     rotY(rm, -o.ang); tr(t, o.x, o.y, o.z); mul(t, rm, base);
-    tr(t, 0, 3.7, 0); mul(base, t, pm); d.box(pm, 3.0, 3.8, 3.6, c, null, false, true);
-    tr(t, 0, 10.6, 0); mul(base, t, pm); d.box(pm, 3.0, 3.5, 5.6, c, null, false, true);
-    tr(t, 0, 17.0, 0); mul(base, t, pm); d.box(pm, 4.0, 3.6, 4.0, c);
+    tr(t, 0, 3.7 * PS, 0); mul(base, t, pm); d.box(pm, 3.0 * PS, 3.8 * PS, 3.6 * PS, c, null, false, true);
+    tr(t, 0, 10.6 * PS, 0); mul(base, t, pm); d.box(pm, 3.0 * PS, 3.5 * PS, 5.6 * PS, c, null, false, true);
+    tr(t, 0, 17.0 * PS, 0); mul(base, t, pm); d.box(pm, 4.0 * PS, 3.6 * PS, 4.0 * PS, c);
   }
 
   function pedPose(e, dt, isP) {
     const r = e._r || (e._r = { ang: e.dir ? DIRA[e.dir] : 0, amp: 0, pa: e.anim, gy: null });
     let target;
     if (isP && (e.fx || e.fy)) target = Math.atan2(e.fy, e.fx); else target = DIRA[e.dir] != null ? DIRA[e.dir] : r.ang;
+    if (e.poseAng != null) target = e.poseAng;   // vastgehouden (oren / Boston crab): hoek wordt van buitenaf bepaald
     if (e.dead) target = r.ang;
     const da = normA(target - r.ang); r.ang = normA(r.ang + da * Math.min(1, dt * 16));
     const moving = Math.abs(e.anim - r.pa) > 1e-4 && !e.dead; r.pa = e.anim;
@@ -290,17 +304,29 @@
     const B = (cx, cy, cz, X, Y, Z, cc) => { tr(t, cx, cy, cz); mul(base, t, pm); d.box(pm, X, Y, Z, cc); };
     const wheel = (cx, cz, r, wd) => B(cx, r, cz, r, r, wd, '#16151a');
     const silhY = [0.4, 1];
-    if (type === 'bike') {   // motor: kan een wheelie (voorwiel omhoog, draaipunt bij het achterwiel)
+    if (type === 'bike') {   // Gilera Runner 180 (scooter): rood/zwart, beenschild, instaplage, brede zit, kan een wheelie (draaipunt bij het achterwiel)
       if (c.wh > 0.01) {
-        tr(t, -5.2, 0, 0); mul(base, t, pm); rotZ(rm, c.wh * 0.66); mul(pm, rm, sm.m); tr(t, 5.2, 0, 0); mul(sm.m, t, base);
+        tr(t, -4.8, 0, 0); mul(base, t, pm); rotZ(rm, c.wh * 0.66); mul(pm, rm, sm.m); tr(t, 4.8, 0, 0); mul(sm.m, t, base);
       }
-      wheel(-5.2, 0, 2.6, 0.75); wheel(5.4, 0, 2.6, 0.75);
-      B(-0.2, 4.4, 0, 3.9, 0.9, 0.95, '#2a2a30'); B(-0.6, 3.5, 0, 1.6, 0.8, 0.8, '#4a4a54');         // blok / motor
-      B(1.0, 6.0, 0, 2.1, 0.85, 1.0, col); B(-3.0, 5.7, 0, 2.2, 0.4, 0.95, '#1d1d22'); B(-6.0, 5.3, 0, 1.6, 0.3, 0.9, col);   // tank, zadel, staart
-      B(5.0, 5.2, 0, 0.35, 2.6, 0.45, '#4a4a54'); B(4.5, 8.0, 0, 0.3, 0.3, 2.5, '#222'); B(5.8, 6.7, 0, 0.5, 0.8, 0.9, '#fff0b0');   // voorvork, stuur, koplamp
-      B(-3.8, 2.6, 1.3, 2.6, 0.35, 0.35, '#b8bec8'); B(-3.8, 2.6, -1.3, 0.6, 0.2, 0.2, '#555');                                       // uitlaat
-      B(-1.8, 8.0, 0, 1.1, 2.0, 1.6, '#2a2a40'); B(-0.4, 11.2, 0, 1.7, 1.6, 1.6, '#e8e8f0'); B(0.9, 11.2, 0, 0.5, 0.7, 1.4, '#1a2030');   // rijder, helm, vizier
-      B(1.6, 7.9, 1.6, 2.4, 0.4, 0.4, '#2a2a40'); B(1.6, 7.9, -1.6, 2.4, 0.4, 0.4, '#2a2a40'); B(-0.6, 5.0, 1.1, 1.8, 0.55, 0.5, '#2a2a40'); B(-0.6, 5.0, -1.1, 1.8, 0.55, 0.5, '#2a2a40');
+      const BK = '#1a1a1e', SIL = '#b8bec8', TAIL = o.brake ? '#ff3a2a' : '#8a1212';
+      wheel(-4.8, 0, 2.3, 0.8); wheel(5.2, 0, 2.3, 0.8);                                                   // kleine scooterwielen
+      B(-4.8, 2.3, 0.82, 1.0, 1.0, 0.06, SIL); B(5.2, 2.3, 0.82, 1.0, 1.0, 0.06, SIL);                     // velgen
+      B(0.6, 2.75, 0, 2.7, 0.3, 1.2, BK);                                                                   // vloer (instaplage)
+      B(-3.4, 4.7, 0, 3.4, 1.7, 1.25, col); B(-3.4, 3.2, 0, 3.0, 0.35, 1.3, BK);                              // motorkap onder de zit + zwarte rand
+      B(-6.6, 6.0, 0, 1.2, 0.7, 1.15, col); B(-7.8, 5.9, 0, 0.12, 0.4, 0.7, TAIL);                           // staartstuk + achterlicht
+      B(-2.8, 6.65, 0, 3.6, 0.5, 1.05, BK);                                                                  // lange zwarte zit
+      B(-5.6, 3.0, 1.55, 2.0, 0.42, 0.42, '#9aa0a8');                                                        // knalpot
+      B(3.4, 5.6, 0, 0.7, 2.8, 1.7, col); B(3.4, 3.3, 0, 0.75, 0.5, 1.2, BK);                                // beenschild (groot rood paneel) + zwarte onderkant
+      B(3.8, 8.7, 0, 1.3, 0.7, 1.8, col); B(4.95, 5.9, 0, 0.12, 0.7, 1.0, '#fff0b0'); B(4.4, 8.6, 0, 0.12, 0.4, 1.2, '#1a2030');   // stuurkap, koplamp op het schild, klein scherm
+      B(5.1, 3.9, 0, 0.3, 1.7, 0.3, SIL); B(5.6, 4.1, 0, 1.4, 0.32, 0.95, col);                              // voorvork + voorspatbord
+      B(3.4, 9.55, 0, 0.3, 0.25, 2.7, '#222'); B(3.4, 9.55, 2.6, 0.35, 0.3, 0.4, BK); B(3.4, 9.55, -2.6, 0.35, 0.3, 0.4, BK);   // stuur + handgrepen
+      B(3.0, 10.6, 2.1, 0.15, 0.7, 0.15, SIL); B(3.0, 10.6, -2.1, 0.15, 0.7, 0.15, SIL); B(3.0, 11.4, 2.2, 0.2, 0.4, 0.5, '#8a929c'); B(3.0, 11.4, -2.2, 0.2, 0.4, 0.5, '#8a929c');   // spiegels
+      // rijder: rechtop, voeten op de vloer
+      B(-2.4, 9.3, 0, 1.0, 2.0, 1.45, '#2a2a40'); B(-2.2, 12.6, 0, 1.45, 1.35, 1.45, '#e8e8f0'); B(-0.7, 12.7, 0, 0.35, 0.65, 1.25, '#1a2030');   // romp, helm, vizier
+      for (let sd = -1; sd <= 1; sd += 2) {
+        B(-0.6, 7.55, sd * 0.85, 2.3, 0.55, 0.5, '#2a3a58'); B(1.9, 5.3, sd * 0.85, 0.55, 2.35, 0.5, '#2a3a58'); B(2.4, 3.2, sd * 0.85, 1.0, 0.28, 0.55, '#16161a');   // bovenbeen, onderbeen, schoen
+        B(0.5, 10.1, sd * 1.7, 2.9, 0.4, 0.4, '#2a2a40');                                                                                                                // arm naar het stuur
+      }
       return base;
     }
     if (TY.hover) { // hovercraft: luchtkussen, romp, cabine met ventilator; de 'verrookte' variant heeft een wietplant op het dak
@@ -390,7 +416,7 @@
     return base;
   }
   function carSilhouette(d, c, o) {
-    const TY = GT.CARS[c.type], t = sm.c, rm = sm.d, base = sm.a, pm = sm.b, hgt = c.type === 'bus' ? 12 : c.type === 'bike' ? 12 : 8;
+    const TY = GT.CARS[c.type], t = sm.c, rm = sm.d, base = sm.a, pm = sm.b, hgt = c.type === 'bus' ? 12 : c.type === 'bike' ? 14 : 8;
     rotY(rm, -c.ang); tr(t, o.x, o.y, o.z); mul(t, rm, base);
     tr(t, 0, hgt / 2, 0); mul(base, t, pm); d.box(pm, TY.l / 2, hgt / 2, TY.w / 2, [0.45, 0.85, 1.0]);
   }
@@ -457,13 +483,21 @@
         r.gy = r.gy == null ? gyT : r.gy + (gyT - r.gy) * Math.min(1, dt * 14);
         const q = prep(look);
         const o = { x: e.x, y: r.gy, z: e.y, ang: r.ang, swing: r.sw, flash: hurtBlink, dead: 0, gun: null, arms: null };
-        if (e.dead) { e._fall = Math.min(1, (e._fall || 0) + dt * 5); o.dead = e._fall; }
+        if (e.dead || (isP && S.state === 'over' && e.hp <= 0)) { e._fall = Math.min(1, (e._fall || 0) + dt * 5); o.dead = e._fall; }   // KO: de held ligt op de grond tijdens het KO-scherm
         else {
-          if (e.sleeping) e._fall = Math.min(1, (e._fall || 0) + dt * 3); else if (e._fall > 0) e._fall = Math.max(0, e._fall - dt * 3);
+          const vCrab = !isP && e.crab; if (e.sleeping || vCrab) e._fall = Math.min(1, (e._fall || 0) + dt * (vCrab ? 5 : 3)); else if (e._fall > 0) e._fall = Math.max(0, e._fall - dt * 3);
           if (e._fall > 0) o.dead = e._fall;
+          if (vCrab) { const f = e._fall || 0, w = Math.sin(S.time * 22) * 0.35; o.legs = [-1.05 * f, -1.05 * f]; o.arms = { r: 2.6 + w * f, l: 2.6 - w * f }; }   // slachtoffer van de Boston crab: benen omhoog, tikt af
           if (isP) {
             if (S.cur !== 'fist') { o.gun = S.cur; o.arms = { r: PI / 2 * 0.95, l: -r.sw * 0.4 }; }
-            else if (e.atkT > 0) o.arms = { r: PI / 2 * 0.95, l: r.sw * 0.9 };
+            else if (e.crab) { o.arms = { r: 1.2, l: 1.2 }; o.lean = 0.34; o.legs = [0.6, -0.5]; }   // Boston crab: achterover leunen, benen van de ander omhoog getrokken
+            else if (e.ear) { o.arms = { r: 1.95, l: r.sw * 0.9 }; }                                   // rechterhand omhoog naar het oor
+            else if (e.atkT > 0) {
+              const k = e.atkK || 'pr', ph = Math.min(1, 1 - e.atkT / (e.atkDur || 0.32)), a = Math.sin(ph * PI), ex = Math.min(1, a * 1.8);
+              if (k === 'k1' || k === 'k2') { o.kick = a; o.kickA = k === 'k2' ? 1.75 : 1.35; o.arms = { r: -0.6 * a, l: 0.9 * a }; o.lean = 0.28 * a; }
+              else if (k === 'pl') o.arms = { r: r.sw * 0.9, l: PI / 2 * 0.95 * ex };
+              else o.arms = { r: PI / 2 * 0.95 * ex, l: r.sw * 0.9 };
+            }
             if (e.useT > 0) { o.sm = Math.min(1, (1.9 - e.useT) / 0.3, e.useT / 0.3); o.smK = e.useK; o.fire = true; }
             else if (S.cur === 'klapper' && e.atkT > 0) { o.sm = Math.min(1, (0.75 - e.atkT) / 0.18, e.atkT / 0.18); o.smK = 'klapper'; o.fire = e.atkT > 0.3; }
             if (e.z > 0) {
@@ -486,6 +520,7 @@
             else if (e.state !== 'sit') o.arms = { r: 0.35, l: 0.5 };
           }
         }
+        if (!isP && e.earBy) { o.gun = null; o.sm = 0; o.sit = 0; o.lean = 0; const w = Math.sin(S.time * 16 + e.id) * 0.25; o.arms = { r: 2.5 + w, l: 2.2 - w }; }   // aan zijn oor getrokken: armen in de lucht
         if (e.dead) { const a = e.t > 8 ? Math.max(0, 1 - (e.t - 8) / 4) : 1; if (a <= 0.02) return; }
         // bobbing bij lopen
         if (r.amp > 0.1) o.y += Math.abs(Math.sin(e.anim * PI)) * 0.5 * r.amp;

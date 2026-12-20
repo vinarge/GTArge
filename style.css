@@ -122,7 +122,18 @@ body.touch #toasts { width: 50%; left: 52%; top: 3.4rem; }
 #help { width: min(94vw, 46rem); z-index: 70; } /* boven het titelscherm (z 50) en het pauzemenu */
 .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; text-align: left; font-weight: 400; font-size: .92rem; }
 @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
-#pause { display: flex; flex-direction: column; align-items: stretch; min-width: 17rem; }
+/* pauzemenu: vaste breedte (verandert niet meer als een knoptekst langer wordt); lange teksten worden afgekapt i.p.v. het menu te rekken */
+#pause { display: flex; flex-direction: column; align-items: stretch; width: 21rem; max-width: 94vw; }
+#pause .btn { width: 100%; margin: .25rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pause #btnFullM { display: none; }
+body.canfs #pause #btnFullM { display: block; }
+/* lage schermen (telefoon in landschap): twee kolommen, zodat alles zonder scrollen past */
+@media (max-height: 520px) {
+  #pause { display: grid; grid-template-columns: 1fr 1fr; column-gap: .6rem; width: 38rem; padding: .6rem .9rem; }
+  #pause h2, #pause #btnResume { grid-column: 1 / -1; }
+  #pause h2 { margin: 0 0 .2rem; font-size: 1.3rem; }
+  #pause .btn { padding: .4rem .5rem; margin: .15rem 0; }
+}
 
 /* titel */
 #title { position: absolute; inset: 0; z-index: 50; background: #1a0f26; overflow: hidden; }
@@ -164,17 +175,15 @@ body.touch.ingame #touch { display: block; }
 #btns [data-btn="horn"] { right: 12.4rem; bottom: .8rem; }
 #btns [data-btn="jump"] { right: 13.2rem; bottom: 5.2rem; }
 #btns [data-btn="use"] { right: 8.7rem; bottom: 11.6rem; display: none; }
+#btns [data-btn="ear"] { right: 4.5rem; bottom: 9.6rem; }
 body.hasitem #btns [data-btn="use"] { display: block; }
 body.touch #btns [data-btn="use"] { width: max(3.4rem, 44px); height: max(3.4rem, 44px); }
 #itemChip { background: #f3ead2; border: .2rem solid #1c1424; color: #1c1424; padding: .1rem .4rem; font-size: .8rem; text-shadow: none; pointer-events: auto; cursor: pointer; }
 body.canact #tbAct { background: rgba(60, 190, 100, .8); animation: pulse .5s infinite alternate; }
 .tb.top { top: .6rem; right: .7rem; width: 2.8rem; height: 2.8rem; border-radius: .3rem; font-size: 1rem; }
-.tb.top.two { right: 4rem; }
 body:not(.ingame) #touch, body.touch:not(.ingame) .tb.top { display: none; }
 #hudR { top: 3.8rem; }
 body:not(.touch) #hudR { top: .6rem; }
-#btnFull { display: none; }
-body.touch.ingame #btnFull { display: block; }
 /* aanraakdoelen minimaal 44px (duimvriendelijk) */
 body.touch .tb.sm { width: max(3.4rem, 44px); height: max(3.4rem, 44px); }
 body.touch .tb.top { width: max(2.8rem, 44px); height: max(2.8rem, 44px); }
@@ -208,7 +217,7 @@ body.t3d #title { z-index: 50; }
 #titleBox .aka { margin: .25rem 0 0; font-size: .95rem; letter-spacing: .12em; color: #ffe9b0; text-shadow: .1rem .1rem 0 #1c1424; opacity: .9; }
 
 /* naam van het voertuig bij het instappen */
-#carName { position: absolute; left: 50%; bottom: 24%; transform: translateX(-50%) scale(.9); font-size: 1.8rem; font-weight: bold; letter-spacing: .06em; color: #ffd23f; text-align: center; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .35s, transform .35s; text-shadow: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; }
+#carName { position: absolute; left: 50%; bottom: 24%; transform: translateX(-50%) scale(.9); font-size: 1.8rem; font-weight: bold; letter-spacing: .06em; color: #ffd23f; text-align: center; width: max-content; max-width: 88%; line-height: 1.1; pointer-events: none; opacity: 0; transition: opacity .35s, transform .35s; text-shadow: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; }
 #carName.on { opacity: 1; transform: translateX(-50%) scale(1); }
 body.touch #carName { font-size: 1.3rem; bottom: 30%; }
 #radioList .trk.ro:not(.locked) { opacity: .75; cursor: default; }
@@ -216,7 +225,7 @@ body.touch #carName { font-size: 1.3rem; bottom: 30%; }
 
 /* ---------- aanraakknoppen per situatie ---------- */
 #btns [data-btn] { display: none; }
-body.m-foot #btns [data-btn="act"], body.m-foot #btns [data-btn="atk"], body.m-foot #btns [data-btn="sprint"], body.m-foot #btns [data-btn="wpn"], body.m-foot #btns [data-btn="jump"] { display: block; }
+body.m-foot #btns [data-btn="act"], body.m-foot #btns [data-btn="atk"], body.m-foot #btns [data-btn="sprint"], body.m-foot #btns [data-btn="wpn"], body.m-foot #btns [data-btn="jump"], body.m-foot #btns [data-btn="ear"] { display: block; }
 body.m-foot.hasitem #btns [data-btn="use"] { display: block; }
 body.m-car #btns [data-btn="act"], body.m-car #btns [data-btn="atk"], body.m-car #btns [data-btn="horn"], body.m-car #btns [data-btn="radio"] { display: block; }
 body.m-moto #btns [data-btn="jump"] { display: block; }

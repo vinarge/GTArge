@@ -47,7 +47,7 @@
       }
       case 'getcar': {
         const o = poiPos(st.at, st.off), sp = GT.findSpot(M, o.x, o.y, 24, { walk: true });
-        const c = GT.spawnCar(st.car, undefined, sp.x, sp.y, Math.PI / 2, { parked: true, mission: true });
+        const c = GT.spawnCar(st.car, undefined, sp.x, sp.y, Math.PI / 2, { parked: true, mission: true, free: true });
         ms.car = c; if (st.car === 'sport') c.col = '#f5a623';
         if (st.junk) { // verhaal-junk zit naast het busje
           const js = GT.findSpot(M, sp.x - 22, sp.y + 6, 10, { walk: true });

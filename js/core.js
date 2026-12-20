@@ -48,7 +48,7 @@
   const KEYMAP = {
     ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left',
     ArrowRight: 'right', KeyD: 'right', Space: 'atk', KeyJ: 'atk', ShiftLeft: 'sprint', ShiftRight: 'sprint',
-    KeyK: 'sprint', KeyE: 'act', Enter: 'act', KeyQ: 'wpn', KeyR: 'radio', Escape: 'pause', KeyP: 'pause', KeyH: 'horn', KeyT: 'radiotog', KeyX: 'jump', KeyF: 'flame', KeyU: 'use', KeyI: 'item',
+    KeyK: 'sprint', KeyE: 'act', Enter: 'act', KeyQ: 'wpn', KeyR: 'radio', Escape: 'pause', KeyP: 'pause', KeyH: 'horn', KeyT: 'radiotog', KeyX: 'jump', KeyF: 'flame', KeyU: 'use', KeyI: 'item', KeyG: 'ear',
   };
   function press(k) { if (!down[k]) pressed[k] = true; down[k] = true; }
   function release(k) { down[k] = false; }
@@ -59,6 +59,7 @@
     hit(k) { return !!pressed[k]; },
     endFrame() { for (const k in pressed) pressed[k] = false; },
     press, release,
+    tap(k) { press(k); release(k); },   // losse tik (aanraakknop of systeem): 'pressed' blijft tot het einde van het frame, 'down' blijft niet hangen
   };
   window.addEventListener('keydown', (e) => {
     const k = KEYMAP[e.code];

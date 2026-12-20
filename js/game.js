@@ -154,7 +154,11 @@
     const M = S.M;
     S.cars = []; S.peds = []; S.bullets = []; S.rockets = []; S.pickups = []; S.parts = []; S.floats = []; S.npcs = []; S.skids = [];
     if (GT.extras) GT.extras.droomSpot(M, id);
-    M.parked.forEach((c) => { if (c.type === 'droom' && carKeep && carKeep.car && carKeep.car.type === 'droom') return; GT.spawnCar(c.type, c.color, c.x, c.y, c.ang, { parked: true }); });
+    // eerst jouw eigen hatchback thuis (hoort altijd te staan), dan de bijzondere wagens, dan de rest: wat op een ander voertuig zou komen te staan wordt overgeslagen
+    if ((how === 'start' || how === 'save') && id === 'kets') GT.spawnCar('hatch', '#3a7bd5', M.pois.home.x + 56, M.pois.home.y + 28, 0, { parked: true, free: true });
+    const pk = M.parked.filter((c) => !(c.type === 'droom' && carKeep && carKeep.car && carKeep.car.type === 'droom'));
+    pk.filter((c) => c.type === 'droom' || c.type === 'hover').forEach((c) => GT.spawnCar(c.type, c.color, c.x, c.y, c.ang, { parked: true, free: true }));
+    pk.filter((c) => c.type !== 'droom' && c.type !== 'hover').forEach((c) => GT.spawnCar(c.type, c.color, c.x, c.y, c.ang, { parked: true, guard: true }));
     M.collect.forEach((c) => { if (!S.collected[id].includes(c.id)) S.pickups.push({ x: c.x, y: c.y, kind: 'gold', cid: c.id, t: Math.random() * 6 }); });
     if (id === 'tilly' && !S.rpgFound && GT.radio) {   // verstopt: achter de oude fabriek
       const bp = GT.radio.spot(M, [5, 50]) || GT.radio.spot(M, [8, 52]);
@@ -179,13 +183,11 @@
     S.p = { x: sx, y: sy, hp: how === 'save' ? 100 : (S.p ? S.p.hp : 100), armor: S.p ? S.p.armor : 0, dir: 'd', fx: 0, fy: 1, anim: 0, car: null, atkT: 0, hurtT: 0, aim: 0 };
     if (how === 'start') S.p.hp = 100;
     S.cam.x = sx - GT.view.w / 2; S.cam.y = sy - GT.view.h / 2;
-    if (how === 'start' || how === 'save') {
-      if (id === 'kets') GT.spawnCar('hatch', '#3a7bd5', M.pois.home.x + 56, M.pois.home.y + 28, 0, { parked: true });
-    }
     if (carKeep && carKeep.car) {
       const k = carKeep.car;
       const c = GT.spawnCar(k.type, k.col, sx, sy, k.ang0 != null ? k.ang0 : Math.PI / 2, {});
       c.hp = k.hp; c.driver = 'player'; c.sp = 20; S.p.car = c; c.ai = null; c.parked = false;
+      GT.carEvict(c); S.cars = S.cars.filter((o) => !o.rm);   // jouw auto gaat voor: wat daar toevallig stond is weg
     }
     GT.fillPopulation(true);
     if (GT.missions) GT.missions.onCity();
@@ -197,6 +199,12 @@
   GT.spawnCar = function (type, col, x, y, ang, o) {
     o = o || {};
     const D = GT.CARS[type];
+    if (o.guard || o.free) {   // nooit op een ander voertuig neerzetten: guard = overslaan, free = dichtstbijzijnde vrije plek zoeken
+      const sp = GT.carSpot(type, x, y, ang || 0, o.guard ? 0 : 72, !!o.guard);
+      if (sp) { x = sp[0]; y = sp[1]; }
+      else if (o.guard) return null;
+      else GT.carBlockers(type, x, y, ang || 0, null, 1).forEach((b) => { if (!b.mission && b.driver !== 'player') b.rm = true; });
+    }
     const c = { id: cid++, type, col: col || GT.pick(D.cols), x, y, ang: ang || 0, sp: 0, hp: D.hp, maxHp: D.hp, driver: null, ai: null, parked: !!o.parked, mission: !!o.mission, smoke: 0, siren: false, hitT: 0, wreck: false, ramT: 0, ud: o.ud || 0, w: D.w, l: D.l };
     S.cars.push(c); return c;
   };
@@ -211,48 +219,182 @@
     if (!roadOK(tx, ty)) return null;
     const dirs = routeDirs(tx, ty, -1); if (!dirs.length) return null;
     const type = (o && o.type) || pick(['hatch', 'hatch', 'sedan', 'sedan', 'taxi', 'van', 'bus', 'tractor', 'bike', 'sport']);
-    const d = pick(dirs);
-    const c = GT.spawnCar(type, (o && o.col) || undefined, tx * T + 8, ty * T + 8, d * Math.PI / 2, o);
+    const order = dirs.slice().sort(() => Math.random() - 0.5), pose = (d) => [tx * T + 8 - DY[d] * LANE, ty * T + 8 + DX[d] * LANE];
+    let d = -1, pp = null;
+    for (const dd of order) { pp = pose(dd); if (GT.carFree(type, pp[0], pp[1], dd * Math.PI / 2, null, 1.5)) { d = dd; break; } }
+    if (d < 0) {
+      if (!(o && o.mission)) return null;       // gewone auto: niet spawnen als er geen plek is
+      d = order[0]; pp = pose(d);               // missieauto: maak plek (wie er staat verdwijnt)
+      GT.carBlockers(type, pp[0], pp[1], d * Math.PI / 2, null, 1.5).forEach((b) => { if (!b.mission && b.driver !== 'player') b.rm = true; });
+    }
+    const c = GT.spawnCar(type, (o && o.col) || undefined, pp[0], pp[1], d * Math.PI / 2, o);
     c.driver = 'ai'; c.ai = { tx, ty, dir: d, prog: 0, mode: (o && o.mode) || 'route' };
     c.sp = GT.CARS[type].v * 0.4;
+    c.zin = zonesAt(c.x, c.y, c.ang, GT.CARS[type], []);
     return c;
   };
   function ccenter(c) { return [c.ai.tx * T + 8, c.ai.ty * T + 8]; }
 
+  /* ---------- kruispuntzones ----------
+     Een kruispunt = wegtegel met >= 3 wegburen; aaneengesloten kruispunttegels vormen samen een zone.
+     Verkeer op rails mag een zone alleen binnenrijden als er geen auto met een DWARSE rijrichting in zit
+     (een-voor-een: zo kunnen vier auto's elkaar nooit in een kruispunt klemrijden). */
+  const ZINF = 5.5;
+  const LANE = 6.5;          // rijstrook-afstand vanaf het wegmidden (tegenliggers: 13 px uit elkaar, auto's max. 13 breed)
+  function zoneMap(M) {
+    if (M.zone) return M.zone;
+    const W = M.w, H = M.h, rc = M.roadC, z = new Int16Array(W * H), cand = new Uint8Array(W * H);
+    const isR = (x, y) => x >= 2 && y >= 2 && x < W - 2 && y < H - 2 && rc[y * W + x] === 1;
+    for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+      if (!isR(x, y)) continue;
+      let n = 0; for (let d = 0; d < 4; d++) if (isR(x + DX[d], y + DY[d])) n++;
+      if (n >= 3) cand[y * W + x] = 1;
+    }
+    let id = 0;
+    for (let i = 0; i < W * H; i++) {
+      if (!cand[i] || z[i]) continue;
+      id++; const st = [i]; z[i] = id;
+      while (st.length) {
+        const j = st.pop(), x = j % W, y = (j / W) | 0;
+        for (let d = 0; d < 4; d++) { const k = (y + DY[d]) * W + x + DX[d]; if (cand[k] && !z[k]) { z[k] = id; st.push(k); } }
+      }
+    }
+    M.zone = z; return z;
+  }
+  function zonesAt(x, y, ang, D, out) {
+    out.length = 0; const M = S.M, z = zoneMap(M), W = M.w, H = M.h;
+    const ca = Math.abs(Math.cos(ang)), sa = Math.abs(Math.sin(ang));
+    const hx = ca * D.l * 0.5 + sa * D.w * 0.5 + ZINF, hy = sa * D.l * 0.5 + ca * D.w * 0.5 + ZINF;   // + ZINF: de rijstrook van dwarsverkeer steekt ~5 px buiten de kruispunttegel uit
+    const x0 = Math.floor((x - hx) / T), x1 = Math.floor((x + hx) / T), y0 = Math.floor((y - hy) / T), y1 = Math.floor((y + hy) / T);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
+      const id = z[ty * W + tx]; if (id && out.indexOf(id) < 0) out.push(id);
+    }
+    return out;
+  }
+  const _zl = [], _zl2 = [];
+  function isRail(c) { return !!(c.ai && c.driver === 'ai' && c.ai.mode !== 'chase' && !c.wreck && !c.rm); }
+  /* begin van elk frame: wie zit er nu in welke kruispuntzone */
+  function zonePrep() {
+    if (!S.M) return;
+    zoneMap(S.M); S.zocc = {}; S.zwant = S.zwant || {};
+    for (const c of S.cars) {
+      if (!isRail(c)) { c.zin = null; continue; }
+      const zs = zonesAt(c.x, c.y, c.ang, GT.CARS[c.type], c.zin || (c.zin = []));
+      for (let i = 0; i < zs.length; i++) (S.zocc[zs[i]] || (S.zocc[zs[i]] = [])).push(c);
+    }
+  }
+  function zoneBusy(c, z) {
+    const occ = S.zocc && S.zocc[z], ax = c.ai.dir & 1;
+    if (occ) for (const o of occ) if (o !== c && o.ai && !o.rm && (o.ai.dir & 1) !== ax) return true;
+    const w = S.zwant && S.zwant[z];       // wie het langst staat te wachten mag eerst
+    if (w && w.c !== c && !w.c.rm && w.c.ai && S.time - w.t < 0.25 && (w.c.ai.dir & 1) !== ax && (w.c.zwT || 0) > (c.zwT || 0) + 0.4) return true;
+    return false;
+  }
+  function zoneWait(c, z) {
+    const zw = S.zwant || (S.zwant = {}), w = zw[z];
+    if (!w || w.c === c || w.c.rm || S.time - w.t >= 0.25 || (c.zwT || 0) >= (w.c.zwT || 0)) zw[z] = { c, t: S.time };
+  }
+  /* diepste overlap van deze pose met een ander voertuig (0 = vrij) */
+  let _penO = null;
+  function maxPen(c, D) {
+    let m = 0; _penO = null;
+    for (const o of S.cars) {
+      if (o === c || o.rm) continue;
+      const Do = GT.CARS[o.type]; if (!Do) continue;
+      if (Math.abs(o.x - c.x) > (D.l + Do.l) * 0.5 + 2 || Math.abs(o.y - c.y) > (D.l + Do.l) * 0.5 + 2) continue;
+      const h = obbHit(c, D, o, Do, 0, 1); if (h && h[2] > m) { m = h[2]; _penO = o; }
+    }
+    return m;
+  }
+
+  /* verkeer op rails. Harde regels: (1) nooit door een ander voertuig heen, (2) een kruispunt maar een-voor-een voor dwarsverkeer.
+     De beweging wordt eerst uitgerekend en daarna gecontroleerd; faalt de controle dan blijft de auto gewoon staan waar hij stond. */
+  const _nw = [];
+  function aiGet(c, a) { const ai = c.ai; a[0] = ai.tx; a[1] = ai.ty; a[2] = ai.dir; a[3] = ai.prog; a[4] = c.x; a[5] = c.y; a[6] = c.ang; a[7] = ai.ox || 0; a[8] = ai.oy || 0; }
+  function aiSet(c, a) { const ai = c.ai; ai.tx = a[0]; ai.ty = a[1]; ai.dir = a[2]; ai.prog = a[3]; c.x = a[4]; c.y = a[5]; c.ang = a[6]; ai.ox = a[7]; ai.oy = a[8]; }
   function aiRoute(c, dt) {
+    const D = GT.CARS[c.type], ai = c.ai, s0 = c._s0 || (c._s0 = []), nw = _nw;
+    aiGet(c, s0);
+    aiRouteMove(c, dt);
+    aiGet(c, nw);
+    // ---- controle van de nieuwe pose ----
+    const zin = c.zin || (c.zin = []);
+    let pen0 = -1;
+    const lim = () => {   // toegestane diepte: nooit dieper in een ander voertuig dan de oude pose
+      if (pen0 < 0) { const x = c.x, y = c.y, a = c.ang; c.x = s0[4]; c.y = s0[5]; c.ang = s0[6]; pen0 = maxPen(c, D); c.x = x; c.y = y; c.ang = a; }
+      return pen0 + 0.02;
+    };
+    const tryPose = () => {   // -1 = kruispunt bezet, anders de diepste overlap
+      const zs = zonesAt(c.x, c.y, c.ang, D, _zl);
+      for (let i = 0; i < zs.length; i++) if (zin.indexOf(zs[i]) < 0 && zoneBusy(c, zs[i])) { zoneWait(c, zs[i]); c.zwT = (c.zwT || 0) + dt; return -1; }
+      return maxPen(c, D);
+    };
+    let p = tryPose(), ok = p >= 0 && (p <= 0.02 || p <= lim());
+    if (!ok && (nw[4] !== s0[4] || nw[5] !== s0[5])) {   // wel verder langs de rails, maar met de oude hoek (een scheve auto na een bocht is breder en raakt anderen)
+      c.ang = s0[6]; p = tryPose(); ok = p >= 0 && (p <= 0.02 || p <= lim());
+    }
+    if (!ok) {   // blijf staan; rechtdraaien op de plek mag alleen als dat niet dieper in iemand gaat
+      aiSet(c, s0); c.sp = 0; if (c.yieldT > 0) c.yieldT = 0;
+      if (nw[6] !== s0[6]) { c.ang = nw[6]; if (maxPen(c, D) > lim()) c.ang = s0[6]; }
+      const tgt = ai.dir * Math.PI / 2, tilt = GT.angDiff(c.ang, tgt);   // blijft hij scheef staan, dan klapt hij na 0,35 s recht (de rechte stand is vrij, anders was hij al geblokkeerd)
+      if (tilt > 0.03 || tilt < -0.03) {
+        c.rotT = (c.rotT || 0) + dt;
+        if (c.rotT > 0.35) { const a0 = c.ang; c.ang = a0 + tilt; if (maxPen(c, D) > lim()) c.ang = a0; else c.rotT = 0; }
+      } else c.rotT = 0;
+    } else {
+      c.rotT = 0;
+      const zs = zonesAt(c.x, c.y, c.ang, D, _zl), zo = S.zocc || (S.zocc = {});
+      for (let i = 0; i < zs.length; i++) if (zin.indexOf(zs[i]) < 0) { (zo[zs[i]] || (zo[zs[i]] = [])).push(c); c.zwT = 0; }
+      zin.length = 0; for (let i = 0; i < zs.length; i++) zin.push(zs[i]);
+    }
+    // laatste redmiddel tegen echt vastgelopen verkeer: verdwijnen (nooit door anderen heen rijden)
+    if (c.sp < 3 && !c.mission) {
+      c.stkT = (c.stkT || 0) + dt;
+      const P = pos(), far = dist(c.x, c.y, P.x, P.y) > 230;
+      if (c.stkT > (far ? 18 : 110)) c.rm = true;
+    } else c.stkT = 0;
+  }
+  function aiRouteMove(c, dt) {
     const D = GT.CARS[c.type], ai = c.ai, M = S.M;
     const cruise = D.v * (ai.mode === 'flee' ? 0.72 : 0.42);
     // obstakel vooruit? (in het assenstelsel van de auto: voor + zijwaarts; tegenliggers op de andere rijstrook blokkeren niet)
-    const ca = Math.cos(c.ang), sa = Math.sin(c.ang), ahx = c.x + ca * 22, ahy = c.y + sa * 22;
-    const ghost = c.ghostT > 0; if (ghost) c.ghostT -= dt;
-    let block = false, by = 0, pedBlk = null; // by: 1 = speler in de weg, 2 = andere auto, 3 = voetganger
+    const ca = Math.cos(c.ang), sa = Math.sin(c.ang), pdx = D.l * 0.5 + 10, ahx = c.x + ca * pdx, ahy = c.y + sa * pdx;
+    const look = 9 + Math.max(0, c.sp) * 0.17;   // sneller = verder vooruit kijken (de remweg past dan in de kijkafstand)
+    let block = false, by = 0, pedBlk = null; // by: 1 = speler in de weg, 2 = andere auto/kruispunt, 3 = voetganger
     for (const o of S.cars) {
-      if (o === c || o.wreck) continue;
-      const dx = o.x - c.x, dy = o.y - c.y; if (dx > 60 || dx < -60 || dy > 60 || dy < -60) continue;
-      const isP = o === S.p.car; if (ghost && !isP) continue;
+      if (o === c || o.rm) continue;
+      const dx = o.x - c.x, dy = o.y - c.y; if (dx > 70 || dx < -70 || dy > 70 || dy < -70) continue;
+      const isP = o === S.p.car;
       const fw = dx * ca + dy * sa, lt = -dx * sa + dy * ca;
       const dAng = Math.abs(Math.sin(o.ang - c.ang)), cAng = Math.abs(Math.cos(o.ang - c.ang));
       const od = GT.CARS[o.type] || D;
       const hf = (cAng * od.l + dAng * od.w) * 0.5, hl = (cAng * od.w + dAng * od.l) * 0.5;
-      if (fw > 0 && fw - hf < D.l * 0.5 + 9 && Math.abs(lt) < Math.min(10.5, (D.w * 0.5 + hl) * 0.8)) { block = true; by = isP ? 1 : 2; break; }
+      if (fw > 0 && fw - hf < D.l * 0.5 + look && Math.abs(lt) < Math.min(10.5, (D.w * 0.5 + hl) * 0.8)) { block = true; by = isP ? 1 : 2; break; }
     }
     if (!block && !S.p.car && Math.abs(S.p.x - ahx) < 10 && Math.abs(S.p.y - ahy) < 10) { block = true; by = 1; }
-    if (!block && !ghost) for (const e of S.peds) { if (!e.dead && Math.abs(e.x - ahx) < 9 && Math.abs(e.y - ahy) < 9) { block = true; by = 3; pedBlk = e; break; } }
-    // vastgelopen? na een tijdje: voetganger maakt plaats, auto's rijden door elkaar heen (kruispuntknoop lost zo altijd op)
-    if (block && by >= 2 && c.sp < 5) {
+    if (!block) for (const e of S.peds) { if (!e.dead && Math.abs(e.x - ahx) < 9 && Math.abs(e.y - ahy) < 9) { block = true; by = 3; pedBlk = e; break; } }
+    // kruispunt vooruit dat bezet is door dwarsverkeer: vroeg afremmen en voor de zone wachten
+    if (!block) {
+      const adv = 2 + Math.max(0, c.sp) * 0.17, zs2 = zonesAt(c.x + ca * adv, c.y + sa * adv, c.ang, D, _zl2);
+      for (let i = 0; i < zs2.length; i++) {
+        const z = zs2[i];
+        if ((!c.zin || c.zin.indexOf(z) < 0) && zoneBusy(c, z)) { block = true; by = 2; zoneWait(c, z); c.zwT = (c.zwT || 0) + dt; break; }
+      }
+    }
+    // voetganger in de weg maakt na een tijdje plaats (stapt opzij, loodrecht op de rijrichting)
+    if (block && by === 3 && c.sp < 5) {
       const bt = c.blkT || 0;
-      if (by === 3 && bt > 1.8 && pedBlk) { // weg-wezen: stap opzij, loodrecht op de rijrichting
+      if (bt > 1.8 && pedBlk) {
         const side = ((pedBlk.x - c.x) * -sa + (pedBlk.y - c.y) * ca) >= 0 ? 1 : -1;
         pedBlk.x += -sa * side * 26 * dt; pedBlk.y += ca * side * 26 * dt;
         if (bt > 3.2 && pedBlk.state !== 'flee' && pedBlk.kind === 'civ') { pedBlk.state = 'flee'; pedBlk.t = 3; pedBlk.fx = c.x; pedBlk.fy = c.y; }
       }
-      if (bt > (by === 3 ? 4.2 : 2.8)) { c.ghostT = 3.2; c.blkT = 0; c.hn = 0; block = false; }
     }
     // staat de speler (in een auto) te lang in de weg, dan zet de bestuurder zijn auto een stukje achteruit zodat jij weer kunt wegkomen
     if (block && by === 1 && S.p.car && c.sp < 5 && (c.blkT || 0) > 3.0 && ai.mode !== 'flee') {
-      const bkx = c.x - ca * (D.l * 0.5 + 8); let free = true;
-      for (const o of S.cars) { if (o !== c && !o.wreck && Math.abs(o.x - bkx) < 9 && Math.abs(o.y - (c.y - sa * (D.l * 0.5 + 8))) < 9) { free = false; break; } }
-      if (free) { c.yieldT = 2.4; c.blkT = 0; c.hn = 0; }
+      const bk = D.l * 0.5 + 8;
+      if (GT.carFree(c.type, c.x - ca * bk, c.y - sa * bk, c.ang, c, 0.5)) { c.yieldT = 2.4; c.blkT = 0; c.hn = 0; }
     }
     if (c.yieldT > 0) {
       c.yieldT -= dt; c.sp += (-26 - c.sp) * Math.min(1, dt * 6);
@@ -264,8 +406,10 @@
         else if (by === 3) { if (h === 0 && t > 1.1) { c.hn = 1; if (Math.random() < 0.45) A.honk(c, 'tap'); } }
         else if (h === 0 && t > 2.4) { c.hn = 1; if (Math.random() < 0.15) A.honk(c, 'tap'); }
       }
+    } else if (block) {   // wegvluchtende (missie)auto: remt wel, maar claxonneert niet
+      c.sp = Math.max(0, c.sp - 260 * dt); if (c.sp < 5) c.blkT = (c.blkT || 0) + dt;
     } else {
-      c.blkT = 0; c.hn = 0; c.sp += (cruise - c.sp) * Math.min(1, dt * 1.4);
+      c.blkT = 0; c.hn = 0; c.zwT = 0; c.sp += (cruise - c.sp) * Math.min(1, dt * 1.4);
       const pc = S.p.car; // bijna-aanrijding: zwaar geclaxonneerd door de ander
       if (pc && pc !== c && Math.abs(pc.sp) > 90 && Math.abs(pc.x - c.x) < 30 && Math.abs(pc.y - c.y) < 30 && Math.random() < dt * 3) A.honk(c, 'near');
     }
@@ -278,19 +422,22 @@
       ai.prog -= 1; ai.tx += DX[ai.dir]; ai.ty += DY[ai.dir];
       const back = (ai.dir + 2) % 4;
       let opts = routeDirs(ai.tx, ai.ty, back);
-      if (!opts.length) { ai.dir = back; continue; }
+      if (!opts.length) {   // doodlopend wegeinde: buiten beeld rijdt het verkeer gewoon weg (een U-bocht in een smalle weg zou anderen klemzetten)
+        if (!c.mission && dist(c.x, c.y, pos().x, pos().y) > 150) { c.rm = true; return; }
+        ai.dir = back; continue;
+      }
       if (ai.mode === 'flee') {
         const pp = pos(); let best = opts[0], bd = -1;
         opts.forEach((d) => { const dd = dist(pp.x, pp.y, (ai.tx + DX[d] * 4) * T, (ai.ty + DY[d] * 4) * T) + Math.random() * 40; if (dd > bd) { bd = dd; best = d; } });
         ai.dir = best;
       } else if (opts.includes(ai.dir) && Math.random() < 0.65) { /* rechtdoor */ } else ai.dir = pick(opts);
     }
-    const a0 = ccenter(c), nx = ai.tx + DX[ai.dir], ny = ai.ty + DY[ai.dir];
-    const rx = -DY[ai.dir] * 6, ry = DX[ai.dir] * 6;
+    const a0 = ccenter(c);
+    const rx = -DY[ai.dir] * LANE, ry = DX[ai.dir] * LANE;
     if (ai.ox || ai.oy) { const k = Math.exp(-2.6 * dt); ai.ox *= k; ai.oy *= k; if (Math.abs(ai.ox) + Math.abs(ai.oy) < 0.05) { ai.ox = 0; ai.oy = 0; } }
     c.x = a0[0] + (DX[ai.dir] * ai.prog * T) + rx + (ai.ox || 0); c.y = a0[1] + (DY[ai.dir] * ai.prog * T) + ry + (ai.oy || 0);
     const ta = ai.dir * Math.PI / 2;
-    c.ang += GT.angDiff(c.ang, ta) * Math.min(1, dt * 7);
+    c.ang += GT.angDiff(c.ang, ta) * Math.min(1, dt * 11);
   }
 
   /* een hovercraft glijdt ook over water (maar niet de kaart af) */
@@ -374,10 +521,11 @@
   }
   /* botsing tussen voertuigen: echte (gedraaide) autovormen. SAT op de vier assen; MTV = kleinste verschuiving die ze uit elkaar haalt.
      Auto's raken elkaar dus aan de buitenrand (neus/flank/achterkant) en niet pas als hun middelpunten bijna op elkaar liggen. */
-  function obbHit(c, Dc, o, Do) {
+  function obbHit(c, Dc, o, Do, mg, lw) {
+    mg = mg || 0; if (lw == null) lw = 0.4;
     const cc = Math.cos(c.ang), cs = Math.sin(c.ang), oc = Math.cos(o.ang), os = Math.sin(o.ang);
     const dx = o.x - c.x, dy = o.y - c.y;
-    const chl = Dc.l * 0.5 - 0.5, chw = Dc.w * 0.5 - 0.3, ohl = Do.l * 0.5 - 0.5, ohw = Do.w * 0.5 - 0.3;
+    const chl = Dc.l * 0.5 - 0.2 + mg, chw = Dc.w * 0.5 - 0.1 + mg, ohl = Do.l * 0.5 - 0.2 + mg, ohw = Do.w * 0.5 - 0.1 + mg;
     const ax = [cc, -cs, oc, -os], ay = [cs, cc, os, oc];
     let best = 1e9, bw = 1e9, bx = 0, by = 0;
     for (let i = 0; i < 4; i++) {
@@ -386,22 +534,54 @@
       const ro = ohl * Math.abs(X * oc + Y * os) + ohw * Math.abs(-X * os + Y * oc);
       const dd = dx * X + dy * Y, ov = rc + ro - Math.abs(dd);
       if (ov <= 0) return null;
-      const wgt = (i === 1 || i === 3) ? 0.4 : 1;    // zijwaartse uitwijking krijgt de voorkeur bij een half-overlappende aanrijding: auto's glijden langs elkaar i.p.v. dood te lopen
+      const wgt = (i === 1 || i === 3) ? lw : 1;    // zijwaartse uitwijking krijgt de voorkeur bij een half-overlappende aanrijding: auto's glijden langs elkaar i.p.v. dood te lopen
       if (ov * wgt < bw) { bw = ov * wgt; best = ov; const sg = dd >= 0 ? 1 : -1; bx = X * sg; by = Y * sg; }
     }
     return [bx, by, best];
   }
+  /* Wie staat er op deze plek? (alle voertuigen, ook wrakken en geparkeerde auto's; mg = extra marge in px) */
+  GT.carBlockers = function (type, x, y, ang, ign, mg) {
+    const D = GT.CARS[type], f = { x, y, ang }, out = []; mg = mg == null ? 1 : mg;
+    for (const o of S.cars) {
+      if (o === ign || o.rm) continue;
+      const Do = GT.CARS[o.type]; if (!Do) continue;
+      if (Math.abs(o.x - x) > (D.l + Do.l) * 0.5 + 4 || Math.abs(o.y - y) > (D.l + Do.l) * 0.5 + 4) continue;
+      if (obbHit(f, D, o, Do, mg, 1)) out.push(o);
+    }
+    return out;
+  };
+  GT.carFree = (type, x, y, ang, ign, mg) => GT.carBlockers(type, x, y, ang, ign, mg).length === 0;
+  /* het eerste vrije plekje rond (x,y) voor een auto van dit type (spiraal), of null */
+  /* staat een auto van dit type (deels) op een wegtegel? Daar mag niets blijvend geparkeerd staan: het verkeer rijdt er langs rails en zou er eeuwig achter blijven staan */
+  function onRoad(type, x, y, ang) {
+    const M = S.M, D = GT.CARS[type], ca = Math.abs(Math.cos(ang)), sa = Math.abs(Math.sin(ang));
+    const hx = ca * D.l * 0.5 + sa * D.w * 0.5 + 5.5, hy = sa * D.l * 0.5 + ca * D.w * 0.5 + 5.5;   // + 5,5: breedste verkeer steekt zo ver buiten het wegdek uit
+    for (let ty = Math.floor((y - hy) / T); ty <= Math.floor((y + hy) / T); ty++) for (let tx = Math.floor((x - hx) / T); tx <= Math.floor((x + hx) / T); tx++) if (tx >= 0 && ty >= 0 && tx < M.w && ty < M.h && M.roadC[ty * M.w + tx] === 1) return true;
+    return false;
+  }
+  GT.carOnRoad = onRoad;
+  GT.carSpot = function (type, x, y, ang, rmax, nowall) {
+    const D = GT.CARS[type], ok = (px, py) => GT.carFree(type, px, py, ang, null, 1.2) && (nowall || carProbesFree(D, px, py, ang)) && !onRoad(type, px, py, ang);
+    if (ok(x, y)) return [x, y];
+    for (let r = 4; r <= (rmax == null ? 64 : rmax); r += 4) for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6 + r * 0.3, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (ok(px, py)) return [px, py]; }
+    return null;
+  };
+  /* haal alles weg wat in deze auto staat (bv. bij aankomst in een nieuwe stad: jouw auto gaat voor) */
+  GT.carEvict = function (c) {
+    GT.carBlockers(c.type, c.x, c.y, c.ang, c, 1).forEach((b) => { if (!b.mission && b.driver !== 'player') b.rm = true; });
+  };
   GT.obbHit = (c, o) => obbHit(c, GT.CARS[c.type], o, GT.CARS[o.type]);
+  GT.obbDepth = (c, o) => { const h = obbHit(c, GT.CARS[c.type], o, GT.CARS[o.type], 0, 1); return h ? h[2] : 0; };   // ware indringdiepte (testhaak)
   function carVsCars(c, dt) {
     const Dc = GT.CARS[c.type]; if (!Dc) return;
     for (const o of S.cars) {
-      if (o === c || o.wreck || o.rm) continue;
+      if (o === c || o.rm) continue;
       const Do = GT.CARS[o.type]; if (!Do) continue;
       if (Math.abs(o.x - c.x) > (Dc.l + Do.l) * 0.5 + 2 || Math.abs(o.y - c.y) > (Dc.l + Do.l) * 0.5 + 2) continue;
       const h = obbHit(c, Dc, o, Do); if (!h) continue;
       const nx = h[0], ny = h[1], depth = h[2] + 0.02;
-      const rail = !!(o.ai && o.ai.mode === 'route' && o.driver === 'ai');        // verkeer rijdt op rails: wordt opzij geschoven (ai.ox/oy) en veert daarna terug
-      const mc = Dc.l * Dc.w, mo = Do.l * Do.w * (rail ? 1.6 : o.parked ? 1.4 : 1);
+      const rail = isRail(o);        // verkeer rijdt op rails: wordt opzij geschoven (ai.ox/oy) en veert daarna terug
+      const mc = Dc.l * Dc.w, mo = Do.l * Do.w * (rail ? 1.6 : o.wreck ? 3 : o.parked ? 1.4 : 1);
       const wc = mo / (mc + mo);                                                       // aandeel van de verschuiving dat c moet doen
       const px = c.x, py = c.y;
       let ax = nx * depth * (1 - wc), ay = ny * depth * (1 - wc);                     // gewenste verschuiving van o
@@ -436,6 +616,65 @@
       }
     }
   }
+  /* ---------- harde regel: voertuigen mogen nooit in elkaar zitten ----------
+     Na alle bewegingen van een frame wordt elk overlappend paar (ware autovormen) uit elkaar gehaald.
+     Verkeer op rails schuift via ai.ox/oy (max. 22 px), geparkeerde auto's / wrakken / losse auto's worden verplaatst,
+     nooit in een muur. Lukt dat toch niet (klem), dan verdwijnt na 0,6 s het minst belangrijke voertuig. */
+  const RAILCAP = 22, _nv = [0, 0];
+  function massOf(c, D) { return D.l * D.w * (isRail(c) ? 1.6 : c.wreck ? 3 : c.parked ? 1.4 : 1); }
+  function nudgeCar(c, D, mx, my) {
+    _nv[0] = 0; _nv[1] = 0;
+    if (Math.abs(mx) + Math.abs(my) < 1e-4) return _nv;
+    if (isRail(c)) {
+      const ai = c.ai, bx = ai.ox || 0, by = ai.oy || 0; let tx = bx + mx, ty = by + my; const m = Math.hypot(tx, ty);
+      if (m > RAILCAP) { tx *= RAILCAP / m; ty *= RAILCAP / m; }
+      const ax = tx - bx, ay = ty - by;
+      if (!carProbesFree(D, c.x + ax, c.y + ay, c.ang)) return _nv;
+      ai.ox = tx; ai.oy = ty; c.x += ax; c.y += ay; _nv[0] = ax; _nv[1] = ay; return _nv;
+    }
+    if (!carProbesFree(D, c.x + mx, c.y + my, c.ang)) return _nv;
+    c.x += mx; c.y += my; _nv[0] = mx; _nv[1] = my; return _nv;
+  }
+  function separatePair(a, Da, b, Db, h) {
+    const nx = h[0], ny = h[1], d = h[2] + 0.03;            // n wijst van a naar b
+    const ma = massOf(a, Da), mb = massOf(b, Db), wa = mb / (ma + mb);
+    let v = nudgeCar(b, Db, nx * d * (1 - wa), ny * d * (1 - wa));
+    let remx = nx * d - v[0], remy = ny * d - v[1];         // wat a nog moet oplossen
+    v = nudgeCar(a, Da, -remx, -remy);
+    remx += v[0]; remy += v[1];                             // wat er nog over is (a kon niet weg, bv. muur)
+    if (Math.abs(remx) + Math.abs(remy) > 0.02) nudgeCar(b, Db, remx, remy);
+  }
+  function resolveCars(dt) {
+    const cars = S.cars, n = cars.length;
+    for (let it = 0; it < 4; it++) {
+      let any = false;
+      for (let i = 0; i < n; i++) {
+        const a = cars[i]; if (a.rm) continue; const Da = GT.CARS[a.type]; if (!Da) continue;
+        for (let j = i + 1; j < n; j++) {
+          const b = cars[j]; if (b.rm) continue; const Db = GT.CARS[b.type]; if (!Db) continue;
+          if (Math.abs(a.x - b.x) > (Da.l + Db.l) * 0.5 + 2 || Math.abs(a.y - b.y) > (Da.l + Db.l) * 0.5 + 2) continue;
+          const h = obbHit(a, Da, b, Db, 0, 1); if (!h || h[2] < 0.005) continue;
+          separatePair(a, Da, b, Db, h); any = true;
+        }
+      }
+      if (!any) break;
+    }
+    // wat nu nog overlapt zit klem: de minst belangrijke verdwijnt (nooit twee voertuigen in elkaar laten staan)
+    for (const c of cars) { c._ovP = c.ovT || 0; c.ovT = 0; }
+    for (let i = 0; i < n; i++) {
+      const a = cars[i]; if (a.rm) continue; const Da = GT.CARS[a.type]; if (!Da) continue;
+      for (let j = i + 1; j < n; j++) {
+        const b = cars[j]; if (b.rm) continue; const Db = GT.CARS[b.type]; if (!Db) continue;
+        if (Math.abs(a.x - b.x) > (Da.l + Db.l) * 0.5 + 2 || Math.abs(a.y - b.y) > (Da.l + Db.l) * 0.5 + 2) continue;
+        const h = obbHit(a, Da, b, Db, 0, 1); if (!h || h[2] < 0.15) continue;
+        a.ovT = a._ovP + dt; b.ovT = b._ovP + dt;
+        const rank = (c) => c.driver === 'player' ? 9 : c.mission ? 8 : (c.ai && c.ai.mode === 'chase') ? 7 : c.parked ? 4 : isRail(c) ? 3 : c.wreck ? 1 : 2;
+        const v = rank(a) <= rank(b) ? a : b;
+        if (v.ovT > 0.6 && rank(v) < 7) { v.rm = true; if (GT.dbgOv) GT.dbgOv.rm++; }
+      }
+    }
+  }
+  GT.resolveCars = resolveCars;
   function carSolid(c) { return c.driver === 'player' || (c.ai && c.ai.mode === 'chase'); }
 
   function updateCar(c, dt) {
@@ -467,7 +706,7 @@
     // geparkeerd / losstaand: rol uit
     if (Math.abs(c.sp) > 1) {
       const ox = c.x, oy = c.y; c.sp *= 1 - Math.min(1, 1.6 * dt);
-      c.x += Math.cos(c.ang) * c.sp * dt; c.y += Math.sin(c.ang) * c.sp * dt; carCollideWorld(c, ox, oy, dt);
+      c.x += Math.cos(c.ang) * c.sp * dt; c.y += Math.sin(c.ang) * c.sp * dt; carCollideWorld(c, ox, oy, dt); carVsCars(c, dt);
     }
     if (c.parked) { /* blijft staan */ }
   }
@@ -722,6 +961,12 @@
   GT.wasted = function () {
     if (S.state !== 'play') return;
     S.state = 'over'; S.stats.wasted++; A.setEngine(false); A.setSiren(false); A.sfx('lose');
+    if (S.p.car) {   // zat je in een auto, dan lig je naast het voertuig op straat
+      const c = S.p.car, D = GT.CARS[c.type], sd = D.w * 0.5 + 6; S.p.x = c.x - Math.sin(c.ang) * sd; S.p.y = c.y + Math.cos(c.ang) * sd;
+      if (!GT.solidAt(S.M, S.p.x, S.p.y)) { /* ok */ } else { S.p.x = c.x; S.p.y = c.y; }
+      c.driver = null; S.p.car = null;
+    }
+    S.p.fx = S.p.fx || 0;
     if (S.mission) GT.missions.fail('Je bent KO gegaan.');
     GT.ui.over('wasted', pick(GT.TXT.wasted), () => respawn('hospital'));
   };
@@ -757,20 +1002,116 @@
     }
     return best;
   }
+  /* ---------- onbewapend vechten: combo (stoot, stoot, trap, ...), Boston crab en aan de oren trekken ---------- */
+  const COMBO = ['pr', 'pl', 'k1', 'pr', 'k2'];   // pr/pl = stoot rechts/links, k1 = trap, k2 = hoge trap; daarna volgt de Boston crab
+  const MOVES = {
+    pr: { dur: 0.32, rate: 0.38, mul: 1, kb: 55, reach: 11, rad: 14 },
+    pl: { dur: 0.32, rate: 0.36, mul: 0.3, kb: 25, reach: 11, rad: 14 },
+    k1: { dur: 0.42, rate: 0.42, mul: 0.45, kb: 40, reach: 14, rad: 16 },
+    k2: { dur: 0.46, rate: 0.46, mul: 0.55, kb: 55, reach: 15, rad: 17 },
+  };
+  function crabTarget() {
+    const p = S.p; let best = null, bd = 24;
+    for (const e of S.peds) {
+      if (e.dead || e.inCar || e.rm || e.crab || e.earBy || e.mission || e.sleeping) continue;
+      const d = dist(e.x, e.y, p.x + p.fx * 6, p.y + p.fy * 5); if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+  /* wat een poppetje doet nadat je hem loslaat of hij tikt af */
+  function pedReact(v, text, flee) {
+    if (!v || v.dead) return;
+    if (text) GT.bark(v, text, 2.8);
+    if (v.kind === 'civ') {
+      if (!flee && Math.random() < 0.3) { v.state = 'fight'; v.hostile = true; }
+      else { v.state = 'flee'; v.t = 5; v.fx = S.p.x; v.fy = S.p.y; }
+    } else if (v.kind === 'thug' || v.kind === 'security') v.state = 'fight';
+  }
+  function startCrab(v) {
+    const p = S.p, dx = v.x - p.x, dy = v.y - p.y, d = Math.hypot(dx, dy) || 1, fx = dx / d, fy = dy / d;
+    const cr = { v, t: 0, dur: 2.7, nt: 0.5, fx, fy, ang: Math.atan2(fy, fx), hp0: p.hp, n: 0 };
+    p.crab = cr; v.crab = cr; p.fx = fx; p.fy = fy; p.dir = dirOf(fx, fy); p.atkT = 0; p.cd = 99;
+    A.sfx('hit', { x: v.x, y: v.y }); GT.puff(v.x, v.y - 8, '#ffe060', 6, 60, 0.35, 1);
+    if (v.kind === 'cop' || v.kind === 'me') GT.crime('copassault', v.x, v.y, v); else if (!v.hostile) GT.crime('assault', v.x, v.y, v);
+  }
+  function endCrab() {
+    const p = S.p, cr = p.crab; if (!cr) return;
+    const v = cr.v; p.crab = null; p.combo = 0; p.comboT = 0; p.cd = 0.7;
+    if (v) { v.crab = null; v.poseAng = null; v.stunT = 0.55; pedReact(v, v.hp <= v.maxHp * 0.3 ? 'IK TIK AF! IK TIK AF!' : null, true); }
+  }
+  function updateCrab(dt) {
+    const p = S.p, cr = p.crab, v = cr.v;
+    if (!v || v.dead || v.rm || p.hp <= 0 || p.hp < cr.hp0 - 4) { endCrab(); return; }
+    cr.t += dt; p.fx = cr.fx; p.fy = cr.fy; p.dir = dirOf(cr.fx, cr.fy); p.anim = 0;
+    v.poseAng = cr.ang;
+    moveEnt(p, (v.x - cr.fx * 3 - p.x) * 9, (v.y - cr.fy * 3 - p.y) * 9, dt, 4.5);
+    while (cr.t >= cr.nt && cr.t < cr.dur) {
+      cr.nt += 0.5; cr.n++;
+      const dmg = Math.min(Math.max(0, v.hp - 1), v.maxHp * 0.16); v.hp -= dmg; v.hitT = 0.15;
+      A.sfx('hurt', { x: v.x, y: v.y }); GT.puff(v.x, v.y - 6, '#ffe060', 3, 40, 0.3, 1); S.shake = Math.max(S.shake, 1.5);
+      if (cr.n === 1 || cr.n === 3) GT.bark(v, pick(GT.TXT.crabBark), 1.5);
+    }
+    if (cr.t >= cr.dur) endCrab();
+  }
+  /* aan de oren trekken: G (of OOR) vasthouden; lopen sleept het slachtoffer mee; loslaten = 'Au, vuile kutlul!' */
+  function earTarget() {
+    const p = S.p; let best = null, bd = 15.5;
+    for (const e of S.peds) {
+      if (e.dead || e.inCar || e.rm || e.crab || e.earBy || e.sleeping) continue;
+      const d = dist(e.x, e.y, p.x, p.y); if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
+  function startEar(v) {
+    const p = S.p, dx = v.x - p.x, dy = v.y - p.y, d = Math.hypot(dx, dy) || 1;
+    p.fx = dx / d; p.fy = dy / d; p.dir = dirOf(p.fx, p.fy);
+    p.ear = { v, t: 0 }; v.earBy = p.ear; v.stunT = 0; v.state = v.state === 'sit' ? 'walk' : v.state; v.smk = 0;
+    A.sfx('hurt', { x: v.x, y: v.y, v: 0.5 });
+    if (v.kind === 'cop' || v.kind === 'me') GT.crime('copassault', v.x, v.y, v); else if (!v.hostile) GT.crime('assault', v.x, v.y, v);
+  }
+  function releaseEar() {
+    const p = S.p, er = p.ear; if (!er) return;
+    const v = er.v; p.ear = null;
+    if (v) { v.earBy = null; v.poseAng = null; v.stunT = 0.3; if (!v.dead) { A.sfx('hurt', { x: v.x, y: v.y }); pedReact(v, 'Au, vuile kutlul!', false); } }
+  }
+  function updateEar(dt) {
+    const p = S.p, er = p.ear, v = er.v;
+    if (!v || v.dead || v.rm || p.car || p.hp <= 0 || !IN.down.ear || dist(v.x, v.y, p.x, p.y) > 24) { releaseEar(); return; }
+    er.t += dt;
+    const qx = p.x + p.fx * 6 + p.fy * 3.4, qy = p.y + p.fy * 6 - p.fx * 3.4;   // vlak voor je rechterhand
+    const dx = qx - v.x, dy = qy - v.y, d = Math.hypot(dx, dy);
+    if (d > 0.8) { const sp = Math.min(d / dt, 140); moveEnt(v, dx / d * sp, dy / d * sp, dt, 3.6); if (d > 2) v.anim += dt * 8; }
+    v.poseAng = Math.atan2(p.y - v.y, p.x - v.x) + Math.PI / 2;
+  }
   function attack() {
     const p = S.p, wd = WEAPONS[S.cur];
     if (S.cur === 'klapper') { GT.extras.klapper(); return; }
     if (S.cur === 'fist') {
-      p.atkT = 0.32; A.sfx('punch');
+      if (p.crab || p.ear) return;
+      let n = p.combo | 0;
+      if (n >= COMBO.length) {   // lange combo: Boston crab op wie er vlakbij staat
+        const v = crabTarget();
+        if (v) { startCrab(v); return; }
+        n = 0;
+      }
+      const mk = COMBO[n], mv = MOVES[mk], kick = mk.charAt(0) === 'k';
+      p.atkK = mk; p.atkDur = mv.dur; p.atkT = mv.dur; A.sfx(kick ? 'hit' : 'punch');
       let hit = false;
-      const px = p.x + p.fx * 11, py = p.y - 6 + p.fy * 8;
-      const dmg = wd.dmg * (1 + S.stats.muscle / 100 * 0.9);
+      const px = p.x + p.fx * mv.reach, py = p.y - 6 + p.fy * (mv.reach - 3);
+      const base = wd.dmg * (1 + S.stats.muscle / 100 * 0.9);
       S.peds.forEach((e) => {
-        if (e.dead) return;
-        if (dist(e.x, e.y - 6, px, py) < 14) { hit = true; const was = e.hp; GT.hurtPed(e, dmg, 'p', p.fx * 90, p.fy * 90); GT.puff(e.x, e.y - 10, '#ffe060', 4, 50, 0.3, 1); if (e.kind === 'cop' || e.kind === 'me') GT.crime('copassault', e.x, e.y, e); else if (!e.hostile) GT.crime('assault', e.x, e.y, e); }
+        if (e.dead || e.crab || e.earBy) return;
+        if (dist(e.x, e.y - 6, px, py) < mv.rad) {
+          hit = true;
+          // eerste klap telt vol; de rest van de combo is een stuk zachter en maakt het slachtoffer nooit af, zodat de Boston crab altijd nog kan
+          let dmg = base * mv.mul; if (n >= 1) dmg = Math.min(dmg, Math.max(0, e.hp - 2));
+          GT.hurtPed(e, dmg, 'p', p.fx * mv.kb, p.fy * mv.kb); GT.puff(e.x, e.y - 10, '#ffe060', kick ? 6 : 4, 50, 0.3, 1);
+          if (!e.mission && !e.dead) e.stunT = 0.62;   // even beduusd: blijft binnen bereik voor de volgende klap
+          if (e.kind === 'cop' || e.kind === 'me') GT.crime('copassault', e.x, e.y, e); else if (!e.hostile) GT.crime('assault', e.x, e.y, e);
+        }
       });
-      S.cars.forEach((c) => { if (c.driver === 'ai' && c.ai && c.ai.mode !== 'chase' && dist(c.x, c.y, px, py) < 14 && c.sp < 12) { /* carjack via act */ } });
-      p.cd = wd.rate;
+      if (hit) { p.combo = n + 1; p.comboT = 1.05; } else { p.combo = 0; p.comboT = 0; }
+      p.cd = mv.rate;
     } else {
       if ((S.ammo[S.cur] || 0) <= 0) { A.sfx('beep'); p.cd = 0.3; toast('Geen kogels meer. Je staat er als een idioot bij. Ammu-Piet heeft meer.', 1800); return; }
       S.ammo[S.cur]--;
@@ -855,16 +1196,20 @@
     const p = S.p;
     p.hurtT = Math.max(0, p.hurtT - dt); p.atkT = Math.max(0, p.atkT - dt); p.cd = Math.max(0, (p.cd || 0) - dt);
     if (IN.hit('wpn') && !p.car) cycleWeapon();
-    if (IN.hit('act') && S.act) S.act();
+    if (p.comboT > 0) { p.comboT -= dt; if (p.comboT <= 0) p.combo = 0; }
+    if (p.car && (p.ear || p.crab)) { if (p.ear) releaseEar(); if (p.crab) endCrab(); }
+    if (IN.hit('act') && S.act && !p.ear && !p.crab) S.act();
     GT.extras.player(dt);
     if (p.car) {
       if (IN.hit('radio')) GT.ui.radio();
       return;
     }
     A.setEngine(false);
+    if (p.crab) { updateCrab(dt); return; }
+    if (IN.hit('ear') && !p.ear && S.cur === 'fist' && GT.airZ(p) < 3 && !p.stand) { const v = earTarget(); if (v) startEar(v); }
     const sw = GT.scr2world(IN.ax(), IN.ay()), ax = sw.x, ay = sw.y;   // scherm-relatief (schuine camera): joystick omhoog = schermboven
     const sprint = IN.down.sprint;
-    let sp = (sprint ? 100 : 62) * (1 - S.stats.fat / 100 * 0.25) * GT.extras.speedMul();
+    let sp = (sprint ? 100 : 62) * (1 - S.stats.fat / 100 * 0.25) * GT.extras.speedMul() * (p.ear ? 0.8 : 1);
     const mag = Math.min(1, Math.hypot(ax, ay));
     if (mag > 0.05) {
       const nx = ax / (Math.hypot(ax, ay) || 1), ny = ay / (Math.hypot(ax, ay) || 1);
@@ -874,12 +1219,13 @@
       p.anim += dt * (sprint ? 12 : 8);
       S.stats.fat = Math.max(0, S.stats.fat - dt * (sprint ? 0.12 : 0.02));
     } else p.anim = 0;
-    if (IN.down.atk && p.cd <= 0) attack();
+    if (p.ear) updateEar(dt);
+    if (IN.down.atk && p.cd <= 0 && !p.ear) attack();
     if (p.stand) { const lc = carLoc(p.stand, p.x, p.y); p.sl = lc[0]; p.sv = lc[1]; }   // plek op het dak, voor het meerijden
   }
   function cycleWeapon() {
     const have = WORDER.filter((w) => S.wep[w]); if (have.length < 2) return;
-    S.cur = have[(have.indexOf(S.cur) + 1) % have.length];
+    S.cur = have[(have.indexOf(S.cur) + 1) % have.length]; if (S.p) { S.p.combo = 0; S.p.comboT = 0; }
     A.sfx('select'); toast(WEAPONS[S.cur].n, 900);
   }
   GT.cycleWeapon = cycleWeapon;
@@ -937,7 +1283,7 @@
     const P = S.p, ps = S.peds, onFoot = !P.car && GT.airZ(P) < 6;
     for (let i = 0; i < ps.length; i++) {
       const a = ps[i]; if (!pedSolid(a)) continue;
-      if (onFoot) {   // speler tegen poppetje: de speler wordt het meest tegengehouden, het poppetje wordt een beetje opzij geduwd
+      if (onFoot && !a.crab && !a.earBy) {   // speler tegen poppetje: de speler wordt het meest tegengehouden, het poppetje wordt een beetje opzij geduwd
         const dx = a.x - P.x, dy = a.y - P.y, mn = PED_R + PLR_R;
         if (Math.abs(dx) < mn && Math.abs(dy) < mn) {
           const d = Math.hypot(dx, dy) || 0.01;
@@ -995,6 +1341,9 @@
     if (e.dead) { e.t += dt; if (e.t > 12) e.rm = true; return; }
     e.hitT = Math.max(0, e.hitT - dt); e.cd = Math.max(0, e.cd - dt);
     if (e.bark) { e.bark.t -= dt; if (e.bark.t <= 0) e.bark = null; }
+    if (e.crab) { if (S.p.crab === e.crab) return; e.crab = null; e.poseAng = null; }   // in de Boston crab: vast
+    if (e.earBy) { if (S.p.ear === e.earBy) return; e.earBy = null; e.poseAng = null; }   // aan zijn oren getrokken: vast
+    if (e.stunT > 0) { e.stunT -= dt; return; }
     if (e.chill > 0 && GT.extras.chillTick(e, dt)) return;
     if (e.burnT > 0) { GT.extras.burnTick(e, dt); if (e.dead) return; if (e.state !== 'fight' && e.kind !== 'cop') { const a = (e.id * 1.7 + S.time * 6); const hit = moveEnt(e, Math.cos(a) * 80, Math.sin(a) * 80, dt, 4); e.anim += dt * 14; e.dir = dirOf(Math.cos(a), Math.sin(a)); return; } }
     const dx = pp.x - e.x, dy = pp.y - e.y, d = Math.hypot(dx, dy) || 1;
@@ -1151,8 +1500,8 @@
     }
     if (GT.extras && GT.extras.junkPopulate) GT.extras.junkPopulate(initial, view, P, tileAt, solidAt);
     const traf = S.cars.filter((c) => c.ai && c.ai.mode === 'route').length;
-    let wantC = 8 - traf; tries = 0;
-    while (wantC > 0 && tries++ < 40) {
+    let wantC = (GT.dbgTraffic || 8) - traf; tries = 0;   // dbgTraffic: alleen voor testen
+    while (wantC > 0 && tries++ < 80) {
       const sp = randRoadSpot(P, initial ? 60 : view + 40, initial ? 330 : 420);
       if (!sp || S.cars.some((c) => dist(c.x, c.y, sp.x, sp.y) < 40)) continue;
       if (GT.spawnTraffic(sp.x, sp.y)) wantC--;
@@ -1182,12 +1531,12 @@
           const sp = randRoadSpot(P, 240, 420);
           const type = S.wanted >= 4 && Math.random() < 0.5 ? 'me' : 'cop';
           const c = sp && GT.spawnTraffic(sp.x, sp.y, { type, mode: 'route' });
-          if (c) { c.driver = 'cop'; c.ai = { mode: 'chase', t: 0 }; c.col = GT.CARS[type].cols[0]; c.siren = true; c.sp = 70; c.ang = Math.atan2(P.y - c.y, P.x - c.x); }
+          if (c) { c.driver = 'cop'; c.ai = { mode: 'chase', t: 0 }; c.col = GT.CARS[type].cols[0]; c.siren = true; c.sp = 70; const a0 = c.ang; c.ang = Math.atan2(P.y - c.y, P.x - c.x); if (!GT.carFree(type, c.x, c.y, c.ang, c, 0.3)) c.ang = a0; }
         }
         if (S.wanted >= 5 && S.cars.filter((c) => c.type === 'copHover' && !c.wreck).length < 2) { // bij 5 sterren komen er politie-hovercrafts
           for (let i = 0; i < 12; i++) {
             const aa = Math.random() * 6.283, dd = rand(260, 380), x = P.x + Math.cos(aa) * dd, y = P.y + Math.sin(aa) * dd;
-            if (hoverSolid(x, y) || S.cars.some((o) => dist(o.x, o.y, x, y) < 40)) continue;
+            if (hoverSolid(x, y) || S.cars.some((o) => dist(o.x, o.y, x, y) < 40) || !GT.carFree('copHover', x, y, Math.atan2(P.y - y, P.x - x), null, 2)) continue;
             const c = GT.spawnCar('copHover', '#f2f2f2', x, y, Math.atan2(P.y - y, P.x - x), {});
             c.driver = 'cop'; c.ai = { mode: 'chase', t: 0 }; c.siren = true; c.sp = 80; break;
           }
@@ -1223,7 +1572,9 @@
     if (!S.p) return;
     S.time += dt;
     if (!S.attractInit) { S.attractInit = true; GT.fillPopulation(true); }
+    zonePrep();
     S.cars.forEach((c) => { if (c.driver !== 'player') updateCar(c, dt); });
+    resolveCars(dt);
     S.peds.forEach((e) => { if (e.kind === 'civ') updatePed(e, dt); });
     S.fillT = (S.fillT || 0) - dt; if (S.fillT <= 0) { S.fillT = 1.2; GT.fillPopulation(false); }
     S.cars = S.cars.filter((c) => !c.rm); S.peds = S.peds.filter((e) => !e.rm && (e.kind === 'civ' ? dist(e.x, e.y, pos().x, pos().y) < 560 : true));
@@ -1236,7 +1587,9 @@
       S.t += dt / 75; if (S.t >= 24) { S.t -= 24; S.day++; }
       interactions();
       updatePlayer(dt); GT.extras.update(dt);
+      zonePrep();
       S.cars.forEach((c) => updateCar(c, dt));
+      resolveCars(dt);
       S.peds.forEach((e) => updatePed(e, dt));
       pedSeparate();
       carSupport();
@@ -1285,10 +1638,11 @@
     if (car) { if (from === 'kets') car.ang0 = Math.PI / 2; }
     GT.ui.fade(() => {
       const hp = S.p.hp, armor = S.p.armor;
-      S.wanted = 0; S.heat = 0; if (S.mission && S.mission.cars) S.mission.cars = [];
+      if (S.wanted <= 1) { S.wanted = 0; S.heat = 0; }   // bij 2 sterren of meer neem je de politie mee: pas bij 1 ster ben je ze kwijt
+      if (S.mission && S.mission.cars) S.mission.cars = [];
       GT.loadCity(to, how, how === 'road' ? Object.assign({ from }, car ? { car } : { from }) : null);
       S.p.hp = hp; S.p.armor = armor; S.state = 'play';
-      if (how === 'road' && S.p.car) { const ANG = { 'tilly>kets': Math.PI / 2, 'kets>tilly': -Math.PI / 2, 'eindje>tilly': Math.PI, 'tilly>eindje': 0 }; S.p.car.ang = ANG[from + '>' + to] || 0; }
+      if (how === 'road' && S.p.car) { const ANG = { 'tilly>kets': Math.PI / 2, 'kets>tilly': -Math.PI / 2, 'eindje>tilly': Math.PI, 'tilly>eindje': 0 }; S.p.car.ang = ANG[from + '>' + to] || 0; GT.carEvict(S.p.car); S.cars = S.cars.filter((o) => !o.rm); }
       GT.ui.toast('Welkom in ' + S.M.name + '!', 2500);
     });
   };

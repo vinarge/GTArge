@@ -90,7 +90,8 @@
       });
     } else if (id === 'home') {
       add('Slapen tot 08:00 (opslaan)', 'Herstelt je HP en slaat het spel op', 0, () => {
-        S.t = 8; S.day++; S.p.hp = 100; S.wanted = 0; S.heat = 0; GT.save(); return 'Je slaapt als een roos. Mama maakt ontbijt.';
+        S.t = 8; S.day++; S.p.hp = 100; const hot = S.wanted >= 2; if (!hot) { S.wanted = 0; S.heat = 0; }   // slapen helpt alleen tegen 1 ster; vanaf 2 sterren blijft de politie op je letten
+        GT.save(); return hot ? 'Je slaapt als een roos. Mama maakt ontbijt. Buiten staat nog steeds de politie.' : 'Je slaapt als een roos. Mama maakt ontbijt.';
       });
       add('Mama\'s soep', '+50 HP (gratis)', 0, () => { heal(50); return 'Mama: "Je bent te mager. Eet nog wat. Ik kijk wel."'; });
     } else if (id === 'kapper') {
@@ -268,11 +269,10 @@
     S.state = 'shop'; show('ending');
     $('endText').innerHTML = GT.ENDING.map((t, i) => (i === 0 ? '<h2>' + esc(t) + '</h2>' : '<p>' + esc(t) + '</p>')).join('') + '<p class="stat">Kills: ' + S.stats.kills + ' - Aangehouden: ' + S.stats.busted + ' - KO: ' + S.stats.wasted + ' - Geld: $' + S.money + '</p>';
   };
-  const gfxLabel = () => 'Beeld: ' + (GT.gfx3d ? '3D' : 'Retro 2D');
   const outLabel = () => 'Randen: ' + (GT.r3d && GT.r3d.outline === false ? 'uit' : 'aan');
   const camLabel = () => 'Camera: ' + (GT.r3d && GT.r3d.camMode === 'schuin' ? 'schuin' : GT.r3d && GT.r3d.camMode === 'derde' ? 'third-person' : 'recht');
   function pause(on) {
-    if (on) { S.state = 'paused'; show('pause'); $('btnGfx').textContent = gfxLabel(); $('btnCam').textContent = camLabel(); $('btnCam').style.display = GT.gfx3d ? '' : 'none'; $('btnOutline').textContent = outLabel(); $('btnOutline').style.display = GT.gfx3d ? '' : 'none'; $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); }
+    if (on) { S.state = 'paused'; show('pause'); $('btnCam').textContent = camLabel(); $('btnOutline').textContent = outLabel(); if (GT._fsLabel) GT._fsLabel(); $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); }
     else { hide('pause'); S.state = 'play'; }
   }
   UI.title = function () {
@@ -371,7 +371,6 @@
     $('btnSave').onclick = () => { GT.save(); UI.toast('Spel opgeslagen.', 1500); };
     $('btnSound').onclick = () => { A.setMuted(!A.muted); $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); };
     $('btnHelp2').onclick = () => show('help');
-    $('btnGfx').onclick = () => { GT.setGfx(GT.gfx3d ? '2d' : '3d'); $('btnGfx').textContent = gfxLabel(); $('btnCam').style.display = GT.gfx3d ? '' : 'none'; $('btnOutline').style.display = GT.gfx3d ? '' : 'none'; };
     $('btnOutline').onclick = () => { if (GT.r3d) { GT.r3d.outline = GT.r3d.outline === false; try { localStorage.setItem('gtarge.outline', GT.r3d.outline ? '1' : '0'); } catch (e) {} $('btnOutline').textContent = outLabel(); } };
     $('btnCam').onclick = () => { if (GT.r3d && GT.r3d.setCam) { GT.r3d.setCam(GT.r3d.camMode === 'recht' ? 'schuin' : GT.r3d.camMode === 'schuin' ? 'derde' : 'recht'); $('btnCam').textContent = camLabel(); } };
     $('btnRadio').onclick = () => { GT.radio.panel(); show('radioPanel'); };
@@ -386,8 +385,18 @@
     $('over').addEventListener('pointerdown', endOver);
     document.querySelectorAll('#rapPad [data-lane]').forEach((b) => b.addEventListener('pointerdown', (e) => { rapHit(+b.dataset.lane); e.preventDefault(); }));
     $('endClose').onclick = () => { hide('ending'); S.state = 'play'; };
-    $('btnPauseT').addEventListener('pointerdown', (e) => { IN.press('pause'); e.preventDefault(); });
-    $('btnFull').onclick = () => { const d = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (d.requestFullscreen) { d.requestFullscreen().then(() => { try { screen.orientation.lock('landscape'); } catch (e) {} }).catch(() => {}); } };
+    $('btnPauseT').addEventListener('pointerdown', (e) => { A.init(); IN.tap('pause'); e.preventDefault(); });
+    { /* volledig scherm: alleen via het pauzemenu (niet meer naast de pauzeknop, waar je er per ongeluk op tikte). De melding 'sleep vanaf de bovenkant...' komt van de browser zelf en is niet te verbergen of in te korten. */
+      const d = document.documentElement, can = !!(d.requestFullscreen && document.fullscreenEnabled !== false);
+      document.body.classList.toggle('canfs', can);
+      const fsLabel = () => 'Volledig scherm: ' + (document.fullscreenElement ? 'aan' : 'uit');
+      GT._fsLabel = () => { $('btnFullM').textContent = fsLabel(); };
+      $('btnFullM').onclick = () => {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else d.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* */ } }).catch(() => {});
+      };
+      document.addEventListener('fullscreenchange', GT._fsLabel);
+    }
     UI.title();
   };
 })();

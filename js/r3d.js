@@ -252,7 +252,7 @@
       const P = GT.ppos(), car = S.p.car, sp = car ? Math.abs(car.sp || 0) : 0, spk = Math.min(1, sp / 170);
       const fx = -SY, fz = -CY, ax = P.x, az = P.y, gy = R.groundH(M, ax, az);
       const cl = car ? (GT.CARS[car.type] || { l: 24 }).l : 0;
-      const D = car ? 38 + cl * 1.1 + 34 * spk : 46, H = car ? 27 + cl * 0.25 + 8 * spk : 24, L = car ? 46 + 34 * spk : 30, Ht = car ? 4 : 5;
+      const D = car ? 38 + cl * 1.1 + 34 * spk : 46, H = car ? 27 + cl * 0.25 + 8 * spk : 21, L = car ? 46 + 34 * spk : 30, Ht = car ? 4 : 5;
       // niet door gebouwen en boomkruinen heen kijken: de camera houdt ~11 eenheden afstand tot alles wat massief is (bomen zijn massieve tegels)
       const free = (x, z) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (GT.solidAt(M, x + i * 11, z + j * 11)) return false; return true; };
       let d = D; while (d > 8 && !free(ax - fx * d, az - fz * d)) d -= 4;
