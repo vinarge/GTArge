@@ -27,6 +27,16 @@
   function rotZ(o, a) { const c = Math.cos(a), s = Math.sin(a); ident(o); o[0] = c; o[1] = -s; o[4] = s; o[5] = c; return o; }
   function rotX(o, a) { const c = Math.cos(a), s = Math.sin(a); ident(o); o[5] = c; o[6] = -s; o[9] = s; o[10] = c; return o; }
 
+  /* ---------- tabellen en tijdelijke buffers voor de ronde bouwblokken (buis en bol) ---------- */
+  const HPI = PI / 2, TABS = {};
+  function tab(n) {
+    let t = TABS[n]; if (t) return t;
+    t = TABS[n] = { c: new Float64Array(n + 1), s: new Float64Array(n + 1) };
+    for (let i = 0; i <= n; i++) { t.c[i] = Math.cos(i / n * 2 * PI); t.s[i] = Math.sin(i / n * 2 * PI); }
+    return t;
+  }
+  const RP = new Float64Array(4096), RN = new Float64Array(4096), RU = new Float64Array(2048), RV = new Float64Array(2048), NOOPT = {};
+
   /* ---------- dynamische mesh ---------- */
   class Dyn {
     constructor(maxV, material, rgba) {
@@ -98,6 +108,84 @@
       const a = [x - rx + u0x, y - ry + u0y, z - rz + u0z], bb = [x + rx + u0x, y + ry + u0y, z + rz + u0z], c = [x + rx + u1x, y + ry + u1y, z + rz + u1z], d = [x - rx + u1x, y - ry + u1y, z - rz + u1z];
       this.face(a, bb, c, d, b[6], b[7], b[8], col, alpha, uv);
     }
+    /* hoekpunt uit de tijdelijke ring-buffers (positie + normaal op index i) */
+    pv(P, N, i, c, u, v) { this.vert(P[i], P[i + 1], P[i + 2], N[i], N[i + 1], N[i + 2], c, 1, u, v); }
+    /* afgeknotte (elliptische) buis langs de lokale y-as, van y0 (straal rx0,rz0) naar y1 (rx1,rz1), middelpunt (cx,cz); gladde normalen.
+       col = kleur onder, col1 = kleur boven (optioneel verloop); capT / capB = deksel boven / onder */
+    tube(m, cx, cz, y0, y1, rx0, rz0, rx1, rz1, col, col1, seg, capT, capB, sq) {
+      const N = seg, need = N * 6 + (capT ? N * 3 : 0) + (capB ? N * 3 : 0);
+      if (this.n + need > this.max) return;
+      if (typeof col === 'string') col = hx(col);
+      col1 = col1 ? (typeof col1 === 'string' ? hx(col1) : col1) : col;
+      const tb = tab(N), cs = tb.c, sn = tb.s, h = (y1 - y0) || 1e-6, sl = ((rx0 + rz0) - (rx1 + rz1)) * 0.5 / h, nl = Math.hypot(1, sl), P = RP, Nn = RN, N1 = N + 1;
+      for (let r = 0; r < 2; r++) {
+        const y = r ? y1 : y0, rx = r ? rx1 : rx0, rz = r ? rz1 : rz0;
+        for (let k = 0; k <= N; k++) {
+          const c = cs[k], s = sn[k];
+          let lx, lz, nx, nz;
+          if (sq) {   // afgeronde rechthoek (superellips met exponent sq): voor carrosserieen
+            const ac = Math.abs(c), as = Math.abs(s), ee = 2 / sq, sc = c < 0 ? -1 : 1, ss = s < 0 ? -1 : 1;
+            lx = cx + rx * sc * Math.pow(ac, ee); lz = cz + rz * ss * Math.pow(as, ee);
+            nx = sc * Math.pow(ac, 2 - ee) / (rx || 1e-4); nz = ss * Math.pow(as, 2 - ee) / (rz || 1e-4);
+          } else { lx = cx + rx * c; lz = cz + rz * s; nx = c / (rx || 1e-4); nz = s / (rz || 1e-4); }
+          const l = (Math.hypot(nx, nz) || 1) * nl; nx /= l; nz /= l; const ny = sl / nl, i = (r * N1 + k) * 3;
+          P[i] = m[0] * lx + m[1] * y + m[2] * lz + m[3]; P[i + 1] = m[4] * lx + m[5] * y + m[6] * lz + m[7]; P[i + 2] = m[8] * lx + m[9] * y + m[10] * lz + m[11];
+          Nn[i] = m[0] * nx + m[1] * ny + m[2] * nz; Nn[i + 1] = m[4] * nx + m[5] * ny + m[6] * nz; Nn[i + 2] = m[8] * nx + m[9] * ny + m[10] * nz;
+        }
+      }
+      const w = this.white, u = w[0], v = w[1];
+      for (let k = 0; k < N; k++) {
+        const a = k * 3, b = (k + 1) * 3, dd = (N1 + k) * 3, cc = (N1 + k + 1) * 3;
+        this.pv(P, Nn, a, col, u, v); this.pv(P, Nn, dd, col1, u, v); this.pv(P, Nn, cc, col1, u, v);
+        this.pv(P, Nn, a, col, u, v); this.pv(P, Nn, cc, col1, u, v); this.pv(P, Nn, b, col, u, v);
+      }
+      for (let e = 0; e < 2; e++) {
+        if (!(e ? capT : capB)) continue;
+        const y = e ? y1 : y0, cc = e ? col1 : col, sg = e ? 1 : -1, off = e * N1 * 3;
+        const px = m[0] * cx + m[1] * y + m[2] * cz + m[3], py = m[4] * cx + m[5] * y + m[6] * cz + m[7], pz = m[8] * cx + m[9] * y + m[10] * cz + m[11];
+        const nx = m[1] * sg, ny = m[5] * sg, nz = m[9] * sg;
+        for (let k = 0; k < N; k++) {
+          const a = off + k * 3, b = off + (k + 1) * 3;
+          const s1 = e ? b : a, s2 = e ? a : b;   // bovenkant: (midden, k+1, k); onderkant: (midden, k, k+1)
+          this.vert(px, py, pz, nx, ny, nz, cc, 1, u, v);
+          this.vert(P[s1], P[s1 + 1], P[s1 + 2], nx, ny, nz, cc, 1, u, v); this.vert(P[s2], P[s2 + 1], P[s2 + 2], nx, ny, nz, cc, 1, u, v);
+        }
+      }
+    }
+    /* ellipsoide met middelpunt (cx,cy,cz), stralen (rx,ry,rz), nu x nv vlakjes, gladde normalen.
+       o: lat0/lat1 (deel van de bol, radialen), keep(theta,phi) (welke vlakjes), prof(phi) (straalfactor, bv. kin), face (uv-cel van het gezicht, vlak geprojecteerd op de voorkant +x) */
+    sph(m, cx, cy, cz, rx, ry, rz, col, nu, nv, o) {
+      o = o || NOOPT;
+      if (this.n + nu * nv * 6 > this.max) return;
+      if (typeof col === 'string') col = hx(col);
+      const l0 = o.lat0 != null ? o.lat0 : -HPI, l1 = o.lat1 != null ? o.lat1 : HPI, tb = tab(nu), cs = tb.c, sn = tb.s, P = RP, Nn = RN, w = this.white, fc = o.face, prof = o.prof, keep = o.keep, nu1 = nu + 1;
+      const e = 0.5 / 48;
+      for (let j = 0; j <= nv; j++) {
+        const ph = l0 + (l1 - l0) * j / nv, cp = Math.cos(ph), sp = Math.sin(ph), pf = prof ? prof(ph) : 1;
+        for (let k = 0; k <= nu; k++) {
+          const c = cs[k], s = sn[k], dx = rx * pf * cp * c, dy = ry * sp, dz = rz * pf * cp * s, lx = cx + dx, ly = cy + dy, lz = cz + dz;
+          let nx = cp * c / rx, ny = sp / ry, nz = cp * s / rz; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+          const q = j * nu1 + k, i = q * 3;
+          P[i] = m[0] * lx + m[1] * ly + m[2] * lz + m[3]; P[i + 1] = m[4] * lx + m[5] * ly + m[6] * lz + m[7]; P[i + 2] = m[8] * lx + m[9] * ly + m[10] * lz + m[11];
+          Nn[i] = m[0] * nx + m[1] * ny + m[2] * nz; Nn[i + 1] = m[4] * nx + m[5] * ny + m[6] * nz; Nn[i + 2] = m[8] * nx + m[9] * ny + m[10] * nz;
+          if (fc) {
+            let fu = 0.5 - 0.5 * dz / rz, fv = 0.5 + 0.5 * dy / ry; fu = fu < e ? e : fu > 1 - e ? 1 - e : fu; fv = fv < e ? e : fv > 1 - e ? 1 - e : fv;
+            RU[q] = fc[0] + (fc[2] - fc[0]) * fu; RV[q] = fc[1] + (fc[3] - fc[1]) * fv;
+          }
+        }
+      }
+      for (let j = 0; j < nv; j++) {
+        const pa = l0 + (l1 - l0) * j / nv, pb = l0 + (l1 - l0) * (j + 1) / nv, southPole = Math.abs(Math.cos(pa)) < 1e-6, northPole = Math.abs(Math.cos(pb)) < 1e-6;
+        for (let k = 0; k < nu; k++) {
+          const th = (k + 0.5) / nu * 2 * PI;
+          if (keep && !keep(th, (pa + pb) / 2)) continue;
+          const qa = j * nu1 + k, qb = qa + 1, qd = qa + nu1, qc = qd + 1, front = fc && Math.cos(th) > 1e-3;
+          const ua = front ? RU[qa] : w[0], va = front ? RV[qa] : w[1], ub = front ? RU[qb] : w[0], vb = front ? RV[qb] : w[1], uc = front ? RU[qc] : w[0], vc = front ? RV[qc] : w[1], ud = front ? RU[qd] : w[0], vd = front ? RV[qd] : w[1];
+          if (!northPole) { this.pv(P, Nn, qa * 3, col, ua, va); this.pv(P, Nn, qd * 3, col, ud, vd); this.pv(P, Nn, qc * 3, col, uc, vc); }
+          if (!southPole) { this.pv(P, Nn, qa * 3, col, ua, va); this.pv(P, Nn, qc * 3, col, uc, vc); this.pv(P, Nn, qb * 3, col, ub, vb); }
+        }
+      }
+    }
     commit() {
       this.geo.setDrawRange(0, this.n);
       this.ap.needsUpdate = this.an.needsUpdate = this.ac.needsUpdate = this.au.needsUpdate = true;
@@ -105,7 +193,7 @@
   }
 
   /* ---------- opzet ---------- */
-  let solid, silh, fxA, fxB, built = false, faces, fxt;
+  let solid, silh, heroD, fxA, fxB, built = false, faces, fxt;
   function setup() {
     built = true;
     const sc = R.scene();
@@ -116,13 +204,17 @@
     solid.mesh.castShadow = true; solid.mesh.receiveShadow = true; solid.mesh.renderOrder = 1;
     sc.add(solid.mesh);
     silh = new Dyn(1200, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, depthFunc: THREE.GreaterDepth, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), false);
-    silh.white = solid.white; silh.mesh.renderOrder = 9; sc.add(silh.mesh);
+    silh.white = solid.white; silh.mesh.renderOrder = 3.5; sc.add(silh.mesh);
+    /* de held en zijn voertuig staan in een eigen mesh die NA het silhouet wordt getekend (transparent=true met dekking 1): zo schijnt het gele silhouet alleen door muren en dergelijke heen, niet door de held zelf */
+    heroD = new Dyn(30000, new THREE.MeshLambertMaterial({ vertexColors: true, map: faces.tex, transparent: true }), false);
+    heroD.white = solid.white; heroD.mesh.castShadow = true; heroD.mesh.receiveShadow = true; heroD.mesh.renderOrder = 3.6; sc.add(heroD.mesh);
     fxA = new Dyn(12000, new THREE.MeshBasicMaterial({ vertexColors: true, map: fxt.tex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }), true);
     fxA.mesh.renderOrder = 2; sc.add(fxA.mesh);
     fxB = new Dyn(16000, new THREE.MeshBasicMaterial({ vertexColors: true, map: fxt.tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }), true);
     fxB.mesh.renderOrder = 4; sc.add(fxB.mesh);
     fxB.glow = null;
     R.CY = Math.cos(52 * PI / 180); R.SY = Math.sin(52 * PI / 180);
+    R.dynStats = () => ({ solid: solid.n, hero: heroD.n, silh: silh.n, fxA: fxA.n, fxB: fxB.n });
   }
   const FUV = (k) => fxt.uv(k);
 
@@ -153,114 +245,141 @@
   const DIRA = { r: 0, d: PI / 2, l: PI, u: -PI / 2 };
 
   /* tekent een persoon; o = {x,y(grond-y),z,ang,swing,arms:{r:angle,l:angle},gun,dead,flash,alpha}
-     PS = schaal: poppetjes zijn iets kleiner dan voorheen (verhouding tot auto's en gebouwen). Alle maten hieronder zijn 'ongeschaald'. */
-  const PS = 0.86;
+     PS = schaal: poppetjes zijn klein ten opzichte van auto's en gebouwen. Alle maten hieronder zijn 'ongeschaald'.
+     Opbouw uit ronde bouwblokken (Dyn.tube = afgeknotte buis, Dyn.sph = ellipsoide): ovaal hoofd met neus en oren, getailleerd lijf,
+     armen met schouder, elleboog en hand, benen met knie en schoen. Het wapen is een los voorwerp dat in de hand wordt gehouden. */
+  const PS = 0.74;
+  const F1 = M3(), F2 = M3(), F3 = M3(), F4 = M3();
+  let PLOD = 0;   // 1 = lagere detailstand voor personen (als er veel in beeld zijn)
+  const jawProf = (ph) => ph >= 0 ? 1 : 1 - 0.3 * Math.pow(-ph / HPI, 1.4);
+  const hairLim = (a, b) => (th, ph) => ph > a + b * Math.cos(th);
+  const armBend = (a) => a < 0 ? 0.1 : a < 0.9 ? 0.1 + 0.45 * a : a < 1.4 ? 0.505 - 0.7 * (a - 0.9) : 0.15;
   function person(d, q, o) {
     const fat = q.fat, tw = 3.1 + fat * 0.9, td = 1.9 + fat * 0.45, flash = o.flash ? 0.65 : 0;
     const C = (c) => { if (typeof c === 'string') c = hx(c); return flash ? mix(c, flash) : c; };
-    const base = sm.a, mm = sm.m, pm = sm.b, t = sm.c, rm = sm.d;
+    const base = sm.a, t = sm.c, rm = sm.d;
     rotY(rm, -o.ang); tr(t, o.x, o.y, o.z); mul(t, rm, base);
-    if (o.dead) { rotZ(rm, -PI / 2 * o.dead); mul(base, rm, base); base[7] += 2.3 * o.dead * PS; }
+    if (o.dead) { rotZ(rm, -PI / 2 * o.dead); mul(base, rm, base); base[7] += 2.45 * o.dead * PS; }
     else if (o.lean) { rotZ(rm, o.lean); mul(base, rm, base); }   // voorovergebogen (junks)
     if (o.sit) base[7] -= 5.1 * PS;                                  // zittend op de grond
-    const part = (px, py, pz, ang, cx, cy, cz, hx_, hy_, hz_, col, fuv) => { // pivot (px,py,pz), swing 'ang' om z-as, doos op (cx,cy,cz) t.o.v. pivot
-      rotZ(rm, ang); tr(t, px * PS, py * PS, pz * PS); mul(t, rm, pm); mul(base, pm, mm);
-      tr(t, cx * PS, cy * PS, cz * PS); mul(mm, t, pm); d.box(pm, hx_ * PS, hy_ * PS, hz_ * PS, C(col), fuv);
-    };
-    const sw = o.swing, sl = tw * 0.52;
-    // benen (bovenbeen dik, onderbeen smaller) + schoenen
+    // frame op pivot (px,py,pz) t.o.v. 'par', daarna gedraaid om de z-as (zwaaihoek)
+    const fr = (par, px, py, pz, ang, out) => { tr(t, px * PS, py * PS, pz * PS); mul(par, t, out); if (ang) { rotZ(rm, ang); mul(out, rm, out); } return out; };
+    const TB = (F, cx, cz, y0, y1, rx0, rz0, rx1, rz1, col, col1, seg, cT, cB) => d.tube(F, cx * PS, cz * PS, y0 * PS, y1 * PS, rx0 * PS, rz0 * PS, rx1 * PS, rz1 * PS, C(col), col1 ? C(col1) : null, seg, cT, cB);
+    const SP = (F, cx, cy, cz, rx, ry, rz, col, nu, nv, op) => d.sph(F, cx * PS, cy * PS, cz * PS, rx * PS, ry * PS, rz * PS, C(col), nu, nv, op);
+    const BX = (F, px, py, pz, hx_, hy_, hz_, col, ang) => { fr(F, px, py, pz, ang || 0, F4); d.box(F4, hx_ * PS, hy_ * PS, hz_ * PS, C(col)); };
+    const lo = PLOD, S6 = lo ? 5 : 6, S8 = lo ? 6 : 8, HN = lo ? 8 : 12, HV = lo ? 6 : 8;
+    const sw = o.swing, skin = q.skin, shirt = q.shirt, pants = q.pants;
+    // ---- benen: heup, bovenbeen, knie, onderbeen, schoen ----
     let lA = o.sit ? 1.38 - (o.lean || 0) : sw, lB = o.sit ? 1.38 - (o.lean || 0) : -sw;
-    const lw = 1.2 + fat * 0.12;
     if (o.kick) { lA = (o.kickA || 1.35) * o.kick + sw * (1 - o.kick); lB = -0.3 * o.kick - sw * (1 - o.kick); }   // trap: rechterbeen naar voren
     if (o.legs) { lA = o.legs[0]; lB = o.legs[1]; }                                                                 // vaste standen (Boston crab)
-    [[-1.65, lA], [1.65, lB]].forEach((l) => {
-      part(0, 7.2, l[0], l[1], 0, -1.95, 0, lw + 0.12, 2.0, lw, q.pants);
-      part(0, 7.2, l[0], l[1], 0.1, -5.35, 0, lw - 0.18, 1.8, lw - 0.2, q.pants);
-      part(0, 7.2, l[0], l[1], 0.65, -6.75, 0, 2.0, 0.5, lw - 0.02, q.shoes);
+    const lz = tw * 0.5 + 0.1, rTop = 1.45 + fat * 0.1, rKnee = 1.1 + fat * 0.05;
+    [[-lz, lA, 0], [lz, lB, 1]].forEach((l) => {
+      const a = l[1], straight = o.legs || o.sit, flex = straight ? 0 : (o.kick && !l[2]) ? 0.12 : Math.max(0, -a) * 1.1 + Math.max(0, a) * 0.3;
+      fr(base, 0, 7.2, l[0], a, F1);
+      TB(F1, 0, 0, -3.8, 0, rKnee, rKnee, rTop, rTop, pants, null, S6, false, false);
+      if (!lo) SP(F1, 0, 0, 0, rTop + 0.04, 1.3, rTop + 0.04, pants, 6, 3);
+      fr(F1, 0, -3.8, 0, -flex, F2);
+      if (!lo) SP(F2, 0, 0, 0, rKnee + 0.05, rKnee + 0.05, rKnee + 0.05, pants, 6, 3);
+      TB(F2, 0, 0, -3.2, 0, 0.8, 0.8, rKnee, rKnee, pants, null, S6, false, false);
+      fr(F2, 0, -3.2, 0, -0.6 * (a - flex), F3);
+      SP(F3, 0.75, 0.7, 0, 2.15, 0.9, 1.05, q.shoes, lo ? 6 : 7, lo ? 3 : 4);
     });
-    // bekken, middel en borst: smal in de taille, breder bij de schouders
-    part(0, 0, 0, 0, 0, 7.7, 0, td + 0.1, 0.9, tw * 0.8 + 0.1, q.pants);
-    part(0, 0, 0, 0, 0, 9.9, 0, td * 0.9, 1.6, tw * 0.8, q.shirt);
-    part(0, 0, 0, 0, 0, 12.1, 0, td, 1.55, tw, q.shirt);
-    part(0, 0, 0, 0, 0, 14.2, 0, 0.95, 0.8, 0.95, q.skin);                       // nek
-    part(0, 0, 0, 0, 0, 13.3, -(tw + 0.7), 1.05, 0.8, 1.1, q.shirt);             // schouderrondingen
-    part(0, 0, 0, 0, 0, 13.3, tw + 0.7, 1.05, 0.8, 1.1, q.shirt);
-    // armen (schouder op y=13.1)
-    const sleeveH = q.long ? 2.8 : 1.5, handCol = q.skin, ar = o.arms || { r: -sw * 0.9, l: sw * 0.9 };
+    // ---- romp: heupen, middel, borst, schouderlijn, nek ----
+    const wk = 1 + 0.09 * Math.max(0, fat);
+    const TR = [[6.3, td * 0.98, tw * 0.84 + 0.2], [8.6, td * 0.95 * wk, tw * 0.8 + 0.1], [10.6, td * 0.9 * wk, tw * 0.8], [12.5, td, tw], [13.4, td * 0.72, tw * 0.72], [14.4, 1.0, 1.05]];
+    const rAt = (y) => { for (let i = 0; i < TR.length - 1; i++) if (y <= TR[i + 1][0]) { const k = Math.max(0, (y - TR[i][0]) / (TR[i + 1][0] - TR[i][0])); return [TR[i][1] + (TR[i + 1][1] - TR[i][1]) * k, TR[i][2] + (TR[i + 1][2] - TR[i][2]) * k]; } return [TR[5][1], TR[5][2]]; };
+    for (let i = 0; i < TR.length - 1; i++) TB(base, 0, 0, TR[i][0], TR[i + 1][0], TR[i][1], TR[i][2], TR[i + 1][1], TR[i + 1][2], i === 0 ? pants : shirt, null, S8, i === 0, false);
+    TB(base, 0, 0, 13.2, 15.3, 0.95, 1.0, 0.85, 0.9, skin, null, S6, false, false);                                  // nek
+    // ---- armen ----
+    const L1 = 3.3, L2 = 3.3, ar = o.arms || { r: -sw * 0.9, l: sw * 0.9 };
+    const arm = (side, ang, bend) => {
+      const zS = side * (tw + 0.75);
+      fr(base, 0, 13.0, zS, ang, F1);
+      SP(F1, 0, 0, 0, 1.3, 1.3, 1.3, shirt, S6, lo ? 3 : 4);
+      if (q.long) TB(F1, 0, 0, -L1, 0, 0.98, 0.98, 1.2, 1.2, shirt, null, S6, false, false);
+      else { TB(F1, 0, 0, -2.0, 0, 1.12, 1.12, 1.2, 1.2, shirt, null, S6, false, true); TB(F1, 0, 0, -L1, -2.0, 0.95, 0.95, 1.12, 1.12, skin, null, S6, false, false); }
+      fr(F1, 0, -L1, 0, bend, F2);
+      if (!lo) SP(F2, 0, 0, 0, 1.0, 1.0, 1.0, q.long ? shirt : skin, 5, 3);
+      TB(F2, 0, 0, -L2, 0, 0.78, 0.78, 0.97, 0.97, q.long ? mulc(shirt, 0.95) : skin, null, S6, false, false);
+      SP(F2, 0, -L2 - 0.3, 0, 0.82, 0.95, 0.78, skin, lo ? 4 : 5, lo ? 3 : 4);                                                         // hand
+      return F2;
+    };
     [[-1, ar.r], [1, ar.l]].forEach((a) => {
       const side = a[0], ang = a[1];
       if (o.sm > 0 && side === -1) return;   // rechterarm wordt apart getekend (hand naar mond)
-      part(0, 13.1, side * (tw + 0.9), ang, 0, -sleeveH / 2 - 0.2, 0, 0.9, sleeveH / 2 + 0.2, 0.9, q.shirt);
-      part(0, 13.1, side * (tw + 0.9), ang, 0, -sleeveH - 1.9 - 0.2, 0, 0.75, 1.9, 0.75, q.long ? mulc(q.shirt, 0.95) : handCol);
-      part(0, 13.1, side * (tw + 0.9), ang, 0, -6.3, 0, 0.8, 0.85, 0.8, handCol);
+      if (o.gun && side === -1) return;      // wapenarm: apart (arm + wapen in de hand)
+      arm(side, ang, armBend(ang));
     });
     // rechterarm gebogen: hand bij de mond (roken / eten / klapperjonko)
     if (o.sm > 0) {
-      const k = o.sm, a1 = 1.0 * k, a2 = 3.07 * k, L1 = 3.4, L2 = 4.05, zz = -(tw + 0.9);
-      part(0, 13.1, zz, a1, 0, -L1 / 2, 0, 0.95, L1 / 2, 0.95, q.shirt);
-      const ex = Math.sin(a1) * L1, ey = 13.1 - Math.cos(a1) * L1;
-      part(ex, ey, zz, a2, 0, -L2 / 2, 0, 0.8, L2 / 2, 0.8, q.long ? mulc(q.shirt, 0.95) : handCol);
-      const hxp = ex + Math.sin(a2) * L2, hyp = ey - Math.cos(a2) * L2, sk = o.smK, zi = zz + 1.2;
-      if (sk === 'klapper') { part(0, 0, 0, 0, hxp + 1.7, hyp + 0.5, zi, 2.8, 0.85, 0.85, '#efe6c8'); part(0, 0, 0, 0, hxp + 4.7, hyp + 0.5, zi, 0.6, 0.95, 0.95, o.fire ? '#ffd23a' : '#ff6a20'); }
-      else if (sk === 'edible') { part(0, 0, 0, 0, hxp + 0.5, hyp + 0.3, zi, 1.0, 0.7, 1.0, '#6b3e22'); part(0, 0, 0, 0, hxp + 0.5, hyp + 1.05, zi, 0.8, 0.15, 0.8, '#3fae4a'); }
-      else if (sk === 'hasj') { part(0, 0, 0, 0, hxp + 0.9, hyp + 0.3, zi, 1.0, 0.45, 0.45, '#5a3a22'); part(0, 0, 0, 0, hxp + 1.9, hyp + 0.3, zi, 0.2, 0.55, 0.55, '#ff7a2a'); }
-      else if (sk === 'pipe') { part(0, 0, 0, 0, hxp + 1.4, hyp + 0.3, zi, 1.6, 0.26, 0.26, '#d8eef0'); part(0, 0, 0, 0, hxp + 3.1, hyp + 0.3, zi, 0.75, 0.75, 0.75, '#eef6f6'); part(0, 0, 0, 0, hxp + 3.1, hyp + 0.3, zi, 0.5, 0.5, 0.5, o.fire ? '#ff9a3a' : '#ff6a20'); }
-      else { part(0, 0, 0, 0, hxp + 1.2, hyp + 0.3, zi, 1.3, 0.3, 0.3, '#f4eedc'); part(0, 0, 0, 0, hxp + 2.6, hyp + 0.3, zi, 0.2, 0.34, 0.34, '#ff7a2a'); }
+      const k = o.sm, a1 = 1.0 * k, a2 = 3.07 * k, zz = -(tw + 0.75);
+      arm(-1, a1, a2 - a1);
+      const hxp = Math.sin(a1) * L1 + Math.sin(a2) * (L2 + 0.3), hyp = 13.0 - Math.cos(a1) * L1 - Math.cos(a2) * (L2 + 0.3), sk = o.smK, zi = zz + 1.5;
+      if (sk === 'klapper') { BX(base, hxp + 1.7, hyp + 0.5, zi, 2.8, 0.85, 0.85, '#efe6c8'); BX(base, hxp + 4.7, hyp + 0.5, zi, 0.6, 0.95, 0.95, o.fire ? '#ffd23a' : '#ff6a20'); }
+      else if (sk === 'edible') { BX(base, hxp + 0.5, hyp + 0.3, zi, 1.0, 0.7, 1.0, '#6b3e22'); BX(base, hxp + 0.5, hyp + 1.05, zi, 0.8, 0.15, 0.8, '#3fae4a'); }
+      else if (sk === 'hasj') { BX(base, hxp + 0.9, hyp + 0.3, zi, 1.0, 0.45, 0.45, '#5a3a22'); BX(base, hxp + 1.9, hyp + 0.3, zi, 0.2, 0.55, 0.55, '#ff7a2a'); }
+      else if (sk === 'pipe') { BX(base, hxp + 1.4, hyp + 0.3, zi, 1.6, 0.26, 0.26, '#d8eef0'); SP(base, hxp + 3.1, hyp + 0.3, zi, 0.8, 0.8, 0.8, '#eef6f6', 6, 4); SP(base, hxp + 3.1, hyp + 0.55, zi, 0.5, 0.45, 0.5, o.fire ? '#ff9a3a' : '#ff6a20', 5, 3); }
+      else { BX(base, hxp + 1.2, hyp + 0.3, zi, 1.3, 0.3, 0.3, '#f4eedc'); BX(base, hxp + 2.6, hyp + 0.3, zi, 0.2, 0.34, 0.34, '#ff7a2a'); }
     }
-    // wapen in de rechterhand (zijde -z = rechts van het figuur?)  -> we gebruiken arms.r
+    // ---- wapen: los voorwerp in de rechterhand ----
     if (o.gun && !(o.sm > 0)) {
-      const g = o.gun, len = g === 'rpg' ? 6.4 : g === 'shotgun' ? 5.2 : g === 'uzi' ? 3.2 : g === 'klapper' ? 3.0 : 2.6;
-      part(0, 13.1, -(tw + 0.9), ar.r, 0, -6.3 - len, 0, g === 'klapper' ? 0.95 : g === 'rpg' ? 1.5 : 0.75, len, g === 'klapper' ? 0.95 : g === 'rpg' ? 1.5 : 0.65, g === 'shotgun' ? '#3a3a42' : g === 'klapper' ? '#efe6c8' : g === 'rpg' ? '#4a6a3a' : '#23232c');
-      if (g === 'klapper') part(0, 13.1, -(tw + 0.9), ar.r, 0, -6.3 - 2 * len - 0.4, 0, 1.05, 0.45, 1.05, '#ff6a20');
-      if (g === 'shotgun') part(0, 13.1, -(tw + 0.9), ar.r, 0, -5.2, 0, 0.9, 1.9, 0.85, '#6b4524');
-      if (g === 'uzi') part(0, 13.1, -(tw + 0.9), ar.r, 0, -8.4, 0.0, 0.8, 1.1, 0.5, '#18181e');
+      const g = o.gun, a0 = ar.r, bend = 0.1, aTot = a0 + bend;
+      const F = arm(-1, a0, bend);
+      const gp = Math.max(-0.3, Math.min(0.45, aTot - HPI));                   // loop wijst langs de arm als die gestrekt voor je uit staat, anders schuin omlaag
+      fr(F, 0, -L2 - 0.2, 0, gp - aTot, F3);                                     // wapen-frame: lokale +x = looprichting
+      const GB = (px, py, pz, hx_, hy_, hz_, col, ang) => BX(F3, px, py, pz, hx_, hy_, hz_, col, ang);
+      if (g === 'pistol') {
+        GB(0.9, 0.55, 0, 1.7, 0.42, 0.3, '#34343e'); GB(0.55, 0.0, 0, 1.25, 0.22, 0.26, '#1d1d24'); GB(2.75, 0.55, 0, 0.28, 0.26, 0.2, '#0e0e12');
+        GB(-0.35, -0.85, 0, 0.36, 1.0, 0.27, '#2a2630', 0.18); GB(0.45, -0.3, 0, 0.5, 0.06, 0.2, '#1d1d24');
+      } else if (g === 'uzi') {
+        GB(0.6, 0.35, 0, 1.5, 0.6, 0.45, '#1c1c24'); GB(2.4, 0.55, 0, 0.8, 0.18, 0.18, '#0e0e12'); GB(0.2, -1.25, 0, 0.3, 1.1, 0.3, '#101015'); GB(-0.5, -0.4, 0, 0.35, 0.75, 0.3, '#2a2630', 0.15); GB(-2.1, 0.4, 0, 0.7, 0.12, 0.3, '#2a2a30');
+      } else if (g === 'shotgun') {
+        GB(2.4, 0.5, 0, 2.9, 0.26, 0.26, '#3a3a42'); GB(1.7, 0.0, 0, 0.95, 0.36, 0.4, '#6b4524'); GB(-0.2, 0.35, 0, 0.9, 0.55, 0.4, '#2a2a32'); GB(-2.6, 0.1, 0, 2.0, 0.55, 0.38, '#7a5028', -0.12);
+      } else if (g === 'rpg') {
+        fr(F3, 0.6, 1.5, 0, -HPI, F4);   // buis langs lokale +x
+        TB(F4, 0, 0, -4.6, 3.8, 0.95, 0.95, 0.95, 0.95, '#4a6a3a', null, 8, false, false); TB(F4, 0, 0, 3.8, 5.8, 0.95, 0.95, 1.55, 1.55, '#6b7a3a', '#8a9a4a', 8, false, true);
+        TB(F4, 0, 0, -5.6, -4.6, 1.35, 1.35, 0.95, 0.95, '#2a2a2a', null, 8, false, false); GB(0.2, 0.1, 0, 0.35, 1.2, 0.3, '#2a2630', 0.1); GB(2.6, 2.75, 0, 0.5, 0.25, 0.25, '#222');
+      } else if (g === 'klapper') {
+        fr(F3, 0.6, 1.0, 0, -HPI, F4);
+        TB(F4, 0, 0, -2.4, 3.2, 0.95, 0.95, 0.95, 0.95, '#efe6c8', null, 8, false, true); TB(F4, 0, 0, 3.2, 4.1, 1.05, 1.05, 1.05, 1.05, '#ff6a20', null, 8, true, false); BX(F3, 4.6, 1.2, 0, 0.5, 0.12, 0.12, '#443322');
+      } else { GB(1.2, 0.3, 0, 1.8, 0.4, 0.3, '#23232c'); }
     }
-    // accessoires op het lijf
+    // ---- accessoires op het lijf ----
     const acc = q.acc;
-    const front = (cy, h, w2, col, dx) => part(0, 0, 0, 0, td + 0.08 + (dx || 0), cy, 0, 0.12, h, w2, col);
-    if (acc.includes('tie')) front(11.6, 2.0, 0.55, '#b02030');
-    if (acc.includes('bow')) front(13.0, 0.5, 1.0, '#b02030');
-    if (acc.includes('chain')) { front(12.4, 0.4, 2.0, '#f0c030'); front(11.5, 0.5, 0.4, '#f0c030'); }
-    if (acc.includes('apron')) front(9.3, 2.6, tw - 0.5, '#f4f0e8', 0.02);
-    if (acc.includes('badge')) front(11.4, 0.6, 0.6, '#f0d040', 0.05);
-    if (acc.includes('stripe')) front(10.6, 0.35, tw, '#f2f2f2', 0.03);
-    if (q.hoodie) part(0, 0, 0, 0, -td - 0.4, 12.6, 0, 0.7, 1.1, tw * 0.8, q.shirt);
-    // hoofd: ovaal (smal kaakje, hoge schedel), oren
-    const HY = 17.1, hs = 2.35, hy = hs + 0.15, hz = hs - 0.2, top = HY + hy;
-    if (q.style === 'hood') {
-      part(0, 0, 0, 0, -0.35, HY + 0.1, 0, hs + 0.55, hy + 0.45, hz + 0.6, q.shirt);                 // capuchon
-      part(0, 0, 0, 0, hs + 0.5, HY - 0.2, 0, 0.1, hs - 0.5, hz - 0.7, q.skin, q.fuv);               // gezicht in de opening
-      part(0, 0, 0, 0, hs + 0.5, HY + hs - 0.1, 0, 0.35, 0.3, hz + 0.2, mulc(q.shirt, 0.8));         // rand
+    const onFront = (y, z, h, w2, col, dx) => { const r = rAt(y), x = r[0] * Math.sqrt(Math.max(0.05, 1 - (z / r[1]) * (z / r[1]))); BX(base, x + (dx || 0.05), y, z, 0.12, h, w2, col); };
+    if (acc.includes('tie')) { onFront(11.6, 0, 2.0, 0.55, '#b02030'); onFront(13.0, 0, 0.5, 0.75, '#b02030', 0.07); }
+    if (acc.includes('bow')) { onFront(13.3, 0.55, 0.5, 0.6, '#b02030', 0.12); onFront(13.3, -0.55, 0.5, 0.6, '#b02030', 0.12); }
+    if (acc.includes('chain')) { const r = rAt(13.1); TB(base, 0, 0, 12.8, 13.3, r[0] + 0.12, r[1] + 0.12, r[0] * 0.95 + 0.12, r[1] * 0.95 + 0.12, '#f0c030', null, 8, false, false); SP(base, rAt(12.2)[0] + 0.15, 12.1, 0, 0.35, 0.55, 0.4, '#f0c030', 6, 4); }
+    if (acc.includes('apron')) { const r0 = rAt(7.6), r1 = rAt(11.2); TB(base, 0, 0, 7.6, 11.2, r0[0] + 0.13, r0[1] + 0.13, r1[0] + 0.13, r1[1] + 0.13, '#f4f0e8', null, 8, false, false); }
+    if (acc.includes('badge')) onFront(11.4, 1.4, 0.6, 0.6, '#f0d040', 0.06);
+    if (acc.includes('stripe')) { const r0 = rAt(10.4), r1 = rAt(10.9); TB(base, 0, 0, 10.4, 10.9, r0[0] + 0.1, r0[1] + 0.1, r1[0] + 0.1, r1[1] + 0.1, '#f2f2f2', null, 8, false, false); }
+    if (q.hoodie) SP(base, -td - 0.1, 12.6, 0, 1.3, 1.4, tw * 0.75, shirt, 8, 4);
+    // ---- hoofd: ovaal met smal kaakje, neus en oren ----
+    const HY = 17.1, hs = 2.35, hy = 2.5, hz = 2.1, top = HY + hy, st = q.style, H = q.hair;
+    SP(base, 0, HY, 0, hs, hy, hz, skin, HN, HV, { face: q.fuv, prof: jawProf });
+    SP(base, hs - 0.1, HY - 0.5, 0, 0.62, 0.62, 0.42, mulc(skin, 0.97), 6, 4);
+    if (!lo) { SP(base, -0.1, HY - 0.2, -(hz - 0.02), 0.5, 0.65, 0.3, mulc(skin, 0.94), 6, 3); SP(base, -0.1, HY - 0.2, hz - 0.02, 0.5, 0.65, 0.3, mulc(skin, 0.94), 6, 3); }
+    if (st === 'hood') {
+      SP(base, -0.35, HY + 0.1, 0, hs + 0.6, hy + 0.5, hz + 0.65, shirt, HN, HV, { keep: (th, ph) => Math.cos(th) < 0.42 || ph > 0.85 });
+      TB(base, 0, 0, 13.3, 14.7, 2.4, 2.6, 1.7, 1.9, shirt, null, 8, false, false);
     } else {
-      part(0, 0, 0, 0, 0, HY, 0, hs, hy, hz, q.skin, q.fuv);
-      part(0, 0, 0, 0, 0.2, HY - hy + 0.1, 0, hs - 0.55, 0.55, hz - 0.45, q.skin);                    // kaak
-      part(0, 0, 0, 0, -0.1, HY - 0.2, -(hz + 0.12), 0.45, 0.6, 0.2, mulc(q.skin, 0.94));            // oren
-      part(0, 0, 0, 0, -0.1, HY - 0.2, hz + 0.12, 0.45, 0.6, 0.2, mulc(q.skin, 0.94));
-      const st = q.style, H = q.hair;
-      if (st === 'short' || st === 'comb') {
-        part(0, 0, 0, 0, -0.1, top + 0.2, 0, hs + 0.1, 0.5, hz + 0.1, H);
-        part(0, 0, 0, 0, -hs + 0.3, HY + 0.4, 0, 0.45, hy - 0.2, hz + 0.1, H);
-        part(0, 0, 0, 0, 0, HY + 0.7, -hz - 0.05, hs, hy - 0.7, 0.15, H); part(0, 0, 0, 0, 0, HY + 0.7, hz + 0.05, hs, hy - 0.7, 0.15, H);
-        if (st === 'comb') part(0, 0, 0, 0, 1.4, top + 1.0, 0, 1.3, 0.55, hz - 0.5, H);
-      } else if (st === 'wild') {
-        part(0, 0, 0, 0, -0.2, top + 1.0, 0, hs + 1.2, 1.5, hz + 1.3, H);
-        part(0, 0, 0, 0, -hs - 0.2, HY + 1.0, 0, 1.0, hs, hz + 1.0, H);
-      } else if (st === 'long') {
-        part(0, 0, 0, 0, -0.1, top + 0.2, 0, hs + 0.12, 0.5, hz + 0.12, H);
-        part(0, 0, 0, 0, -hs - 0.25, HY - 1.2, 0, 0.55, hs + 1.4, hz + 0.5, H);
-        part(0, 0, 0, 0, 0, HY + 0.3, -hz - 0.2, hs, hs - 0.3, 0.45, H); part(0, 0, 0, 0, 0, HY + 0.3, hz + 0.2, hs, hs - 0.3, 0.45, H);
-      } else if (st === 'bun') {
-        part(0, 0, 0, 0, -0.1, top + 0.2, 0, hs + 0.1, 0.5, hz + 0.1, H); part(0, 0, 0, 0, -hs + 0.3, HY + 0.4, 0, 0.45, hy - 0.2, hz + 0.1, H);
-        part(0, 0, 0, 0, -0.8, top + 1.8, 0, 1.1, 1.1, 1.1, H);
-      } else if (st === 'beanie') {
-        part(0, 0, 0, 0, 0, top + 0.7, 0, hs + 0.3, 1.0, hz + 0.3, q.cap); part(0, 0, 0, 0, 0, top - 0.3, 0, hs + 0.38, 0.55, hz + 0.38, mulc(q.cap, 1.18));
-      }
+      const cap = (a, b, sx, sy, sz, ox, oy, col) => SP(base, ox, HY + oy, 0, hs + sx, hy + sy, hz + sz, col, HN, HV, { keep: hairLim(a, b) });
+      if (st === 'short' || st === 'comb' || st === 'bun') cap(0.05, 0.5, 0.12, 0.1, 0.12, -0.1, 0.1, H);
+      else if (st === 'wild') cap(-0.1, 0.5, 0.95, 0.8, 0.95, -0.2, 0.5, H);
+      else if (st === 'long') { cap(-0.1, 0.5, 0.12, 0.1, 0.12, -0.1, 0.1, H); TB(base, -hs + 0.3, 0, HY - 5.2, HY + 0.6, 1.1, hz + 0.2, 1.3, hz + 0.4, H, null, 8, false, true); }
+      if (st === 'comb') SP(base, 1.0, top - 0.1, 0, 1.5, 0.85, hz - 0.4, H, 8, 5);
+      if (st === 'bun') SP(base, -1.0, top + 1.1, 0, 1.1, 1.1, 1.1, H, 8, 5);
+      if (st === 'beanie') { cap(0.12, 0.05, 0.3, 0.3, 0.3, 0, 0.15, q.cap); TB(base, 0, 0, HY + 0.2, HY + 1.2, hs + 0.42, hz + 0.42, hs + 0.38, hz + 0.38, mulc(q.cap, 1.18), null, 12, false, false); }
     }
     // hoofddeksels
-    if (acc.includes('cap') && q.style !== 'hood') { part(0, 0, 0, 0, 0, top + 0.45, 0, hs + 0.3, 0.85, hz + 0.3, q.cap); part(0, 0, 0, 0, hs + 1.1, top - 0.2, 0, 1.4, 0.25, hz - 0.4, mulc(q.cap, 0.75)); }
-    if (acc.includes('strawhat')) { part(0, 0, 0, 0, 0, top + 0.3, 0, 4.6, 0.25, 4.6, '#e8cc70'); part(0, 0, 0, 0, 0, top + 1.1, 0, 2.2, 0.9, 2.2, '#d8b858'); }
-    if (acc.includes('paperhat')) { part(0, 0, 0, 0, 0, top + 1.0, 0, hs + 0.1, 1.0, hz + 0.1, '#fafafa'); part(0, 0, 0, 0, 0, top + 0.25, 0, hs + 0.2, 0.3, hz + 0.2, '#d33'); }
-    if (acc.includes('icehat')) { part(0, 0, 0, 0, 0, top + 1.0, 0, hs + 0.1, 1.0, hz + 0.1, '#f8a8c8'); part(0, 0, 0, 0, 0, top + 0.25, 0, hs + 0.2, 0.3, hz + 0.2, '#fff'); }
+    if (acc.includes('cap') && st !== 'hood') {
+      SP(base, -0.05, HY + 0.12, 0, hs + 0.32, hy + 0.28, hz + 0.32, q.cap, HN, HV, { keep: hairLim(0.08, 0.1) });
+      SP(base, hs + 1.5, HY + 0.7, 0, 1.8, 0.2, hz - 0.1, mulc(q.cap, 0.75), 8, 3);
+    }
+    if (acc.includes('strawhat')) { TB(base, 0, 0, top - 0.05, top + 0.25, 4.7, 4.7, 4.5, 4.5, '#e8cc70', null, 12, true, true); SP(base, 0, top + 0.25, 0, 2.5, 1.6, 2.5, '#d8b858', 12, 5, { lat0: 0 }); TB(base, 0, 0, top + 0.2, top + 0.8, 2.52, 2.52, 2.42, 2.42, '#8a5a30', null, 12, false, false); }
+    if (acc.includes('paperhat')) { TB(base, 0, 0, top - 0.3, top + 2.0, hs + 0.05, hz + 0.05, hs + 0.28, hz + 0.28, '#fafafa', null, 12, true, false); TB(base, 0, 0, top - 0.3, top + 0.4, hs + 0.08, hz + 0.08, hs + 0.1, hz + 0.1, '#d33', null, 12, false, false); }
+    if (acc.includes('icehat')) { SP(base, 0, top - 0.3, 0, hs + 0.2, 1.8, hz + 0.2, '#f8a8c8', 12, 5, { lat0: 0 }); TB(base, 0, 0, top - 0.35, top + 0.25, hs + 0.22, hz + 0.22, hs + 0.2, hz + 0.2, '#fff', null, 12, false, false); }
     return base;
   }
   function personSilhouette(d, o) {
@@ -302,7 +421,22 @@
     const base = sm.a, t = sm.c, rm = sm.d, pm = sm.b;
     rotY(rm, -c.ang); tr(t, o.x, o.y, o.z); mul(t, rm, base);
     const B = (cx, cy, cz, X, Y, Z, cc) => { tr(t, cx, cy, cz); mul(base, t, pm); d.box(pm, X, Y, Z, cc); };
-    const wheel = (cx, cz, r, wd) => B(cx, r, cz, r, r, wd, '#16151a');
+    const TIRE = '#16151a', RIM = '#c4cad2', HUB = '#6a7078';
+    /* ronde wielen: band (cilinder) met lichte velg en naaf aan beide kanten */
+    const wheel = (cx, cz, r, wd) => {
+      tr(t, cx, r, cz); mul(base, t, pm); rotX(rm, HPI); mul(pm, rm, sm.m);   // lokale y-as van de buis -> wereld-z (as van het wiel)
+      const M = sm.m, rr = r * 0.6;
+      d.tube(M, 0, 0, -wd, wd, r, r, r, r, TIRE, TIRE, 10, true, true);
+      d.tube(M, 0, 0, wd, wd + 0.08, rr, rr, rr, rr, RIM, RIM, 10, true, false); d.tube(M, 0, 0, -wd - 0.08, -wd, rr, rr, rr, rr, RIM, RIM, 10, false, true);
+      d.tube(M, 0, 0, wd + 0.08, wd + 0.16, r * 0.22, r * 0.22, r * 0.22, r * 0.22, HUB, HUB, 6, true, false); d.tube(M, 0, 0, -wd - 0.16, -wd - 0.08, r * 0.22, r * 0.22, r * 0.22, r * 0.22, HUB, HUB, 6, false, true);
+    };
+    /* afgeronde carrosserie (rechthoek met ronde hoeken, afgeschuinde bovenrand): x-midden cx, y0..y1, halve lengte/breedte; cTop = kleur bovenkant */
+    const RB = (cx, y0, y1, hlx, hwz, cc, ch, seg, cTop, sq) => {
+      ch = ch == null ? 0.6 : ch; seg = seg || 24; sq = sq || 8; cTop = cTop || cc;
+      tr(t, cx, 0, 0); mul(base, t, pm);
+      d.tube(pm, 0, 0, y0, y1 - ch, hlx, hwz, hlx, hwz, cc, cc, seg, false, true, sq);
+      d.tube(pm, 0, 0, y1 - ch, y1, hlx, hwz, hlx - ch, hwz - ch, cc, cTop, seg, true, false, sq);
+    };
     const silhY = [0.4, 1];
     if (type === 'bike') {   // Gilera Runner 180 (scooter): rood/zwart, beenschild, instaplage, brede zit, kan een wheelie (draaipunt bij het achterwiel)
       if (c.wh > 0.01) {
@@ -310,7 +444,6 @@
       }
       const BK = '#1a1a1e', SIL = '#b8bec8', TAIL = o.brake ? '#ff3a2a' : '#8a1212';
       wheel(-4.8, 0, 2.3, 0.8); wheel(5.2, 0, 2.3, 0.8);                                                   // kleine scooterwielen
-      B(-4.8, 2.3, 0.82, 1.0, 1.0, 0.06, SIL); B(5.2, 2.3, 0.82, 1.0, 1.0, 0.06, SIL);                     // velgen
       B(0.6, 2.75, 0, 2.7, 0.3, 1.2, BK);                                                                   // vloer (instaplage)
       B(-3.4, 4.7, 0, 3.4, 1.7, 1.25, col); B(-3.4, 3.2, 0, 3.0, 0.35, 1.3, BK);                              // motorkap onder de zit + zwarte rand
       B(-6.6, 6.0, 0, 1.2, 0.7, 1.15, col); B(-7.8, 5.9, 0, 0.12, 0.4, 0.7, TAIL);                           // staartstuk + achterlicht
@@ -331,8 +464,8 @@
     }
     if (TY.hover) { // hovercraft: luchtkussen, romp, cabine met ventilator; de 'verrookte' variant heeft een wietplant op het dak
       const cop = type === 'copHover', leaf = (cx, cy, cz, a, len, wd, cc) => { tr(t, cx + Math.cos(a) * len / 2, cy, cz + Math.sin(a) * len / 2); mul(base, t, pm); rotY(rm, -a); mul(pm, rm, sm.m); d.box(sm.m, len / 2, 0.14, wd, cc); };
-      B(0, 1.5, 0, hl, 1.5, hw, '#26262c'); B(0, 3.2, 0, hl - 0.6, 0.35, hw - 0.6, '#3a3a44');
-      B(0, 5.4, 0, hl - 1.6, 1.8, hw - 1.6, col); B(hl - 1.0, 5.2, 0, 1.0, 1.3, hw - 3.4, dark); B(0, 7.25, 0, hl - 2.2, 0.2, hw - 2.2, roof);
+      RB(0, 0, 3, hl, hw, '#26262c', 0.7, 28, '#3a3a44', 6); RB(0, 3.0, 3.6, hl - 0.6, hw - 0.6, '#3a3a44', 0.1, 24, null, 6);
+      RB(0, 3.6, 7.2, hl - 1.6, hw - 1.6, col, 0.7, 24, roof, 6); B(hl - 1.0, 5.2, 0, 1.0, 1.3, hw - 3.4, dark); B(0, 7.25, 0, hl - 2.2, 0.2, hw - 2.2, roof);
       B(2.2, 9.6, 0, 6.4, 2.3, hw - 5, col); B(2.2, 12.0, 0, 6.6, 0.22, hw - 4.8, roof); B(8.7, 9.9, 0, 0.1, 1.5, hw - 5.7, GLASS2);
       for (let sd = -1; sd <= 1; sd += 2) { B(2.2, 10.1, sd * (hw - 5 + 0.06), 5.2, 1.1, 0.05, GLASS); B(0, 5.5, sd * (hw - 1.6 + 0.06), hl - 3, 1.0, 0.05, cop ? '#1c2a60' : '#e02f2f'); if (!cop) { B(0, 4.5, sd * (hw - 1.6 + 0.07), hl - 3, 0.35, 0.05, '#ffd23f'); B(0, 6.5, sd * (hw - 1.6 + 0.07), hl - 3, 0.35, 0.05, '#2e9a34'); } }
       // ventilator (draait)
@@ -350,7 +483,7 @@
     }
     if (type === 'tractor') {
       B(0, 0.9, 0, hl - 1, 0.7, hw - 2, '#1c1a22');
-      B(hl * 0.45, 4.2, 0, hl * 0.5, 2.3, 3.4, col); B(hl * 0.45, 6.7, 0, hl * 0.5, 0.25, 3.0, roof);
+      RB(hl * 0.45, 1.9, 6.9, hl * 0.5, 3.4, col, 0.8, 20, roof);
       B(-hl * 0.2, 5.0, 0, 3.6, 1.0, hw - 2, col);
       B(-hl * 0.35, 9.6, 0, 3.8, 0.35, hw - 2.5, '#d6d6d6');
       [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach((p) => B(-hl * 0.35 + p[0] * 3.2, 7.6, p[1] * (hw - 3.2), 0.4, 2.0, 0.4, '#d6d6d6'));
@@ -368,27 +501,25 @@
     const tall = type === 'van' || type === 'icecream' || type === 'me', bus = type === 'bus';
     let roofY;
     if (bus) {
-      B(0, 7.4, 0, hl, 5.2, hw, col); roofY = 12.6;
-      B(0, 12.7, 0, hl - 1.5, 0.3, hw - 1.4, mulc(col, 1.12));
+      RB(0, 2.2, 12.6, hl, hw, col, 0.9, 32, mulc(col, 1.12), 10); roofY = 12.6;
       for (let s = -1; s <= 1; s += 2) { const z = s * (hw + 0.06); for (let i = 0; i < 6; i++) B(-hl + 7 + i * 6.8, 8.9, z, 2.6, 1.5, 0.05, GLASS2); B(0, 5.6, z, hl - 0.5, 0.35, 0.05, '#f4f4f4'); }
       B(hl + 0.05, 8.9, 0, 0.05, 1.8, hw - 1.0, GLASS2); B(hl + 0.05, 4.5, 0, 0.05, 0.7, hw - 1.2, '#222');
       B(-hl * 0.2, 13.3, 0, 4, 0.5, 3.4, '#b9bec6'); B(hl - 1.5, 11.4, 0, 0.08, 0.8, hw - 1.6, '#ffd23f');
     } else if (tall) {
       const hh = type === 'van' ? 9.3 : 9.8;
-      B(-3.2, 5.6, 0, hl - 3.2, 3.8, hw, col); roofY = 9.4;
-      B(hl - 3.6, 3.6, 0, 3.6, 1.8, hw - 0.4, col);
+      RB(-3.2, 1.8, 9.4, hl - 3.2, hw, col, 0.8, 24, roof); roofY = 9.4;
+      RB(hl - 3.6, 1.8, 5.4, 3.6, hw - 0.4, col, 0.9, 16);
       tr(t, 0, 0, 0); mul(base, t, pm);
       d.frustum(pm, hl - 6.8, hl - 3.0, -hw + 0.7, hw - 0.7, 5.2, hl - 4.4, hl - 3.0, -hw + 1.3, hw - 1.3, 9.2, col, roof, GLASS2);
       for (let s = -1; s <= 1; s += 2) B(hl - 5.4, 7.0, s * (hw + 0.06), 1.9, 1.1, 0.05, GLASS);
-      B(0, 9.4, 0, hl - 5.2, 0.28, hw - 0.5, roof);
       if (type === 'van') for (let s = -1; s <= 1; s += 2) B(-1, 5.0, s * (hw + 0.06), hl - 6, 0.3, 0.05, '#2f6ad8');
       if (type === 'icecream') { for (let s = -1; s <= 1; s += 2) B(-2, 4.2, s * (hw + 0.06), hl - 7, 0.9, 0.05, '#5ba4e6'); B(-2, 11.8, 0, 2.3, 1.1, 2.3, '#e8c38a'); B(-2, 13.6, 0, 2.7, 1.2, 2.7, '#f6a8c8'); B(-2, 15.2, 0, 1.6, 0.8, 1.6, '#fff'); }
       if (type === 'me') { for (let s = -1; s <= 1; s += 2) B(-2, 6.4, s * (hw + 0.06), hl - 6, 0.35, 0.05, '#fff'); }
     } else {
       const cfg = CARDEF[type] || CARDEF.sedan, y0 = cfg.body[0], y1 = cfg.body[1];
-      B(0, (y0 + y1) / 2, 0, hl, (y1 - y0) / 2, hw, col);
-      B(hl - 0.1, (y1 + y0) / 2 + 0.3, 0, 0.1, (y1 - y0) / 2 - 0.8, hw - 0.4, mulc(col, 0.85)); // grille/bumper
-      B(0, y1 + 0.02, 0, hl - 0.3, 0.12, hw - 0.5, roof);
+      RB(0, y0, y1, hl, hw, col, 0.8, 24, roof);
+      RB(hl - 0.5, y0 + 0.1, y0 + 1.6, 0.8, hw - 0.5, '#2a2a30', 0.25, 12); RB(-hl + 0.5, y0 + 0.1, y0 + 1.6, 0.8, hw - 0.5, '#2a2a30', 0.25, 12);   // bumpers
+      B(hl - 0.1, (y1 + y0) / 2 + 0.3, 0, 0.1, (y1 - y0) / 2 - 0.8, hw - 1.8, mulc(col, 0.8)); // grille
       const cx0 = -hl + cfg.cs * L, cx1 = -hl + cfg.ce * L;
       tr(t, 0, 0, 0); mul(base, t, pm);
       d.frustum(pm, cx0, cx1, -hw + 0.9, hw - 0.9, y1, cx0 + cfg.bs * L, cx1 - cfg.fs * L, -hw + 1.6, hw - 1.6, y1 + cfg.ch, GLASS, roof, GLASS);
@@ -397,10 +528,10 @@
       B((cx0 + cx1) / 2 + 0.2, roofY + 0.03, 0, (cx1 - cx0) / 2 - (cfg.fs + cfg.bs) * L / 2 - 0.1, 0.1, hw - 1.7, roof);
       if (type === 'sport') { B(0, y1 + 0.2, 0, hl - 1, 0.1, 0.8, '#fff'); B(0, y1 + 0.22, 1.6, hl - 1, 0.1, 0.35, '#fff'); B(0, y1 + 0.22, -1.6, hl - 1, 0.1, 0.35, '#fff'); }
       if (type === 'taxi') B(0, roofY + 0.9, 0, 1.6, 0.9, 2.5, '#fff6d0');
-      if (type === 'cop') { for (let s = -1; s <= 1; s += 2) B(0, 3.5, s * (hw + 0.06), hl - 1.5, 0.55, 0.05, '#1c2a60'); B(hl * 0.45, 5.3, 0, 3.0, 0.1, hw - 1.4, '#2a2a30'); }
+      if (type === 'cop') { for (let s = -1; s <= 1; s += 2) B(0, 3.5, s * (hw + 0.06), hl - 2.8, 0.55, 0.05, '#1c2a60'); B(hl * 0.45, 5.3, 0, 3.0, 0.1, hw - 1.4, '#2a2a30'); }
       if (type === 'droom') {   // kever met regenboogstrepen, bloem op het dak en dikke spatborden
         const rb = ['#ff5a8a', '#ffd23f', '#5ae0a0', '#5a9aff'];
-        for (let s = -1; s <= 1; s += 2) { rb.forEach((cc, i) => B(0, 2.0 + i * 0.62, s * (hw + 0.07), hl - 1.2, 0.3, 0.05, cc)); [-1, 1].forEach((e2) => B(e2 * hl * 0.58, 2.5, s * (hw - 0.1), 3.6, 1.5, 0.55, mulc(col, 0.9))); }
+        for (let s = -1; s <= 1; s += 2) { rb.forEach((cc, i) => B(0, 2.0 + i * 0.62, s * (hw + 0.07), hl - 2.6, 0.3, 0.05, cc)); [-1, 1].forEach((e2) => B(e2 * hl * 0.58, 2.5, s * (hw - 0.1), 3.6, 1.5, 0.55, mulc(col, 0.9))); }
         B(-1, y1 + cfg.ch + 0.25, 0, 0.9, 0.2, 0.9, '#ffd23f'); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach((d4) => B(-1 + d4[0] * 1.0, y1 + cfg.ch + 0.25, d4[1] * 1.0, 0.5, 0.18, 0.5, '#ffffff'));
       }
     }
@@ -428,7 +559,7 @@
     update(M, night) {
       if (!built) setup();
       const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000 || 0.016); lastT = now;
-      solid.reset(); silh.reset(); fxA.reset(); fxB.reset();
+      solid.reset(); silh.reset(); heroD.reset(); fxA.reset(); fxB.reset();
       const cam = R.cam, tpv = R.camTP, vx0 = cam.x - (tpv ? 340 : 280), vx1 = cam.x + (tpv ? 340 : 280), vz0 = cam.z - (tpv ? 340 : 230), vz1 = cam.z + (tpv ? 340 : 260);
       const inV = (x, z) => x > vx0 && x < vx1 && z > vz0 && z < vz1;
       const pl = S.p, drawnPlayer = pl && !pl.car;
@@ -451,7 +582,7 @@
         const gy = gh(M, c.x, c.y), o = { x: c.x, y: gy, z: c.y, flash: c.hitT > 0 && Math.floor(c.hitT * 40) % 2, brake: c._brake };
         const HV = GT.CARS[c.type].hover;
         if (HV) o.y = gy + 3.2 + Math.sin(S.time * 4.2 + c.id) * 0.45;
-        car(solid, c, o);
+        car(c.driver === 'player' ? heroD : solid, c, o);
         if (c.driver === 'player') carSilhouette(silh, c, o);
         if (HV && !c.wreck) { // stofkussen/spray onder de hovercraft en rook uit de ramen van de verrookte variant
           const cs0 = Math.cos(c.ang), sn0 = Math.sin(c.ang), spd = Math.min(1, Math.abs(c.sp) / 150);
@@ -524,10 +655,12 @@
         if (e.dead) { const a = e.t > 8 ? Math.max(0, 1 - (e.t - 8) / 4) : 1; if (a <= 0.02) return; }
         // bobbing bij lopen
         if (r.amp > 0.1) o.y += Math.abs(Math.sin(e.anim * PI)) * 0.5 * r.amp;
-        person(solid, q, o);
+        person(isP ? heroD : solid, q, o);
         if (isP) personSilhouette(silh, o);
       };
+      { let nvis = 0; for (const e of S.peds) if (inV(e.x, e.y)) nvis++; PLOD = nvis > 16 ? 1 : 0; }   // veel personen in beeld: iets minder detail per persoon
       for (const e of S.peds) { if (!inV(e.x, e.y)) continue; drawPed(e, e.look, false, e.hitT > 0 && Math.floor(e.hitT * 40) % 2); }
+      PLOD = 0;
       if (drawnPlayer) { const look = playerLook(); drawPed(pl, look, true, pl.hurtT > 0 && Math.floor(pl.hurtT * 30) % 2); }
       /* missie-geefpersoon + pijl */
       const gv = GT.missions.giver();
@@ -576,7 +709,7 @@
         const rise = q.g ? (1 - a) * 6 : 0;
         fxB.sprite(q.x, 7 + rise, q.y + 6, s, s, FUV('white'), cl, a);
       }
-      solid.commit(); silh.commit(); fxA.commit(); fxB.commit();
+      solid.commit(); silh.commit(); heroD.commit(); fxA.commit(); fxB.commit();
     },
     /* tekst-overlay op dezelfde lage resolutie */
     overlay(ctx) {
@@ -586,9 +719,9 @@
         ctx.fillStyle = '#1c1424'; ctx.fillRect(bx - 2, by - 2, w + 4, 18); ctx.fillStyle = '#fffbe8'; ctx.fillRect(bx, by, w, 14); ctx.fillRect(Math.round(x) - 2, by + 14, 4, 4);
         GT.font.draw(ctx, str, bx + 5, by + 2, '#1c1424', sc);
       };
-      for (const e of S.peds) {
+      for (const e of S.peds.concat(S.p && !S.p.car ? [S.p] : [])) {
         if (!e.bark || e.dead) continue;
-        const p = R.project(e.x, gh(M, e.x, e.y) + 21, e.y); if (p[0] < -50 || p[0] > R.size().w + 50) continue;
+        const p = R.project(e.x, gh(M, e.x, e.y) + 16, e.y); if (p[0] < -50 || p[0] > R.size().w + 50) continue;
         bubble(e, e.bark.text, p[0], p[1]);
       }
       for (const f of S.floats) {

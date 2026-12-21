@@ -10,7 +10,7 @@
   let YAW = 0, SY = 0, CY = 1; // camerahoek: 0 = recht van achteren, 38 = schuin; de wereld is YAW graden gedraaid t.o.v. het scherm
   const SKEW = 38 * Math.PI / 180;
   R.camMode = 'recht';   // 'recht' | 'schuin' | 'derde' (third-person: achter het personage/voertuig, draait mee met de kijkrichting)
-  const FOV_TP = 62, TP = { h: -Math.PI / 2, init: true, d: 0, sky: null, skyN: -1, bg0: null };
+  const FOV_TP = 62, TP = { h: -Math.PI / 2, init: true, d: -1, sky: null, skyN: -1, bg0: null };
   const applyLens = () => { if (!camera) return; const tp = R.camMode === 'derde'; camera.fov = tp ? FOV_TP : FOV; camera.near = tp ? 3 : 40; camera.far = tp ? 1500 : 1600; camera.updateProjectionMatrix(); };
   R.setCam = function (mode) {
     R.camMode = mode === 'schuin' ? 'schuin' : mode === 'derde' ? 'derde' : 'recht';
@@ -116,8 +116,7 @@
 
   /* ---------- nabewerking: cartoon-outlines (diepte-Laplace) + trip-effect ---------- */
   const post = { on: false, rt: null, a: null, b: null, cur: 0, mat: null, copy: null, scene: null, cam: null };
-  R.outline = true;
-  try { if (localStorage.getItem('gtarge.outline') === '0' || /[?&]outline=0/.test(location.search)) R.outline = false; } catch (e) { /* idem */ }
+  R.outline = false;   // randen staan permanent uit (keuze van de ontwikkelaar); de opgeslagen instelling uit eerdere versies wordt genegeerd
   const POST_V = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   const POST_F = [
     'precision highp float; precision highp sampler2D;',
@@ -206,7 +205,7 @@
     const P = S.p, car = P.car;
     if (TP.init) {
       TP.init = false;
-      TP.h = car ? car.ang : (P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2); TP.d = 0;
+      TP.h = car ? car.ang : (P.fx || P.fy ? Math.atan2(P.fy, P.fx) : -Math.PI / 2); TP.d = -1;
     } else if (car) {
       if (car.sp > -14) TP.h += GT.angDiff(TP.h, car.ang) * Math.min(1, dt * 3.2);
     } else if (P.anim > 0) {
@@ -253,14 +252,17 @@
       const fx = -SY, fz = -CY, ax = P.x, az = P.y, gy = R.groundH(M, ax, az);
       const cl = car ? (GT.CARS[car.type] || { l: 24 }).l : 0;
       const D = car ? 38 + cl * 1.1 + 34 * spk : 46, H = car ? 27 + cl * 0.25 + 8 * spk : 21, L = car ? 46 + 34 * spk : 30, Ht = car ? 4 : 5;
-      // niet door gebouwen en boomkruinen heen kijken: de camera houdt ~11 eenheden afstand tot alles wat massief is (bomen zijn massieve tegels)
-      const free = (x, z) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (GT.solidAt(M, x + i * 11, z + j * 11)) return false; return true; };
-      let d = D; while (d > 8 && !free(ax - fx * d, az - fz * d)) d -= 4;
-      if (!TP.d || d < TP.d) TP.d = d; else TP.d += (d - TP.d) * Math.min(1, rdt * 3);
+      // niet door gebouwen en boomkruinen heen kijken: loop de lijn achter het personage af en stop vlak voor het eerste massieve punt.
+      // Is er te weinig ruimte (rug tegen een muur), dan schuift de camera niet in het lichaam maar omhoog: steeds meer van bovenaf (zoals de 'recht'-camera).
+      const MG = 3, sol = (x, z) => GT.solidAt(M, x, z);
+      const clear = (x, z) => !sol(x, z) && !sol(x + MG, z) && !sol(x - MG, z) && !sol(x, z + MG) && !sol(x, z - MG);
+      let d = 0; for (let t = 2; t <= D; t += 2) { if (!clear(ax - fx * t, az - fz * t)) break; d = t; }
+      if (TP.d < 0 || d < TP.d) TP.d = d; else TP.d += (d - TP.d) * Math.min(1, rdt * 3);
+      const lift = (D - TP.d) * (car ? 0.6 : 0.9), Lk = L * (0.45 + 0.55 * (TP.d / D));   // hoe meer de camera omhoog moet, hoe dichter het kijkpunt bij het personage (blijft in beeld)
       const sx = sh ? (Math.random() - 0.5) * sh * 0.6 : 0, sz = sh ? (Math.random() - 0.5) * sh * 0.6 : 0, sy = sh ? (Math.random() - 0.5) * sh * 0.4 : 0;
       const k = TP.d / D;
-      eye.set(ax - fx * TP.d + sx, gy + H * (0.6 + 0.4 * k) + sy, az - fz * TP.d + sz);
-      look.set(ax + fx * L, gy + Ht, az + fz * L);
+      eye.set(ax - fx * TP.d + sx, gy + H * (0.6 + 0.4 * k) + lift + sy, az - fz * TP.d + sz);
+      look.set(ax + fx * Lk, gy + Ht, az + fz * Lk);
       camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(look); camera.updateMatrixWorld();
       R.cam = { x: ax + fx * 90, z: az + fz * 90 }; R.camTP = true;
       tgt.set(ax + fx * 100, 0, az + fz * 100);

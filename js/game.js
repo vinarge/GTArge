@@ -954,7 +954,7 @@
     const p = S.p; if (S.state !== 'play') return;
     if (p.hurtT > 0 && src !== 'boom') return;
     let abs = Math.min(S.p.armor, d * 0.6); p.armor -= abs; p.hp -= d - abs; p.hurtT = 0.35;
-    A.sfx('hurt'); S.shake = Math.max(S.shake, 3);
+    A.sfx(src === 'bullet' ? 'bhit' : 'hurt'); S.shake = Math.max(S.shake, 3);
     GT.puff(p.x, p.y - 10, '#ffffff', 4, 40, 0.3, 1);
     if (p.hp <= 0) GT.wasted();
   };
@@ -1065,6 +1065,7 @@
   function startEar(v) {
     const p = S.p, dx = v.x - p.x, dy = v.y - p.y, d = Math.hypot(dx, dy) || 1;
     p.fx = dx / d; p.fy = dy / d; p.dir = dirOf(p.fx, p.fy);
+    GT.bark(p, 'Ik pak je bij je oor', 2.2);
     p.ear = { v, t: 0 }; v.earBy = p.ear; v.stunT = 0; v.state = v.state === 'sit' ? 'walk' : v.state; v.smk = 0;
     A.sfx('hurt', { x: v.x, y: v.y, v: 0.5 });
     if (v.kind === 'cop' || v.kind === 'me') GT.crime('copassault', v.x, v.y, v); else if (!v.hostile) GT.crime('assault', v.x, v.y, v);
@@ -1196,6 +1197,7 @@
     const p = S.p;
     p.hurtT = Math.max(0, p.hurtT - dt); p.atkT = Math.max(0, p.atkT - dt); p.cd = Math.max(0, (p.cd || 0) - dt);
     if (IN.hit('wpn') && !p.car) cycleWeapon();
+    if (p.bark) { p.bark.t -= dt; if (p.bark.t <= 0) p.bark = null; }
     if (p.comboT > 0) { p.comboT -= dt; if (p.comboT <= 0) p.combo = 0; }
     if (p.car && (p.ear || p.crab)) { if (p.ear) releaseEar(); if (p.crab) endCrab(); }
     if (IN.hit('act') && S.act && !p.ear && !p.crab) S.act();
@@ -1249,8 +1251,9 @@
     if (blockedC(x, y, 3)) { x = e.x; y = e.y; }
     S.pickups.push({ x, y, kind: d[0], w: d[1], n, t: 0, life: 120 });
   };
-  GT.hurtPed = function (e, dmg, src, kx, ky) {
+  GT.hurtPed = function (e, dmg, src, kx, ky, snd) {
     if (e.dead) return;
+    if (snd === 'bullet') A.sfx('bhit', { x: e.x, y: e.y });
     if (e.chill > 0) { e.chill = 0; e.sleeping = false; }
     e.hp -= dmg; e.hitT = 0.15;
     if (e.junk && e.hp > 0 && Math.random() < 0.4) GT.bark(e, pick(GT.TXT.junkHit), 2.4);
@@ -1267,7 +1270,7 @@
       if (e.mission && GT.missions) GT.missions.onKill(e);
       return;
     }
-    A.sfx('hurt');
+    if (snd !== 'bullet') A.sfx('hurt');
     if (src === 'p' || src === 'car') {
       if (e.kind === 'civ') { if (Math.random() < 0.3) { e.state = 'fight'; e.hostile = true; GT.bark(e, pick(GT.TXT.barkHit), 2); } else { e.state = 'flee'; e.t = 5; e.fx = S.p.x; e.fy = S.p.y; GT.bark(e, pick(GT.TXT.barkFlee), 2); } }
       else if (e.kind === 'thug' || e.kind === 'security') e.state = 'fight';
@@ -1441,7 +1444,7 @@
         for (const e of S.peds) {
           if (e.dead) continue;
           if (Math.abs(e.x - b.x) < 6 && Math.abs(e.y - 8 - b.y) < 9) {
-            b.life = 0; GT.hurtPed(e, b.dmg, 'p', b.vx * 0.3, b.vy * 0.3); GT.puff(b.x, b.y, '#ffe060', 3, 50, 0.3, 1);
+            b.life = 0; GT.hurtPed(e, b.dmg, 'p', b.vx * 0.3, b.vy * 0.3, 'bullet'); GT.puff(b.x, b.y, '#ffe060', 3, 50, 0.3, 1);
             if (!e.hostile && e.kind !== 'cop' && e.kind !== 'me') GT.crime('assault', e.x, e.y, e); else if (e.kind === 'cop' || e.kind === 'me') GT.crime('copassault', e.x, e.y, e);
             break;
           }

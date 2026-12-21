@@ -125,7 +125,7 @@
       outro: [["piet", "Oké, oké! Ik dacht dat het een klantenkaart was! Tien ijsjes en de elfde is gratis! Ik ben ook maar een man met een belletje!"], ["mama", "Dank je, schat. Er ligt een broodje in de keuken. Van gisteren. Net als alles hier. Ik ook."], ["mama", "Oh, en er heeft een Rudi gebeld. Uit Tilly. Hij klonk als een man die ongelukkig is en dat lekker vindt."], ["ketser", "Tilly?"], ["mama", "Draag een muts. Het is er koud en de mensen zijn er hartelijk. Dat is erger."]],
     },
     {
-      id: 'm4', city: 'kets', start: 'station', giver: 'conducteur', title: 'Kruikenstad Roept', reward: 200,
+      id: 'm4', city: 'kets', start: 'station', giver: 'conducteur', title: 'Tilly Roept', reward: 200,
       intro: [["conducteur", "Meneer Ketser? Ik heb een kaartje voor u. Van een zekere Rudi Raaf. Betaald in pepernoten. Ik heb ze opgegeten. Gewogen, geteld en opgegeten. Dat is mijn werk."], ["ketser", "Wie is die Rudi?"], ["conducteur", "Ik ben conducteur, geen priester. Ik vraag niet wie iemand is. Ik vraag alleen wie betaald heeft. Dat was niemand. Hij gaf pepernoten."], ["conducteur", "Neem de trein naar Tilly. Of rij zelf, via de snelweg. De trein heeft vertraging. De snelweg ook. Het leven heeft vertraging."]],
       steps: [{ t: 'goto', city: 'tilly', at: 'theater', text: 'Reis naar Tilly en ga naar de Schouwburg', r: 36, hint: 'Via NS-station of de snelweg (noordkant)' }],
       outro: [["rudi", "Daar is ons talent. Ik hoorde u komen. Met mijn oren. Die werken nog. Mijn ziel niet, maar mijn oren wel."]],

@@ -82,6 +82,7 @@
   function buildAll() {
     Object.keys(GU).forEach((k) => { const g = GU[k]; def(k, k === 'shotgun' ? 2 : 3, () => { const j = J(); const crack = bq(bq(nz(0.12, g[0] * j), 'hp', 900), 'lp', 7500), body = sws(0.35, g[2] * j, g[3], g[4], g[5], 1), tail = sweep(nz(g[8], g[7] * 0.7), 'lp', (t) => 2600 * Math.exp(-t * 5) + 240, 0.7); return fit(sat(mix(g[8] + 0.05, [[crack, 0.9], [body, 0.9], [tail, 0.34, 0.01]]), 1.4), 0.9); }); });
     def('punch', 4, () => { const j = J(); return fit(mix(0.3, [[sws(0.25, 140 * j, 48, 0.03, 0.07, 1), 1], [bq(nz(0.1, 0.02), 'lp', 1100), 0.7], [bq(nz(0.03, 0.006), 'bp', 2400, 1), 0.3]]), 0.9); });
+    def('bhit', 4, () => { const j = J(); return fit(mix(0.16, [[sws(0.12, 130 * j, 62, 0.025, 0.03, 0.9, 0.002), 1], [bq(nz(0.08, 0.016, 0.002), 'lp', 1000), 0.55], [bq(nz(0.012, 0.003, 0.0008), 'bp', 2300, 1), 0.12, 0.004]]), 0.55); });   // dof 'tup' van een kogel in een lichaam: onopvallend
     def('hurt', 3, () => { const j = J(); return fit(vox(0.26, 200 * j, 130 * j, [[650, 7, 1], [1150, 8, 0.6], [2400, 8, 0.2]], 0.12), 0.9); });
     def('select', 4, (v) => fit(mix(0.09, [[sws(0.07, 520 + v * 45, 430, 0.012, 0.02, 1, 0.001), 1], [bq(nz(0.03, 0.006), 'lp', 2200), 0.25]]), 0.8));
     def('beep', 2, (v) => fit(bell(960 + v * 90, 0.16, { idx: 0.6, tau: 0.04 }), 0.8));
@@ -106,8 +107,8 @@
     def('door', 2, () => fit(mix(0.28, [[sws(0.22, 150, 55, 0.03, 0.05, 1), 1], [bq(nz(0.12, 0.025), 'lp', 600), 0.7], [bq(nz(0.012, 0.003), 'hp', 2500), 0.25, 0.015]]), 0.9));
     def('carDoor', 2, () => fit(mix(0.4, [[sws(0.3, 120, 45, 0.04, 0.09, 1), 1], [bq(nz(0.15, 0.05), 'lp', 500), 0.8], [bq(nz(0.012, 0.003), 'hp', 2500), 0.35, 0.06], [bq(nz(0.01, 0.003), 'bp', 3200, 2), 0.25, 0.1]]), 0.9));
     /* voetstappen per ondergrond: 6 varianten elk */
-    def('st_asph', 6, () => { const j = J(); return fit(mix(0.18, [[bq(nz(0.08, 0.006 * j), 'bp', 2200 * j, 0.9), 0.55], [bq(nz(0.1, 0.02), 'lp', 700), 0.55], [sws(0.09, 120, 70, 0.02, 0.025, 0.5), 0.5]]), 0.85); });
-    def('st_tile', 6, () => { const j = J(); return fit(mix(0.18, [[bq(nz(0.08, 0.005 * j), 'bp', 3000 * j, 1.1), 0.6], [bq(nz(0.09, 0.015), 'lp', 900), 0.4], [sws(0.08, 160, 95, 0.015, 0.02, 0.45), 0.5]]), 0.85); });
+    def('st_asph', 6, () => { const j = J(); return fit(mix(0.2, [[bq(nz(0.03, 0.006 * j, 0.0012), 'bp', 1700 * j, 0.8), 0.8], [sws(0.08, 270 * j, 150, 0.016, 0.022, 0.7, 0.002), 0.8], [bq(nz(0.1, 0.04, 0.008), 'lp', 1300), 0.2, 0.014], [bq(nz(0.02, 0.005, 0.001), 'bp', 2000, 0.9), 0.25, 0.085], [sws(0.05, 310 * j, 190, 0.012, 0.016, 0.4, 0.002), 0.3, 0.084]]), 0.5); });
+    def('st_tile', 6, () => { const j = J(); return fit(mix(0.2, [[bq(nz(0.028, 0.005 * j, 0.0012), 'bp', 2000 * j, 0.8), 0.85], [sws(0.07, 300 * j, 170, 0.014, 0.02, 0.6, 0.002), 0.75], [bq(nz(0.09, 0.035, 0.008), 'lp', 1400), 0.16, 0.012], [bq(nz(0.018, 0.004, 0.001), 'bp', 2300, 0.9), 0.25, 0.08], [sws(0.045, 340 * j, 210, 0.011, 0.014, 0.35, 0.002), 0.28, 0.079]]), 0.5); });
     def('st_grass', 6, () => { const j = J(); return fit(mix(0.26, [[bq(bq(bq(nz(0.22, 0.075 * j, 0.04), 'bp', 1050 * j, 0.6), 'hp', 380), 'lp', 2600), 0.85], [bq(lay(0.2, (t) => (rnd() < 0.014 ? wn() * Math.exp(-t / 0.09) : 0)), 'bp', 2200, 0.7), 0.1, 0.015], [sws(0.09, 85, 52, 0.02, 0.03, 0.22, 0.008), 0.22, 0.01]]), 0.3); });
     def('st_sand', 6, () => { const j = J(); return fit(mix(0.26, [[bq(bq(nz(0.2, 0.06 * j, 0.01), 'hp', 1400), 'lp', 6000), 0.7], [bq(lay(0.2, (t) => (rnd() < 0.02 ? wn() * Math.exp(-t / 0.08) : 0)), 'hp', 2500), 0.5]]), 0.75); });
     def('st_water', 4, () => { const j = J(); return fit(mix(0.4, [[sweep(nz(0.35, 0.1, 0.01), 'bp', (t) => 500 + 1500 * t, 1.2), 0.8], [sws(0.15, 380 * j, 900 * j, 0.05, 0.04, 0.5, 0.004), 0.5]]), 0.8); });
@@ -207,8 +208,8 @@
   }
   A.play = play;
 
-  const MAP = { shot: ['shot', 1.2], uzi: ['uzi', 1.09], shotgun: ['shotgun', 1.26], punch: ['punch', 1.66], hit: ['punch', 1.5], hurt: ['hurt', 0.97], cash: ['cash', 0.57], buy: ['buy', 0.49], bad: ['bad', 0.45], deny: ['bad', 0.42], ok: ['ok', 0.5], select: ['select', 1.4], beep: ['beep', 0.78], boom: ['boom', 0.96], horn: ['horn', 0.47], door: ['door', 1.5], carDoor: ['carDoor', 1.2], pickup: ['pickup', 0.58], gold: ['gold', 0.49], win: ['win', 0.48], lose: ['lose', 0.57], slot: ['slot', 1.26], rapMiss: ['rapMiss', 0.78], jump: ['jump', 0.84], land: ['land', 1.4], skid: ['skid', 0.5], smoke: ['smoke', 0.24], exhale: ['exhale', 0.48], cough: ['cough', 0.73], eat: ['eat', 0.54], klapper: ['klapper', 0.64], rpg: ['rpg', 0.85], chill: ['chill', 0.48], snore: ['snore', 0.4], bell: ['bell', 0.5], tape: ['tape', 0.75], dig: ['dig', 0.57] };
-  const GAP = { shot: 0.06, uzi: 0.05, shotgun: 0.12, punch: 0.09, hit: 0.09, hurt: 0.15, cash: 0.08, bad: 0.2, deny: 0.2, ok: 0.15, select: 0.04, crash: 0.12, boom: 0.25, horn: 0.3, door: 0.15, carDoor: 0.15, pickup: 0.08, gold: 0.1, win: 0.5, lose: 0.5, slot: 0.07, beep: 0.05, rapHit: 0.03, rapMiss: 0.1, blip: 0.045, jump: 0.2, land: 0.15, skid: 0.5, smoke: 0.6, exhale: 0.6, cough: 0.5, eat: 0.3, klapper: 0.4, rpg: 0.3, snore: 1, bell: 0.3, buy: 0.2, tape: 0.3 };
+  const MAP = { shot: ['shot', 1.2], uzi: ['uzi', 1.09], shotgun: ['shotgun', 1.26], punch: ['punch', 1.66], hit: ['punch', 1.5], hurt: ['hurt', 0.97], bhit: ['bhit', 0.8], cash: ['cash', 0.57], buy: ['buy', 0.49], bad: ['bad', 0.45], deny: ['bad', 0.42], ok: ['ok', 0.5], select: ['select', 1.4], beep: ['beep', 0.78], boom: ['boom', 0.96], horn: ['horn', 0.47], door: ['door', 1.5], carDoor: ['carDoor', 1.2], pickup: ['pickup', 0.58], gold: ['gold', 0.49], win: ['win', 0.48], lose: ['lose', 0.57], slot: ['slot', 1.26], rapMiss: ['rapMiss', 0.78], jump: ['jump', 0.84], land: ['land', 1.4], skid: ['skid', 0.5], smoke: ['smoke', 0.24], exhale: ['exhale', 0.48], cough: ['cough', 0.73], eat: ['eat', 0.54], klapper: ['klapper', 0.64], rpg: ['rpg', 0.85], chill: ['chill', 0.48], snore: ['snore', 0.4], bell: ['bell', 0.5], tape: ['tape', 0.75], dig: ['dig', 0.57] };
+  const GAP = { shot: 0.06, uzi: 0.05, shotgun: 0.12, punch: 0.09, hit: 0.09, hurt: 0.15, bhit: 0.08, cash: 0.08, bad: 0.2, deny: 0.2, ok: 0.15, select: 0.04, crash: 0.12, boom: 0.25, horn: 0.3, door: 0.15, carDoor: 0.15, pickup: 0.08, gold: 0.1, win: 0.5, lose: 0.5, slot: 0.07, beep: 0.05, rapHit: 0.03, rapMiss: 0.1, blip: 0.045, jump: 0.2, land: 0.15, skid: 0.5, smoke: 0.6, exhale: 0.6, cough: 0.5, eat: 0.3, klapper: 0.4, rpg: 0.3, snore: 1, bell: 0.3, buy: 0.2, tape: 0.3 };
   const VIP = { boom: 1, win: 1, lose: 1, crash: 1, shotgun: 1, hurt: 1, bad: 1, ok: 1, buy: 1 };
   /* o = {x,y} (positie in de wereld: afstand + stereo), {v} = volumefactor, {i} = hevigheid, {lane,perfect} voor rapHit */
   A.sfx = function (name, o) {
@@ -381,7 +382,7 @@
   function step(x, y, own, sprint) {
     const P = GT.S.p, d = own ? 0 : Math.hypot(x - P.x, y - P.y); let g = own ? (sprint ? 0.62 : 0.5) : 0.2 * Math.pow(clamp01(1 - d / 150), 1.5); if (g < 0.008) return;
     Amb.ps = -Amb.ps || 1;
-    const sf = surf(x, y); g *= sf === 'grass' ? 0.5 : sf === 'sand' ? 0.8 : 1;
+    const sf = surf(x, y); g *= sf === 'grass' ? 0.4 : sf === 'sand' ? 0.8 : (sf === 'asph' || sf === 'tile') ? 0.45 : 1;
     play('st_' + sf, { g, rate: 0.93 + rnd() * 0.14 + (sprint ? 0.05 : 0), pan: own ? 0.1 * Amb.ps : Math.max(-0.8, Math.min(0.8, (x - P.x) / 160)), lp: own ? 0 : 3500 });
   }
   A.update = function (dt) {

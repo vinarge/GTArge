@@ -269,10 +269,9 @@
     S.state = 'shop'; show('ending');
     $('endText').innerHTML = GT.ENDING.map((t, i) => (i === 0 ? '<h2>' + esc(t) + '</h2>' : '<p>' + esc(t) + '</p>')).join('') + '<p class="stat">Kills: ' + S.stats.kills + ' - Aangehouden: ' + S.stats.busted + ' - KO: ' + S.stats.wasted + ' - Geld: $' + S.money + '</p>';
   };
-  const outLabel = () => 'Randen: ' + (GT.r3d && GT.r3d.outline === false ? 'uit' : 'aan');
   const camLabel = () => 'Camera: ' + (GT.r3d && GT.r3d.camMode === 'schuin' ? 'schuin' : GT.r3d && GT.r3d.camMode === 'derde' ? 'third-person' : 'recht');
   function pause(on) {
-    if (on) { S.state = 'paused'; show('pause'); $('btnCam').textContent = camLabel(); $('btnOutline').textContent = outLabel(); if (GT._fsLabel) GT._fsLabel(); $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); }
+    if (on) { S.state = 'paused'; show('pause'); $('btnCam').textContent = camLabel(); if (GT._fsLabel) GT._fsLabel(); $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); }
     else { hide('pause'); S.state = 'play'; }
   }
   UI.title = function () {
@@ -371,7 +370,6 @@
     $('btnSave').onclick = () => { GT.save(); UI.toast('Spel opgeslagen.', 1500); };
     $('btnSound').onclick = () => { A.setMuted(!A.muted); $('btnSound').textContent = 'Geluid: ' + (A.muted ? 'uit' : 'aan'); };
     $('btnHelp2').onclick = () => show('help');
-    $('btnOutline').onclick = () => { if (GT.r3d) { GT.r3d.outline = GT.r3d.outline === false; try { localStorage.setItem('gtarge.outline', GT.r3d.outline ? '1' : '0'); } catch (e) {} $('btnOutline').textContent = outLabel(); } };
     $('btnCam').onclick = () => { if (GT.r3d && GT.r3d.setCam) { GT.r3d.setCam(GT.r3d.camMode === 'recht' ? 'schuin' : GT.r3d.camMode === 'schuin' ? 'derde' : 'recht'); $('btnCam').textContent = camLabel(); } };
     $('btnRadio').onclick = () => { GT.radio.panel(); show('radioPanel'); };
     $('btnRadioOn').onclick = () => { if (!(S.p && S.p.car)) return; GT.radio.toggle(); GT.radio.panel(); };
