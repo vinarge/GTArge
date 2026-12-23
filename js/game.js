@@ -21,7 +21,7 @@
       cur: 'fist', wep: { fist: 1 }, ammo: {}, stats: { fat: 22, muscle: 20, kills: 0, wasted: 0, busted: 0 },
       outfit: 0, owned: { 0: 1 }, hood: true, hairStyle: 'short', hairCol: '#1a1410',
       mIdx: 0, mission: null, unlocked: { kets: true, tilly: false, eindje: false },
-      collected: { kets: [], tilly: [], eindje: [] }, bonus: {}, tracks: {}, finished: false,
+      collected: { kets: [], tilly: [], eindje: [] }, bonus: {}, tracks: {}, finished: false, garage: { kets: null, tilly: null, eindje: null },
       cars: [], peds: [], bullets: [], pickups: [], parts: [], floats: [], npcs: [],
       cam: { x: 0, y: 0 }, shake: 0, time: 0, state: 'play', prompt: '', act: null, nid: 1, flash: 0,
       p: null, lastSave: 0, atkHeld: 0, exitMsgT: 0, gunT: 0,
@@ -104,7 +104,7 @@
   function look() {
     const base = GT.CAST.ketser.look, o = GT.OUTFITS[S.outfit];
     const f = S.stats.fat;
-    const l = { skin: base.skin, hair: S.hairCol, style: S.hood ? 'hood' : S.hairStyle, shirt: o.shirt, pants: o.pants, shoes: base.shoes, acc: base.acc, fat: f < 35 ? 0 : f < 65 ? 1 : 2 };
+    const l = { skin: base.skin, hair: S.hairCol, style: S.hood ? 'hood' : S.hairStyle, shirt: o.shirt, pants: o.pants, shoes: base.shoes, acc: base.acc, hoodie: !!o.hoodie, fat: f < 35 ? 0 : f < 65 ? 1 : 2 };
     return l;
   }
   GT.playerLook = look;
@@ -132,9 +132,9 @@
   };
   GT.save = function () {
     if (!S.p || GT._demo) return;   // demo-wereld van het titelscherm schrijft nooit over je opslag heen
-    const keep = ['city', 't', 'day', 'money', 'cur', 'wep', 'ammo', 'stats', 'outfit', 'owned', 'hood', 'hairStyle', 'hairCol', 'mIdx', 'unlocked', 'collected', 'bonus', 'tracks', 'finished', 'inv', 'item', 'rpgFound'];
+    const keep = ['city', 't', 'day', 'money', 'cur', 'wep', 'ammo', 'stats', 'outfit', 'owned', 'hood', 'hairStyle', 'hairCol', 'mIdx', 'unlocked', 'collected', 'bonus', 'tracks', 'finished', 'inv', 'item', 'rpgFound', 'garage'];
     const o = {}; keep.forEach((k) => (o[k] = S[k]));
-    o.v = 1; GT.store.set('save', o);
+    o.v = 2; GT.store.set('save', o);
   };
   GT.hasSave = () => !!GT.store.get('save', null);
   GT.loadGame = function () {
@@ -142,6 +142,7 @@
     Object.keys(S).forEach((k) => delete S[k]);
     Object.assign(S, fresh(), o);
     S.look = look;
+    if ((o.v || 1) < 2 && S.mIdx > 3) S.mIdx++;   // v2: extra missie 'Sleep Het Weg' op plek 4 (na IJsco-Run)
     GT.loadCity(S.city, 'save');
     S.tracks = S.tracks || {};
     toast('Spel geladen. Je bent terug in ' + S.M.name + '. Niemand heeft je gemist.', 3000);
@@ -156,7 +157,8 @@
     if (GT.extras) GT.extras.droomSpot(M, id);
     // eerst jouw eigen hatchback thuis (hoort altijd te staan), dan de bijzondere wagens, dan de rest: wat op een ander voertuig zou komen te staan wordt overgeslagen
     if ((how === 'start' || how === 'save') && id === 'kets') GT.spawnCar('hatch', '#3a7bd5', M.pois.home.x + 56, M.pois.home.y + 28, 0, { parked: true, free: true });
-    const pk = M.parked.filter((c) => !(c.type === 'droom' && carKeep && carKeep.car && carKeep.car.type === 'droom'));
+    // zeldzame wagens die in een garagebox staan, staan niet ook nog eens buiten; wat je net over de weg meebrengt ook niet
+    const pk = M.parked.filter((c) => !((c.type === 'droom' || c.type === 'hover') && ((carKeep && carKeep.car && carKeep.car.type === c.type) || GT.garageHas(c.type))));
     pk.filter((c) => c.type === 'droom' || c.type === 'hover').forEach((c) => GT.spawnCar(c.type, c.color, c.x, c.y, c.ang, { parked: true, free: true }));
     pk.filter((c) => c.type !== 'droom' && c.type !== 'hover').forEach((c) => GT.spawnCar(c.type, c.color, c.x, c.y, c.ang, { parked: true, guard: true }));
     M.collect.forEach((c) => { if (!S.collected[id].includes(c.id)) S.pickups.push({ x: c.x, y: c.y, kind: 'gold', cid: c.id, t: Math.random() * 6 }); });
@@ -172,7 +174,7 @@
       mx.fillStyle = t === TL.ROAD ? '#58535f' : t === TL.WALK ? '#c9b99c' : t === TL.SAND ? '#e8d49b' : t === TL.WATER ? '#2f8f9f' : t === TL.BRICK ? '#b4684a' : t === TL.ASPH ? '#6a6672' : '#5f9a3a';
       mx.fillRect(x, y, 1, 1);
     }
-    M.blds.forEach((b) => { mx.fillStyle = b.poi && GT.SHOPS[b.poi] ? '#e8a23a' : '#b86a58'; mx.fillRect(b.bx, b.by, b.bw, b.bh); });
+    M.blds.forEach((b) => { mx.fillStyle = b.poi === 'garagebox' ? '#7fa8e8' : b.poi && GT.SHOPS[b.poi] ? '#e8a23a' : '#b86a58'; mx.fillRect(b.bx, b.by, b.bw, b.bh); });
     M.mini = mc;
     let sx, sy;
     const poi = (k) => M.pois[k];
@@ -575,7 +577,7 @@
   function carVsCars(c, dt) {
     const Dc = GT.CARS[c.type]; if (!Dc) return;
     for (const o of S.cars) {
-      if (o === c || o.rm) continue;
+      if (o === c || o.rm || o.towBy === c || c.towBy === o) continue;
       const Do = GT.CARS[o.type]; if (!Do) continue;
       if (Math.abs(o.x - c.x) > (Dc.l + Do.l) * 0.5 + 2 || Math.abs(o.y - c.y) > (Dc.l + Do.l) * 0.5 + 2) continue;
       const h = obbHit(c, Dc, o, Do); if (!h) continue;
@@ -651,7 +653,7 @@
       for (let i = 0; i < n; i++) {
         const a = cars[i]; if (a.rm) continue; const Da = GT.CARS[a.type]; if (!Da) continue;
         for (let j = i + 1; j < n; j++) {
-          const b = cars[j]; if (b.rm) continue; const Db = GT.CARS[b.type]; if (!Db) continue;
+          const b = cars[j]; if (b.rm || a.towBy === b || b.towBy === a) continue; const Db = GT.CARS[b.type]; if (!Db) continue;
           if (Math.abs(a.x - b.x) > (Da.l + Db.l) * 0.5 + 2 || Math.abs(a.y - b.y) > (Da.l + Db.l) * 0.5 + 2) continue;
           const h = obbHit(a, Da, b, Db, 0, 1); if (!h || h[2] < 0.005) continue;
           separatePair(a, Da, b, Db, h); any = true;
@@ -664,11 +666,11 @@
     for (let i = 0; i < n; i++) {
       const a = cars[i]; if (a.rm) continue; const Da = GT.CARS[a.type]; if (!Da) continue;
       for (let j = i + 1; j < n; j++) {
-        const b = cars[j]; if (b.rm) continue; const Db = GT.CARS[b.type]; if (!Db) continue;
+        const b = cars[j]; if (b.rm || a.towBy === b || b.towBy === a) continue; const Db = GT.CARS[b.type]; if (!Db) continue;
         if (Math.abs(a.x - b.x) > (Da.l + Db.l) * 0.5 + 2 || Math.abs(a.y - b.y) > (Da.l + Db.l) * 0.5 + 2) continue;
         const h = obbHit(a, Da, b, Db, 0, 1); if (!h || h[2] < 0.15) continue;
         a.ovT = a._ovP + dt; b.ovT = b._ovP + dt;
-        const rank = (c) => c.driver === 'player' ? 9 : c.mission ? 8 : (c.ai && c.ai.mode === 'chase') ? 7 : c.parked ? 4 : isRail(c) ? 3 : c.wreck ? 1 : 2;
+        const rank = (c) => c.driver === 'player' ? 9 : c.mission || c.towBy ? 8 : (c.ai && c.ai.mode === 'chase') ? 7 : c.parked ? 4 : isRail(c) ? 3 : c.wreck ? 1 : 2;
         const v = rank(a) <= rank(b) ? a : b;
         if (v.ovT > 0.6 && rank(v) < 7) { v.rm = true; if (GT.dbgOv) GT.dbgOv.rm++; }
       }
@@ -680,7 +682,7 @@
   function updateCar(c, dt) {
     c.hitT = Math.max(0, c.hitT - dt);
     if (c.wh > 0 && c.driver !== 'player') c.wh = Math.max(0, c.wh - dt * 3);
-    if (c.wreck) { c.sp *= 0.9; c.ud += dt; if (c.ud > 25) c.rm = true; return; }
+    if (c.wreck) { c.sp *= 0.9; c.ud += dt; if (c.towBy) c.ud = 0; if (c.ud > 25) c.rm = true; return; }
     const D = GT.CARS[c.type];
     if (c.hp <= 0) { explodeCar(c); return; }
     if (c.burnT > 0) {   // brandende auto: vlammen, schade, uiteindelijk een knal (en zo springt het vuur over op de volgende)
@@ -761,6 +763,7 @@
     }
     if (carCollideWorld(c, ox, oy, dt) && D.hover) { c.hvx = 0; c.hvy = 0; }
     carVsCars(c, dt);
+    if (c.tow) towStep(c, ox, oy, dt, dAng);
     // aanrijden voetgangers
     if (Math.abs(c.sp) > RUNOVER_SP) for (const e of S.peds) {
       if (e.dead || e.inCar || e.rm || e.hitT > 0.06) continue;
@@ -768,7 +771,7 @@
       const lc = carLoc(c, e.x, e.y);
       if (Math.abs(lc[0]) < D.l * 0.5 + 2.5 && Math.abs(lc[1]) < D.w * 0.5 + 3.5 && GT.airZ(e) < 6) {
         const was = e.hp, dr = c.sp >= 0 ? 1 : -1; GT.hurtPed(e, Math.abs(c.sp) * 0.55, 'car', Math.cos(c.ang) * 90 * dr, Math.sin(c.ang) * 90 * dr);
-        A.sfx('punch', { x: e.x, y: e.y }); GT.puff(e.x, e.y - 8, '#ffe060', 5, 60, 0.4, 1);
+        GT.puff(e.x, e.y - 8, '#ffe060', 5, 60, 0.4, 1);
         if (e.hp <= 0 && was > 0) GT.crime('runover', e.x, e.y, e);
         c.sp *= 0.94;
       }
@@ -891,6 +894,7 @@
   }
   function explodeCar(c) {
     c.wreck = true; c.hp = 0; c.ud = 0; c.col = '#2b2b30'; c.driver = c.driver === 'player' ? null : c.driver; c.ai = null; c.siren = false;
+    if (c.tow) towRelease(c, true);
     GT.explode(c.x, c.y);
     if (S.p.car === c) { S.p.car = null; A.setEngine(false); S.p.x = c.x + 14; S.p.y = c.y + 6; GT.hurtPlayer(35, 'boom'); }
     if (c.mission && GT.missions) GT.missions.onCarLost(c);
@@ -950,11 +954,11 @@
   GT.setWanted = function (l) { S.wanted = l; S.heat = LEVELS[l]; S.wantedT = 0; };
 
   /* ---------- speler ---------- */
-  GT.hurtPlayer = function (d, src) {
+  GT.hurtPlayer = function (d, src, kind) {
     const p = S.p; if (S.state !== 'play') return;
     if (p.hurtT > 0 && src !== 'boom') return;
     let abs = Math.min(S.p.armor, d * 0.6); p.armor -= abs; p.hp -= d - abs; p.hurtT = 0.35;
-    A.sfx(src === 'bullet' ? 'bhit' : 'hurt'); S.shake = Math.max(S.shake, 3);
+    A.impact(src === 'bullet' ? 'shot' : src === 'car' ? 'run' : src === 'boom' ? 'burn' : (kind || 'slag'), null); S.shake = Math.max(S.shake, 3);   // zelf geraakt: geluid van de klap + een mannenstem
     GT.puff(p.x, p.y - 10, '#ffffff', 4, 40, 0.3, 1);
     if (p.hp <= 0) GT.wasted();
   };
@@ -1031,7 +1035,7 @@
     const p = S.p, dx = v.x - p.x, dy = v.y - p.y, d = Math.hypot(dx, dy) || 1, fx = dx / d, fy = dy / d;
     const cr = { v, t: 0, dur: 2.7, nt: 0.5, fx, fy, ang: Math.atan2(fy, fx), hp0: p.hp, n: 0 };
     p.crab = cr; v.crab = cr; p.fx = fx; p.fy = fy; p.dir = dirOf(fx, fy); p.atkT = 0; p.cd = 99;
-    A.sfx('hit', { x: v.x, y: v.y }); GT.puff(v.x, v.y - 8, '#ffe060', 6, 60, 0.35, 1);
+    A.impact('kick', v); GT.puff(v.x, v.y - 8, '#ffe060', 6, 60, 0.35, 1);
     if (v.kind === 'cop' || v.kind === 'me') GT.crime('copassault', v.x, v.y, v); else if (!v.hostile) GT.crime('assault', v.x, v.y, v);
   }
   function endCrab() {
@@ -1042,13 +1046,13 @@
   function updateCrab(dt) {
     const p = S.p, cr = p.crab, v = cr.v;
     if (!v || v.dead || v.rm || p.hp <= 0 || p.hp < cr.hp0 - 4) { endCrab(); return; }
-    cr.t += dt; p.fx = cr.fx; p.fy = cr.fy; p.dir = dirOf(cr.fx, cr.fy); p.anim = 0;
+    cr.t += dt; p.fx = -cr.fx; p.fy = -cr.fy; p.dir = dirOf(p.fx, p.fy); p.anim = 0;   // jij kijkt naar zijn voeten
     v.poseAng = cr.ang;
-    moveEnt(p, (v.x - cr.fx * 3 - p.x) * 9, (v.y - cr.fy * 3 - p.y) * 9, dt, 4.5);
+    moveEnt(p, (v.x + cr.fx * 7.2 - p.x) * 9, (v.y + cr.fy * 7.2 - p.y) * 9, dt, 4.5);   // je zit/staat op zijn onderrug
     while (cr.t >= cr.nt && cr.t < cr.dur) {
       cr.nt += 0.5; cr.n++;
       const dmg = Math.min(Math.max(0, v.hp - 1), v.maxHp * 0.16); v.hp -= dmg; v.hitT = 0.15;
-      A.sfx('hurt', { x: v.x, y: v.y }); GT.puff(v.x, v.y - 6, '#ffe060', 3, 40, 0.3, 1); S.shake = Math.max(S.shake, 1.5);
+      A.impact('crab', v, { v: 0.8 }); GT.puff(v.x, v.y - 6, '#ffe060', 3, 40, 0.3, 1); S.shake = Math.max(S.shake, 1.5);
       if (cr.n === 1 || cr.n === 3) GT.bark(v, pick(GT.TXT.crabBark), 1.5);
     }
     if (cr.t >= cr.dur) endCrab();
@@ -1067,13 +1071,13 @@
     p.fx = dx / d; p.fy = dy / d; p.dir = dirOf(p.fx, p.fy);
     GT.bark(p, 'Ik pak je bij je oor', 2.2);
     p.ear = { v, t: 0 }; v.earBy = p.ear; v.stunT = 0; v.state = v.state === 'sit' ? 'walk' : v.state; v.smk = 0;
-    A.sfx('hurt', { x: v.x, y: v.y, v: 0.5 });
+    A.impact('ear', v, { v: 0.7 });
     if (v.kind === 'cop' || v.kind === 'me') GT.crime('copassault', v.x, v.y, v); else if (!v.hostile) GT.crime('assault', v.x, v.y, v);
   }
   function releaseEar() {
     const p = S.p, er = p.ear; if (!er) return;
     const v = er.v; p.ear = null;
-    if (v) { v.earBy = null; v.poseAng = null; v.stunT = 0.3; if (!v.dead) { A.sfx('hurt', { x: v.x, y: v.y }); pedReact(v, 'Au, vuile kutlul!', false); } }
+    if (v) { v.earBy = null; v.poseAng = null; v.stunT = 0.3; if (!v.dead) { A.impact('ear', v); pedReact(v, 'Au, vuile kutlul!', false); } }
   }
   function updateEar(dt) {
     const p = S.p, er = p.ear, v = er.v;
@@ -1083,6 +1087,28 @@
     const dx = qx - v.x, dy = qy - v.y, d = Math.hypot(dx, dy);
     if (d > 0.8) { const sp = Math.min(d / dt, 140); moveEnt(v, dx / d * sp, dy / d * sp, dt, 3.6); if (d > 2) v.anim += dt * 8; }
     v.poseAng = Math.atan2(p.y - v.y, p.x - v.x) + Math.PI / 2;
+  }
+  /* de eigenlijke klap of trap (wordt een fractie na het begin van de animatie uitgedeeld, als de voet/vuist er is) */
+  function doMelee(mk, n) {
+    const p = S.p, wd = WEAPONS.fist, mv = MOVES[mk], kick = mk.charAt(0) === 'k';
+    let hit = false;
+    const px = p.x + p.fx * mv.reach, py = p.y - 6 + p.fy * (mv.reach - 3);
+    const base = wd.dmg * (1 + S.stats.muscle / 100 * 0.9);
+    S.peds.forEach((e) => {
+      if (e.dead || e.crab || e.earBy) return;
+      if (dist(e.x, e.y - 6, px, py) < mv.rad) {
+        hit = true;
+        // eerste klap telt vol; de rest van de combo is een stuk zachter en maakt het slachtoffer nooit af, zodat de Boston crab altijd nog kan
+        let dmg = base * mv.mul; if (n >= 1) dmg = Math.min(dmg, Math.max(0, e.hp - 2));
+        GT.hurtPed(e, dmg, 'p', p.fx * mv.kb, p.fy * mv.kb, kick ? 'kick' : mk === 'pl' ? 'slap' : 'punch'); GT.puff(e.x, e.y - (kick ? 6 : 10), '#ffe060', kick ? 6 : 4, 50, 0.3, 1);
+        if (!e.mission && !e.dead) {
+          e.stunT = 0.62;   // even beduusd: blijft binnen bereik voor de volgende klap
+          if (kick) { e.kickT = 0.6; e.kv = [p.fx * 55, p.fy * 55]; e.poseAng = Math.atan2(p.fy, p.fx); e._kp = true; }   // schop onder de kont: draait zich om, sprint naar voren
+        }
+        if (e.kind === 'cop' || e.kind === 'me') GT.crime('copassault', e.x, e.y, e); else if (!e.hostile) GT.crime('assault', e.x, e.y, e);
+      }
+    });
+    if (hit) { p.combo = n + 1; p.comboT = 1.05; } else { p.combo = 0; p.comboT = 0; }
   }
   function attack() {
     const p = S.p, wd = WEAPONS[S.cur];
@@ -1096,22 +1122,12 @@
         n = 0;
       }
       const mk = COMBO[n], mv = MOVES[mk], kick = mk.charAt(0) === 'k';
-      p.atkK = mk; p.atkDur = mv.dur; p.atkT = mv.dur; A.sfx(kick ? 'hit' : 'punch');
-      let hit = false;
-      const px = p.x + p.fx * mv.reach, py = p.y - 6 + p.fy * (mv.reach - 3);
-      const base = wd.dmg * (1 + S.stats.muscle / 100 * 0.9);
-      S.peds.forEach((e) => {
-        if (e.dead || e.crab || e.earBy) return;
-        if (dist(e.x, e.y - 6, px, py) < mv.rad) {
-          hit = true;
-          // eerste klap telt vol; de rest van de combo is een stuk zachter en maakt het slachtoffer nooit af, zodat de Boston crab altijd nog kan
-          let dmg = base * mv.mul; if (n >= 1) dmg = Math.min(dmg, Math.max(0, e.hp - 2));
-          GT.hurtPed(e, dmg, 'p', p.fx * mv.kb, p.fy * mv.kb); GT.puff(e.x, e.y - 10, '#ffe060', kick ? 6 : 4, 50, 0.3, 1);
-          if (!e.mission && !e.dead) e.stunT = 0.62;   // even beduusd: blijft binnen bereik voor de volgende klap
-          if (e.kind === 'cop' || e.kind === 'me') GT.crime('copassault', e.x, e.y, e); else if (!e.hostile) GT.crime('assault', e.x, e.y, e);
-        }
-      });
-      if (hit) { p.combo = n + 1; p.comboT = 1.05; } else { p.combo = 0; p.comboT = 0; }
+      p.atkK = mk; p.atkDur = mv.dur; p.atkT = mv.dur; A.sfx('whoosh');
+      // de klap/trap landt pas als de voet of vuist er is (zelfde moment als de animatie); eerst een uitvalspas naar het dichtstbijzijnde slachtoffer
+      let tv = null, bd = 1e9; const px = p.x + p.fx * mv.reach, py = p.y - 6 + p.fy * (mv.reach - 3);
+      for (const e of S.peds) { if (e.dead || e.crab || e.earBy || e.inCar || e.rm) continue; const d = dist(e.x, e.y - 6, px, py); if (d < mv.rad && d < bd) { bd = d; tv = e; } }
+      if (tv) { const dx = tv.x - p.x, dy = tv.y - p.y, dd = Math.hypot(dx, dy) || 1; p.fx = dx / dd; p.fy = dy / dd; p.dir = dirOf(p.fx, p.fy); p.lunge = { v: tv, t: 0.16 }; }
+      p.mel = { mk, n, t: kick ? 0.17 : 0.075 };
       p.cd = mv.rate;
     } else {
       if ((S.ammo[S.cur] || 0) <= 0) { A.sfx('beep'); p.cd = 0.3; toast('Geen kogels meer. Je staat er als een idioot bij. Ammu-Piet heeft meer.', 1800); return; }
@@ -1148,6 +1164,7 @@
       if (c.ai && c.ai.mode !== 'chase' && c.driver === 'ai') { const e = GT.spawnPed('civ', c.x + 12, c.y + 6, { state: 'flee' }); GT.bark(e, pick(GT.TXT.barkCarjack), 2.5); GT.crime('carjack', c.x, c.y); }
       else if (c.ai && c.ai.mode === 'chase') GT.crime('carjack', c.x, c.y);
     }
+    if (c.towBy) towRelease(c.towBy, true);
     c.driver = 'player'; c.ai = null; c.parked = false; c.siren = false; p.car = c; c.sp = Math.max(0, c.sp * 0.3);
     A.sfx('door'); GT.missions && GT.missions.onEnterCar(c);
     GT.ui && GT.ui.carName(c.name || GT.CARS[c.type].n);
@@ -1162,15 +1179,102 @@
     p.x = c.x + ok[0]; p.y = c.y + ok[1] + 4; c.driver = null; p.car = null; A.setEngine(false); A.sfx('door');
   }
 
+  /* ---------- tractor: een voertuig aanhaken en slepen ----------
+     Haakpunt achter de tractor; wat daar stilstaat kan met ACTIE worden aangehaakt, blijft dan via een trekstang vastzitten
+     (volgt als een aanhanger, ook achteruit) tot je met ACTIE weer loskoppelt. */
+  const TGAP = 6, THITCH = 1.5;
+  const tName = (o) => o.name || GT.CARS[o.type].n;
+  function hitchPt(c) { const d = GT.CARS[c.type].l / 2 + THITCH; return [c.x - Math.cos(c.ang) * d, c.y - Math.sin(c.ang) * d]; }
+  function towCandidate(c) {
+    if (c.type !== 'tractor' || c.tow || c.wreck) return null;
+    const h = hitchPt(c); let best = null, bd = 9.5;
+    for (const o of S.cars) {
+      if (o === c || o.rm || o.towBy || o.tow || o.driver || o.ai) continue;
+      const d = GT.carEdgeDist(o, h[0], h[1]);
+      if (o.noHook) { if (d > 22) o.noHook = false; continue; }   // net losgekoppeld: pas weer aan te haken als je er even van weg bent geweest
+      if (d < bd) { bd = d; best = o; }
+    }
+    return best;
+  }
+  function towAttach(c, o) {
+    const Dt = GT.CARS[o.type], h = hitchPt(c), cs = Math.cos(o.ang), sn = Math.sin(o.ang);
+    const df = Math.hypot(o.x + cs * Dt.l / 2 - h[0], o.y + sn * Dt.l / 2 - h[1]), db = Math.hypot(o.x - cs * Dt.l / 2 - h[0], o.y - sn * Dt.l / 2 - h[1]);
+    o.towEnd = df <= db ? 1 : -1; o.towBy = c; o.sp = 0; o.sl = 0; c.tow = { car: o, k: 0, blockT: 0 };
+    A.sfx('door'); A.sfx('select'); toast('Aangehaakt: ' + tName(o) + '. ACTIE = loskoppelen.', 2400);
+  }
+  function towRelease(c, quiet) {
+    const t = c.tow; if (!t) return; const o = t.car;
+    c.tow = null; if (o) { o.towBy = null; o.towEnd = 0; o.noHook = true; o.sp = 0; o.sl = 0; }
+    if (!quiet) { A.sfx('door'); toast('Losgekoppeld: ' + (o ? tName(o) : 'sleep'), 1800); }
+  }
+  GT.towRelease = towRelease;
+  function towStep(c, ox, oy, dt, dAng) {
+    const t = c.tow, o = t.car;
+    if (!o || o.rm || !S.cars.includes(o)) { c.tow = null; if (o) { o.towBy = null; } return; }
+    const Dt = GT.CARS[o.type], want = TGAP + Dt.l / 2, e = o.towEnd || 1;
+    // richting van de haak naar het midden van het gesleepte voertuig (achteraan) en de bijbehorende stand
+    let h = hitchPt(c), ux = o.x - h[0], uy = o.y - h[1], m = Math.hypot(ux, uy);
+    if (m < 0.001) { ux = -Math.cos(c.ang); uy = -Math.sin(c.ang); m = 1; }
+    // niet verder inklappen dan ~70 graden (de aanhanger zou door de tractor heen draaien): dan draait de tractor niet verder die kant op
+    const rel = GT.angDiff(c.ang + Math.PI, Math.atan2(uy, ux));
+    if (Math.abs(rel) > 1.2 && rel * (dAng || 0) < 0) { c.ang -= dAng; h = hitchPt(c); ux = o.x - h[0]; uy = o.y - h[1]; m = Math.hypot(ux, uy) || 1; }
+    ux /= m; uy /= m;
+    const tgt = e > 0 ? Math.atan2(-uy, -ux) : Math.atan2(uy, ux);
+    t.k = Math.min(1, t.k + dt * 3.2);   // zacht aantrekken zodat aanhaken niet 'knalt'
+    const nang = o.ang + GT.angDiff(o.ang, tgt) * Math.min(1, dt * 9 * (0.35 + 0.65 * t.k));
+    const nx = h[0] - e * Math.cos(nang) * want, ny = h[1] - e * Math.sin(nang) * want;
+    const k = t.k * t.k * (3 - 2 * t.k), px = o.x + (nx - o.x) * Math.max(k, 0.12), py = o.y + (ny - o.y) * Math.max(k, 0.12);
+    if (carProbesFree(Dt, px, py, nang) || t.k < 1) { o.x = px; o.y = py; o.ang = nang; t.blockT = 0; }
+    else {   // klem: de tractor kan niet verder (muur achter de aanhanger)
+      c.x = ox; c.y = oy; c.sp *= 0.3; S.p.x = c.x; S.p.y = c.y; t.blockT += dt;
+      if (t.blockT > 1.5) { towRelease(c); toast('De trekstang klemt tegen een obstakel: losgekoppeld.', 2200); }
+    }
+    o.sp = 0; o.sl = 0;
+  }
+
+  /* ---------- garagebox: per stad plek voor 1 voertuig, bewaard in je savegame ---------- */
+  const gName = (g) => g.name || GT.CARS[g.type].n;
+  GT.garageHas = (type) => { const g = S.garage; return !!g && Object.keys(g).some((k) => g[k] && g[k].type === type); };
+  function garageStore(c) {
+    const p = S.p, M = S.M, gp = M.pois.garagebox; if (!gp || p.car !== c) return;
+    if (c.mission || c.wreck) { toast(c.wreck ? 'Een wrak past niet in de garagebox.' : 'Deze auto is nodig voor je missie, die kan niet de garage in.', 2200); return; }
+    S.garage = S.garage || {}; const old = S.garage[S.city];
+    S.garage[S.city] = { type: c.type, col: c.col, name: c.name || null };
+    p.car = null; c.driver = null; A.setEngine(false); S.cars = S.cars.filter((o) => o !== c);
+    p.x = gp.x; p.y = gp.y + 6; p.fy = 1; p.fx = 0; p.dir = 'd';
+    A.sfx('door'); for (let i = 0; i < 4; i++) GT.puff(gp.x + rand(-14, 14), gp.y - 6, '#cfd3da', 3, 24, 0.5, 1);
+    if (old) {   // wisselen: wat er stond komt eruit en staat voor de deur
+      const sp = GT.spawnCar(old.type, old.col, gp.x, gp.y + 22, Math.PI / 2, { free: true }); if (old.name) sp.name = old.name;
+      toast('Gestald: ' + gName(c) + '. Eruit gehaald en gratis gerepareerd: ' + gName(old) + '.', 3600);
+    } else toast('Gestald in je garagebox in ' + M.name + ': ' + gName(c) + '. Hij blijft hier staan, ook als je het spel opslaat.', 3600);
+    GT.save();
+  }
+  function garageTake() {
+    const p = S.p, M = S.M, gp = M.pois.garagebox, g = S.garage && S.garage[S.city]; if (!gp || !g || p.car) return;
+    S.garage[S.city] = null;
+    const c = GT.spawnCar(g.type, g.col, gp.x, gp.y + 22, Math.PI / 2, { free: true }); if (g.name) c.name = g.name;
+    A.sfx('door'); for (let i = 0; i < 4; i++) GT.puff(gp.x + rand(-14, 14), gp.y - 6, '#cfd3da', 3, 24, 0.5, 1);
+    enterCar(c); toast('Uit de garagebox gehaald (gratis gerepareerd): ' + gName(g), 2800);
+    GT.save();
+  }
+
   function interactions() {
     const p = S.p, M = S.M;
     S.prompt = ''; S.act = null;
     if (S.state !== 'play') return;
+    const gp = M.pois.garagebox, gslot = S.garage && S.garage[S.city];
     if (p.car) {
-      if (Math.abs(p.car.sp) < 60) { S.prompt = 'Uitstappen'; S.act = exitCar; }
+      const c = p.car;
+      if (c.tow && Math.abs(c.sp) < 60) { S.prompt = 'Loskoppelen: ' + tName(c.tow.car); S.act = () => towRelease(c); return; }
+      if (c.type === 'tractor' && !c.tow && Math.abs(c.sp) < 45) { const tc = towCandidate(c); if (tc) { S.prompt = 'Aanhaken: ' + tName(tc); S.act = () => towAttach(c, tc); return; } }
+      if (gp && !c.tow && Math.abs(c.sp) < 60 && dist(c.x, c.y, gp.x, gp.y) < 30 && !c.wreck) {   // bij de garagedeur: ACTIE = auto stallen (of wisselen)
+        S.prompt = gslot ? 'Garagebox: wissel met ' + gName(gslot) : 'Auto in de garagebox zetten'; S.act = () => garageStore(c); return;
+      }
+      if (Math.abs(c.sp) < 60) { S.prompt = 'Uitstappen'; S.act = exitCar; }
       return;
     }
     let best = null, bd = 28;
+    if (gp) { const d = dist(p.x, p.y, gp.x, gp.y); if (d < bd) { bd = d; best = gslot ? { d, prompt: 'Auto uit de garagebox halen: ' + gName(gslot), act: garageTake } : { d, prompt: 'Garagebox (leeg)', act: () => toast('Rij met een auto naar de garagedeur en druk op ACTIE: dan staat hij veilig in je garagebox.', 3200) }; } }
     // missiestart
     const m = GT.MISSIONS[S.mIdx];
     if (m && !S.mission && m.city === S.city && M.pois[m.start]) {
@@ -1202,6 +1306,12 @@
     if (p.car && (p.ear || p.crab)) { if (p.ear) releaseEar(); if (p.crab) endCrab(); }
     if (IN.hit('act') && S.act && !p.ear && !p.crab) S.act();
     GT.extras.player(dt);
+    if (p.car || p.crab || p.ear) { p.mel = null; p.lunge = null; }
+    if (p.lunge) {   // uitvalspas: de speler schuift naar het slachtoffer toe tot de voet/vuist erbij kan
+      const lg = p.lunge; lg.t -= dt; const v = lg.v; if (lg.t <= 0 || !v || v.dead || v.rm) p.lunge = null;
+      else { const dx = v.x - p.x, dy = v.y - p.y, d = Math.hypot(dx, dy) || 1; if (d > 8.7) moveEnt(p, dx / d * 130, dy / d * 130, dt, 4.5); }
+    }
+    if (p.mel) { p.mel.t -= dt; if (p.mel.t <= 0) { const m = p.mel; p.mel = null; doMelee(m.mk, m.n); } }
     if (p.car) {
       if (IN.hit('radio')) GT.ui.radio();
       return;
@@ -1253,9 +1363,9 @@
   };
   GT.hurtPed = function (e, dmg, src, kx, ky, snd) {
     if (e.dead) return;
-    if (snd === 'bullet') A.sfx('bhit', { x: e.x, y: e.y });
+    A.impact(snd === 'bullet' ? 'shot' : snd === 'kick' ? 'kick' : snd === 'slap' ? 'klap' : snd === 'punch' ? 'slag' : snd === 'fire' ? 'burn' : src === 'car' ? 'run' : src === 'boom' ? 'burn' : 'slag', e);   // geluid + stem (man/vrouw) per soort klap
     if (e.chill > 0) { e.chill = 0; e.sleeping = false; }
-    e.hp -= dmg; e.hitT = 0.15;
+    e.hp -= dmg; e.hitT = 0.15; e.hitIn = 0; e.atkT = 0;   // wie geraakt wordt, mist zijn eigen klap
     if (e.junk && e.hp > 0 && Math.random() < 0.4) GT.bark(e, pick(GT.TXT.junkHit), 2.4);
     if (e.state === 'sit' && e.hp > 0) { e.state = 'flee'; e.t = 6; e.fx = S.p.x; e.fy = S.p.y; e.smk = 0; }
     if (kx || ky) moveEnt(e, kx * 0.2, ky * 0.2, 0.2, 4);
@@ -1270,7 +1380,6 @@
       if (e.mission && GT.missions) GT.missions.onKill(e);
       return;
     }
-    if (snd !== 'bullet') A.sfx('hurt');
     if (src === 'p' || src === 'car') {
       if (e.kind === 'civ') { if (Math.random() < 0.3) { e.state = 'fight'; e.hostile = true; GT.bark(e, pick(GT.TXT.barkHit), 2); } else { e.state = 'flee'; e.t = 5; e.fx = S.p.x; e.fy = S.p.y; GT.bark(e, pick(GT.TXT.barkFlee), 2); } }
       else if (e.kind === 'thug' || e.kind === 'security') e.state = 'fight';
@@ -1339,14 +1448,25 @@
     }
     return [vx, vy];
   }
+  /* een poppetje slaat of schopt: de animatie loopt (e.atkT) en de schade landt na e.hitIn */
+  function npcStrike(e, dx, dy, dmg) {
+    const kk = ['pr', 'pl', 'pr', 'k1'][(Math.random() * 4) | 0];
+    e.atkK = kk; e.atkDur = kk === 'k1' ? 0.42 : 0.34; e.atkT = e.atkDur; e.hitIn = kk === 'k1' ? 0.17 : 0.1; e.hitDmg = dmg; e.atkAng = Math.atan2(dy, dx);
+  }
   function updatePed(e, dt) {
     const p = S.p, pp = pos();
     if (e.dead) { e.t += dt; if (e.t > 12) e.rm = true; return; }
     e.hitT = Math.max(0, e.hitT - dt); e.cd = Math.max(0, e.cd - dt);
+    if (e.atkT > 0) e.atkT -= dt;
+    if (e.hitIn > 0) {   // de klap/trap van een poppetje landt halverwege zijn animatie, alleen als jij er dan nog binnen bereik staat
+      e.hitIn -= dt;
+      if (e.hitIn <= 0 && !e.dead) { if (!p.car && dist(e.x, e.y, p.x, p.y) < 15 && !(GT.airZ(p) > 4)) { GT.hurtPlayer(e.hitDmg || 5, 'melee', e.atkK === 'pl' ? 'klap' : e.atkK === 'k1' ? 'kick' : 'slag'); } }
+    }
     if (e.bark) { e.bark.t -= dt; if (e.bark.t <= 0) e.bark = null; }
     if (e.crab) { if (S.p.crab === e.crab) return; e.crab = null; e.poseAng = null; }   // in de Boston crab: vast
     if (e.earBy) { if (S.p.ear === e.earBy) return; e.earBy = null; e.poseAng = null; }   // aan zijn oren getrokken: vast
-    if (e.stunT > 0) { e.stunT -= dt; return; }
+    if (e.kickT > 0) { e.kickT -= dt; if (e.kv) { const k = Math.max(0, e.kickT / 0.6); moveEnt(e, e.kv[0] * k, e.kv[1] * k, dt, 3.6); } }
+    if (e.stunT > 0) { e.stunT -= dt; if (e.stunT <= 0 && e._kp) { e._kp = false; e.poseAng = null; e.kickT = 0; } return; }
     if (e.chill > 0 && GT.extras.chillTick(e, dt)) return;
     if (e.burnT > 0) { GT.extras.burnTick(e, dt); if (e.dead) return; if (e.state !== 'fight' && e.kind !== 'cop') { const a = (e.id * 1.7 + S.time * 6); const hit = moveEnt(e, Math.cos(a) * 80, Math.sin(a) * 80, dt, 4); e.anim += dt * 14; e.dir = dirOf(Math.cos(a), Math.sin(a)); return; } }
     const dx = pp.x - e.x, dy = pp.y - e.y, d = Math.hypot(dx, dy) || 1;
@@ -1379,17 +1499,17 @@
       e.blowT = Math.max(0, (e.blowT || 0) - dt);
       if (d > 46) { spd = e.spd; vx = dx / d; vy = dy / d; } else if (d < 26) { spd = e.spd * 0.8; vx = -dx / d; vy = -dy / d; }
       if (e.cd <= 0 && d < 86) { e.cd = 2.4; GT.extras.edwinBlow(e); if (Math.random() < 0.6) GT.bark(e, pick(GT.TXT.edwinBark), 2.8); }
-      if (d < 14 && !p.car && e.cd < 1.2 && !(GT.airZ(p) > 4)) { GT.hurtPlayer(4, 'melee'); A.sfx('punch', { x: e.x, y: e.y }); e.cd = Math.max(e.cd, 1.2); }
+      if (d < 13 && !p.car && e.cd < 1.2 && !(e.atkT > 0) && !(GT.airZ(p) > 4)) { npcStrike(e, dx, dy, 4); e.cd = Math.max(e.cd, 1.2); }
     } else if (e.state === 'fight') {
       const ranged = e.weapon === 'pistol';
-      const stop = ranged ? 90 : 12;
+      const stop = ranged ? 90 : 9.5;
       if (d > stop) { spd = ranged ? 52 : 74; vx = dx / d; vy = dy / d; }
       if (ranged) {
         if (d < 200 && e.cd <= 0) {
           e.cd = 1.1; const a = Math.atan2(pp.y - 8 - (e.y - 8), pp.x - e.x) + (Math.random() - 0.5) * 0.3;
           S.bullets.push({ x: e.x, y: e.y - 8, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, dmg: 5, own: 'e', life: 0.9 }); A.sfx('shot', { x: e.x, y: e.y });
         }
-      } else if (d < 15 && e.cd <= 0 && !p.car && !(GT.airZ(p) > 4)) { e.cd = 0.9; GT.hurtPlayer(e.kind === 'thug' ? 5 : 6, 'melee'); A.sfx('punch', { x: e.x, y: e.y }); }
+      } else if (d < 13 && e.cd <= 0 && !(e.atkT > 0) && !p.car && !(GT.airZ(p) > 4)) { e.cd = 0.95; npcStrike(e, dx, dy, e.kind === 'thug' ? 5 : 6); }
       else if (p.car && d < 14 && e.cd <= 0) { e.cd = 1; p.car.hp -= 3; }
     } else if (e.state === 'flee') {
       e.t -= dt; const fx = e.x - e.fx, fy = e.y - e.fy, fd = Math.hypot(fx, fy) || 1; vx = fx / fd; vy = fy / fd; spd = 72;

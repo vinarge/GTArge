@@ -55,6 +55,15 @@
         }
         break;
       }
+      case 'tow': {   // een kapot voertuig dat achter de tractor moet
+        const o = poiPos(st.at, st.off), sp = GT.findSpot(M, o.x, o.y, 26, { walk: true });
+        const c = GT.spawnCar(st.car, '#9a9788', sp.x, sp.y, Math.PI / 2 + 0.25, { parked: true, mission: true, free: true });
+        c.name = st.name || null; ms.tow = c; ms.towHooked = false;
+        break;
+      }
+      case 'towdrop':
+        if (!ms.tow || ms.tow.rm || !S.cars.includes(ms.tow)) { ms.i--; return begin(); }   // het voertuig is weg (stad verlaten): opnieuw aanhaken
+        break;
       case 'collect': {
         for (let i = 0; i < st.n; i++) {
           let sp = null;
@@ -81,8 +90,9 @@
     begin();
   }
   function complete() {
-    const m = S.mission.m;
+    const m = S.mission.m, tw = S.mission.tow;
     GT.ui.dialog(m.outro, () => {
+      if (tw) tw.mission = false;
       S.mission = null;
       GT.addMoney(m.reward, true);
       S.mIdx++;
@@ -98,6 +108,7 @@
     const ms = S.mission;
     ms.ents.forEach((e) => { if (!e.dead) e.rm = true; });
     if (ms.car) ms.car.mission = false;
+    if (ms.tow) ms.tow.mission = false;
     S.mission = null;
     setTimeout(() => { toast('MISSIE MISLUKT: ' + msg, 4500); }, 300);
   };
@@ -109,6 +120,7 @@
   MS.onEnterCar = function () {};
   MS.onCarLost = function (c) {
     if (!S.mission) return;
+    if (S.mission.tow && c === S.mission.tow) return MS.fail('De kapotte camper is totaal vernield!');
     if (c === S.mission.car) { if (cur() && cur().t === 'ram') return MS.fail('Het busje is totaal vernield!'); MS.fail('De missie-auto is vernield!'); }
   };
   MS.onRam = function (o, rel) {
@@ -145,6 +157,13 @@
         if (S.p.car === ms.car && ms.car) next();
         break;
       case 'collect': if (ms.n >= st.n) next(); break;
+      case 'tow': { const pc = S.p.car; if (ms.tow && pc && pc.tow && pc.tow.car === ms.tow) next(); break; }
+      case 'towdrop': {
+        const o = poiPos(st.at), t = ms.tow;
+        if (!t || t.rm) break;
+        if (!t.towBy && Math.hypot(t.x - o.x, t.y - o.y) < (st.r || 60)) next();
+        break;
+      }
       case 'escape': if (S.wanted === 0 && ms.t > 1) next(); break;
       case 'wait': if (ms.t > (st.secs || 2)) next(); break;
       default: break;
@@ -167,6 +186,12 @@
     if (st.t === 'collect') t += ' (' + ms.n + '/' + st.n + ')';
     if (st.t === 'goto' && st.needCar && !(S.p.car && (!ms.car || S.p.car === ms.car))) t = ms.car ? 'Stap terug in de missie-auto' : 'Stap in een auto en ' + t.toLowerCase();
     if (st.t === 'ram' && !S.p.car) t += ' - pak een auto!';
+    if (st.t === 'tow' && !(S.p.car && S.p.car.type === 'tractor')) t = 'Stap in de tractor en ' + t.charAt(0).toLowerCase() + t.slice(1);
+    if (st.t === 'towdrop') {
+      const o = S.M.pois[st.at], t2 = ms.tow;
+      if (t2 && t2.towBy && o && Math.hypot(t2.x - o.x, t2.y - o.y) < (st.r || 60)) t = 'Koppel de camper hier los (ACTIE)';
+      else if (t2 && !t2.towBy) t = 'Haak de camper weer aan de tractor (achteruit, ACTIE)';
+    }
     return t;
   };
   MS.target = function () {
@@ -178,6 +203,8 @@
     }
     const st = cur(); if (!st || stepCity(st) !== S.city) return null;
     if (st.t === 'goto') { const o = poiPos(st.at); return { x: o.x, y: o.y, kind: 'goto' }; }
+    if (st.t === 'tow' && ms.tow) return { x: ms.tow.x, y: ms.tow.y, kind: 'car' };
+    if (st.t === 'towdrop') { const t2 = ms.tow, o = poiPos(st.at); if (t2 && !t2.towBy) return { x: t2.x, y: t2.y, kind: 'car' }; return { x: o.x, y: o.y, kind: 'goto' }; }
     if ((st.t === 'ram' || st.t === 'getcar') && ms.car && !(S.p.car === ms.car)) return { x: ms.car.x, y: ms.car.y, kind: 'car' };
     if (st.t === 'kill') { const e = ms.ents.find((q) => !q.dead && !q.rm); if (e) return { x: e.x, y: e.y, kind: 'enemy' }; }
     return null;

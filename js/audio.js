@@ -6,11 +6,12 @@
 (function () {
   'use strict';
   const GT = (window.GT = window.GT || {});
-  const A = (GT.audio = { ctx: null, master: null, music: null, sfxBus: null, ambBus: null, muted: GT.store.get('muted', false), engine: null, siren: null, voices: 0, last: {}, inits: [], ready: false, B: {} });
+  const A = (GT.audio = { ctx: null, master: null, music: null, sfxBus: null, ambBus: null, muted: GT.store.get('muted', false), engine: null, siren: null, voices: 0, last: {}, inits: [], radioVol: 1, ready: false, B: {} });
   const TAU = Math.PI * 2, rnd = Math.random;
   const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
   const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
   const LOUD = 0.72, MUSIC = 2.1;
+  const clampRV = (v) => Math.max(0, Math.min(1.5, Math.round(v * 20) / 20));
   let SR = 44100;
 
   /* ================= DSP-gereedschap ================= */
@@ -64,6 +65,29 @@
     return out;
   }
 
+  /* menselijke stem voor pijn en schrik: zaagtand met toonhoogte-jitter en ademruis door brede, meebewegende klinkerfilters
+     (geen smalle, neusachtige resonantie). v0 -> v1 = klinker begin -> eind, f0(u) = toonhoogte over de tijd (u 0..1), env(t,dur) = volume */
+  const VOW = { a: [730, 1090, 2440], o: [450, 800, 2830], u: [330, 720, 2530], e: [530, 1840, 2480], ae: [660, 1700, 2400], uh: [520, 1190, 2390], i: [300, 2200, 3000] };
+  function voice(dur, f0, v0, v1, o) {
+    o = o || {}; const fem = o.fem ? 1 : 0, fk = fem ? 1.16 : 1, br = o.breath == null ? 0.2 : o.breath, jit = o.jitter == null ? 0.03 : o.jitter, vib = o.vib || 0, vf = o.vf || 6;
+    let ph = 0;
+    const src = lay(dur, (t) => {
+      const f = f0(t / dur) * (1 + jit * wn() + vib * Math.sin(TAU * vf * t)); ph += f / SR; if (ph >= 1) ph -= 1;
+      return (ph * 2 - 1) * (1 - br) + wn() * br;
+    });
+    const out = mk(dur), a = VOW[v0] || VOW.a, b = VOW[v1] || VOW.a;
+    [[0, 4, 1], [1, 5, 0.75], [2, 6, 0.28]].forEach((fm) => {
+      const c = Float32Array.from(src);
+      sweep(c, 'bp', (t) => { const u = Math.min(1, t / dur); return (a[fm[0]] + (b[fm[0]] - a[fm[0]]) * u) * fk; }, fm[1]);
+      for (let i = 0; i < out.length; i++) out[i] += c[i] * fm[2];
+    });
+    const env = o.env || ((t) => (t < 0.008 ? t / 0.008 : 1) * Math.exp(-t / (dur * 0.38)));
+    for (let i = 0; i < out.length; i++) out[i] *= env(i / SR, dur);
+    if (o.drive) sat(out, o.drive);
+    return bq(out, 'lp', 5200, 0.7);
+  }
+  const arc = (a, b, pk) => (u) => (a + (b - a) * u) * (1 + (pk || 0) * Math.sin(Math.PI * u));   // toonhoogte: van a naar b, met een boog
+
   /* ================= voorgerenderde geluiden ================= */
   const B = A.B, Q = [];
   const job = (fn) => Q.push(fn);
@@ -83,7 +107,24 @@
     Object.keys(GU).forEach((k) => { const g = GU[k]; def(k, k === 'shotgun' ? 2 : 3, () => { const j = J(); const crack = bq(bq(nz(0.12, g[0] * j), 'hp', 900), 'lp', 7500), body = sws(0.35, g[2] * j, g[3], g[4], g[5], 1), tail = sweep(nz(g[8], g[7] * 0.7), 'lp', (t) => 2600 * Math.exp(-t * 5) + 240, 0.7); return fit(sat(mix(g[8] + 0.05, [[crack, 0.9], [body, 0.9], [tail, 0.34, 0.01]]), 1.4), 0.9); }); });
     def('punch', 4, () => { const j = J(); return fit(mix(0.3, [[sws(0.25, 140 * j, 48, 0.03, 0.07, 1), 1], [bq(nz(0.1, 0.02), 'lp', 1100), 0.7], [bq(nz(0.03, 0.006), 'bp', 2400, 1), 0.3]]), 0.9); });
     def('bhit', 4, () => { const j = J(); return fit(mix(0.16, [[sws(0.12, 130 * j, 62, 0.025, 0.03, 0.9, 0.002), 1], [bq(nz(0.08, 0.016, 0.002), 'lp', 1000), 0.55], [bq(nz(0.012, 0.003, 0.0008), 'bp', 2300, 1), 0.12, 0.004]]), 0.55); });   // dof 'tup' van een kogel in een lichaam: onopvallend
-    def('hurt', 3, () => { const j = J(); return fit(vox(0.26, 200 * j, 130 * j, [[650, 7, 1], [1150, 8, 0.6], [2400, 8, 0.2]], 0.12), 0.9); });
+    // ---- botsgeluiden: elk soort klap klinkt anders (minstens 3 varianten, wisselend) ----
+    def('klap', 4, (v) => { const j = J(); return fit(mix(0.14, [[bq(bq(nz(0.09, 0.013, 0.0008), 'bp', 2300 + v * 260, 1.1), 'hp', 1100), 1], [sws(0.05, 620 * j, 320, 0.01, 0.014, 0.5, 0.001), 0.4], [bq(nz(0.07, 0.02), 'lp', 650), 0.22]]), 0.8); });   // vlakke hand op vlees: scherp 'klap'
+    def('trap', 3, (v) => { const j = J(); return fit(mix(0.34, [[sws(0.3, (110 + v * 9) * j, 38, 0.045, 0.1, 1, 0.002), 1], [bq(nz(0.15, 0.032, 0.002), 'lp', 720), 0.8], [bq(nz(0.09, 0.02), 'bp', 1500, 0.8), 0.25, 0.005]]), 0.9); });   // zware dof 'poef' + stofgeruis
+    def('run', 3, (v) => { const j = J(); return fit(mix(0.5, [[sws(0.4, (88 + v * 7) * j, 30, 0.06, 0.16, 1.1, 0.002), 1], [bq(nz(0.06, 0.012), 'bp', 1200, 1), 0.45], [bq(nz(0.2, 0.05), 'lp', 520), 0.55], [sws(0.25, 72 * j, 30, 0.05, 0.09, 0.9, 0.002), 0.7, 0.13], [bq(nz(0.1, 0.03), 'lp', 420), 0.3, 0.13]]), 0.95); });   // auto over iemand heen: bonk-bonk
+    def('burnfx', 3, (v) => { const pops = mk(0.8); for (let k = 0; k < 14; k++) { const t0 = rnd() * 0.65, pp = bq(nz(0.012, 0.003), 'bp', 2200 + rnd() * 2200, 1.5); for (let i = 0; i < pp.length && i + Math.round(t0 * SR) < pops.length; i++) pops[i + Math.round(t0 * SR)] += pp[i] * (0.4 + rnd() * 0.6); } return fit(mix(0.8, [[sweep(nz(0.7, 0.24, 0.03), 'bp', (t) => 380 + 1300 * Math.exp(-t * 4) + v * 90, 0.9), 1], [pops, 0.7]]), 0.8); });   // vlammen: 'woesj' met geknetter
+    def('whoosh', 3, (v) => fit(sweep(nz(0.17, 0.055, 0.025), 'bp', (t) => 700 + 1100 * Math.exp(-t * 16) + v * 120, 0.9), 0.55));   // lucht verplaatst door een zwaaiende arm of been
+    // ---- stemmen: man ('vm_') en vrouw ('vf_'); hit = 'oef / au' bij klappen en trappen, shot = 'aah' bij een kogel, run = schreeuw bij aanrijden, burn = schreeuw in vlammen ----
+    [0, 1].forEach((fem) => {
+      const g = fem ? 'vf_' : 'vm_', K = fem ? 1.95 : 1, M = { fem };
+      def(g + 'hit', 4, (v) => { const j = J() * K, R = { oof: ['o', 'uh', 0.34, 0.16, 0.24], ugh: ['uh', 'uh', 0.3, 0.18, 0.2], ah: ['a', 'o', 0.24, 0.2, 0.28], hnf: ['uh', 'o', 0.6, 0.14, 0.16] }[['oof', 'ugh', 'ah', 'hnf'][v]];
+        return fit(voice(R[3], arc(135 * j, 92 * j, v === 2 ? 0.18 : 0.05), R[0], R[1], Object.assign({ breath: R[2], jitter: v === 1 ? 0.06 : 0.03, env: (t, d) => (t < 0.006 ? t / 0.006 : 1) * Math.exp(-t / (d * R[4])) }, M)), 0.9); });
+      def(g + 'shot', 3, (v) => { const j = J() * K, R = [['a', 'a', 0.38], ['uh', 'a', 0.34], ['e', 'uh', 0.42]][v];
+        return fit(voice(R[2], arc(150 * j, 105 * j, 0.3), R[0], R[1], Object.assign({ breath: 0.18, jitter: 0.05, drive: 1.3, env: (t, d) => (t < 0.012 ? t / 0.012 : 1) * Math.pow(Math.max(0, 1 - t / d), 1.2) }, M)), 0.95); });
+      def(g + 'run', 3, (v) => { const j = J() * K, R = [['a', 'ae', 0.62], ['ae', 'a', 0.7], ['a', 'a', 0.56]][v];
+        return fit(voice(R[2], arc(170 * j, 215 * j, 0.32), R[0], R[1], Object.assign({ breath: 0.14, jitter: 0.045, vib: 0.03, vf: 7, drive: 1.5, env: (t, d) => Math.min(1, t / 0.03) * (t > d - 0.06 ? Math.max(0, (d - t) / 0.06) : 1) }, M)), 0.95); });
+      def(g + 'burn', 3, (v) => { const j = J() * K, R = [['a', 'ae', 1.0], ['ae', 'a', 1.15], ['a', 'a', 0.9]][v];
+        return fit(voice(R[2], arc(215 * j, 280 * j, 0.22), R[0], R[1], Object.assign({ breath: 0.2, jitter: 0.07, vib: 0.07, vf: 7.5, drive: 1.9, env: (t, d) => Math.min(1, t / 0.04) * (t > d - 0.2 ? Math.max(0, (d - t) / 0.2) : 1) * (0.85 + 0.15 * Math.sin(TAU * 9 * t)) }, M)), 0.9); });
+    });
     def('select', 4, (v) => fit(mix(0.09, [[sws(0.07, 520 + v * 45, 430, 0.012, 0.02, 1, 0.001), 1], [bq(nz(0.03, 0.006), 'lp', 2200), 0.25]]), 0.8));
     def('beep', 2, (v) => fit(bell(960 + v * 90, 0.16, { idx: 0.6, tau: 0.04 }), 0.8));
     def('slot', 3, () => fit(bq(nz(0.05, 0.009), 'bp', 1500 + rnd() * 1700, 3), 0.8));
@@ -169,6 +210,7 @@
       pre.connect(lim); lim.connect(clip); clip.connect(A.master); A.master.connect(ctx.destination);
       // muziek: rechtstreeks naar de mix (geen compressor, geen galm)
       A.music = ctx.createGain(); A.music.gain.value = MUSIC; A.music.connect(pre);
+      A.radioBus = ctx.createGain(); A.radioBus.gain.value = A.radioVol; A.radioBus.connect(A.music);   // alleen de autoradio: eigen volumeknop (0 - 150%)
       // sfx + geluidsbed: via de trip-filter (laagdoorlaat + zweverige echo, staat uit tot de trip begint)
       A.sfxBus = ctx.createGain(); A.sfxBus.gain.value = 0.9;
       A.fxBus = ctx.createGain(); A.fxBus.gain.value = 1; A.fxBus.connect(A.sfxBus);   // losse effecten: gaan zachter tijdens het rijden (radio en motor niet)
@@ -208,9 +250,9 @@
   }
   A.play = play;
 
-  const MAP = { shot: ['shot', 1.2], uzi: ['uzi', 1.09], shotgun: ['shotgun', 1.26], punch: ['punch', 1.66], hit: ['punch', 1.5], hurt: ['hurt', 0.97], bhit: ['bhit', 0.8], cash: ['cash', 0.57], buy: ['buy', 0.49], bad: ['bad', 0.45], deny: ['bad', 0.42], ok: ['ok', 0.5], select: ['select', 1.4], beep: ['beep', 0.78], boom: ['boom', 0.96], horn: ['horn', 0.47], door: ['door', 1.5], carDoor: ['carDoor', 1.2], pickup: ['pickup', 0.58], gold: ['gold', 0.49], win: ['win', 0.48], lose: ['lose', 0.57], slot: ['slot', 1.26], rapMiss: ['rapMiss', 0.78], jump: ['jump', 0.84], land: ['land', 1.4], skid: ['skid', 0.5], smoke: ['smoke', 0.24], exhale: ['exhale', 0.48], cough: ['cough', 0.73], eat: ['eat', 0.54], klapper: ['klapper', 0.64], rpg: ['rpg', 0.85], chill: ['chill', 0.48], snore: ['snore', 0.4], bell: ['bell', 0.5], tape: ['tape', 0.75], dig: ['dig', 0.57] };
-  const GAP = { shot: 0.06, uzi: 0.05, shotgun: 0.12, punch: 0.09, hit: 0.09, hurt: 0.15, bhit: 0.08, cash: 0.08, bad: 0.2, deny: 0.2, ok: 0.15, select: 0.04, crash: 0.12, boom: 0.25, horn: 0.3, door: 0.15, carDoor: 0.15, pickup: 0.08, gold: 0.1, win: 0.5, lose: 0.5, slot: 0.07, beep: 0.05, rapHit: 0.03, rapMiss: 0.1, blip: 0.045, jump: 0.2, land: 0.15, skid: 0.5, smoke: 0.6, exhale: 0.6, cough: 0.5, eat: 0.3, klapper: 0.4, rpg: 0.3, snore: 1, bell: 0.3, buy: 0.2, tape: 0.3 };
-  const VIP = { boom: 1, win: 1, lose: 1, crash: 1, shotgun: 1, hurt: 1, bad: 1, ok: 1, buy: 1 };
+  const MAP = { shot: ['shot', 1.2], uzi: ['uzi', 1.09], shotgun: ['shotgun', 1.26], punch: ['punch', 1.66], hit: ['punch', 1.5], klap: ['klap', 1.5], trap: ['trap', 1.5], run: ['run', 1.7], burnfx: ['burnfx', 0.8], whoosh: ['whoosh', 0.55], vm_hit: ['vm_hit', 0.95], vf_hit: ['vf_hit', 0.95], vm_shot: ['vm_shot', 1.05], vf_shot: ['vf_shot', 1.05], vm_run: ['vm_run', 1.1], vf_run: ['vf_run', 1.1], vm_burn: ['vm_burn', 0.95], vf_burn: ['vf_burn', 0.95], bhit: ['bhit', 0.8], cash: ['cash', 0.57], buy: ['buy', 0.49], bad: ['bad', 0.45], deny: ['bad', 0.42], ok: ['ok', 0.5], select: ['select', 1.4], beep: ['beep', 0.78], boom: ['boom', 0.96], horn: ['horn', 0.47], door: ['door', 1.5], carDoor: ['carDoor', 1.2], pickup: ['pickup', 0.58], gold: ['gold', 0.49], win: ['win', 0.48], lose: ['lose', 0.57], slot: ['slot', 1.26], rapMiss: ['rapMiss', 0.78], jump: ['jump', 0.84], land: ['land', 1.4], skid: ['skid', 0.5], smoke: ['smoke', 0.24], exhale: ['exhale', 0.48], cough: ['cough', 0.73], eat: ['eat', 0.54], klapper: ['klapper', 0.64], rpg: ['rpg', 0.85], chill: ['chill', 0.48], snore: ['snore', 0.4], bell: ['bell', 0.5], tape: ['tape', 0.75], dig: ['dig', 0.57] };
+  const GAP = { shot: 0.06, uzi: 0.05, shotgun: 0.12, punch: 0.09, hit: 0.09, klap: 0.09, trap: 0.1, run: 0.2, burnfx: 0.6, whoosh: 0.08, vm_hit: 0.12, vf_hit: 0.12, vm_shot: 0.2, vf_shot: 0.2, vm_run: 0.3, vf_run: 0.3, vm_burn: 0.6, vf_burn: 0.6, bhit: 0.08, cash: 0.08, bad: 0.2, deny: 0.2, ok: 0.15, select: 0.04, crash: 0.12, boom: 0.25, horn: 0.3, door: 0.15, carDoor: 0.15, pickup: 0.08, gold: 0.1, win: 0.5, lose: 0.5, slot: 0.07, beep: 0.05, rapHit: 0.03, rapMiss: 0.1, blip: 0.045, jump: 0.2, land: 0.15, skid: 0.5, smoke: 0.6, exhale: 0.6, cough: 0.5, eat: 0.3, klapper: 0.4, rpg: 0.3, snore: 1, bell: 0.3, buy: 0.2, tape: 0.3 };
+  const VIP = { boom: 1, win: 1, lose: 1, crash: 1, shotgun: 1, vm_hit: 1, vf_hit: 1, vm_shot: 1, vf_shot: 1, vm_run: 1, vf_run: 1, vm_burn: 1, vf_burn: 1, bad: 1, ok: 1, buy: 1 };
   /* o = {x,y} (positie in de wereld: afstand + stereo), {v} = volumefactor, {i} = hevigheid, {lane,perfect} voor rapHit */
   A.sfx = function (name, o) {
     if (!A.ctx || A.muted || !A.ready) return;
@@ -232,6 +274,21 @@
     if (name === 'boom') A.duck(0.35, 0.9); else if (name === 'win') A.duck(0.5, 1.2); else if (name === 'lose') A.duck(0.4, 1.4);
     play(m[0], op);
   };
+  /* botsing op een lichaam: eerst het geluid van de klap zelf (verschilt per soort), met een kleine vertraging de stem van het slachtoffer
+     (man of vrouw, naar het uiterlijk van het poppetje). kind: slag | klap | kick | shot | run | burn | crab | ear. e = poppetje (of niets: de speler, een man) */
+  const IMP = { slag: ['punch', 'hit'], klap: ['klap', 'hit'], kick: ['trap', 'hit'], shot: ['bhit', 'shot'], run: ['run', 'run'], burn: ['burnfx', 'burn'], crab: ['klap', 'hit'], ear: [null, 'hit'] };
+  A.impact = function (kind, e, o) {
+    if (!A.ctx || A.muted || !A.ready) return;
+    const m = IMP[kind]; if (!m) return; o = o || {};
+    const pos = e && e.x != null ? { x: e.x, y: e.y, v: o.v } : { v: o.v };
+    if (m[0]) A.sfx(m[0], pos);
+    const ent = e || GT.S.p || A, now = A.ctx.currentTime;
+    if (now - (ent._vT || -9) < (kind === 'burn' ? 1.4 : kind === 'run' ? 0.8 : 0.22)) return;   // een poppetje schreeuwt niet bij elke klap opnieuw
+    ent._vT = now;
+    const fem = e && e.look && e.look.fem;
+    A.sfx((fem ? 'vf_' : 'vm_') + m[1], pos);
+  };
+
   /* claxons van het verkeer: alleen als het relevant is (dichtbij, niet allemaal tegelijk, vaste toonhoogte per auto) */
   A.honk = function (c, kind) {
     if (!A.ctx || A.muted || !A.ready || !GT.S.p) return false;

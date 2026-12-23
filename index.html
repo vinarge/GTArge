@@ -12,7 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="preload" href="fonts/bungee-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/bangers-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,7 +26,7 @@
       <div id="miniBox"><canvas id="mini" width="64" height="64"></canvas><span id="nlabel">N</span></div>
       <div id="cityName"></div>
       <div id="clock">17:30</div>
-      <div id="radioName"></div>
+      <div id="radioHud"><span id="radioName"></span><button id="rvDn" class="rv" aria-label="Radio zachter">−</button><button id="rvUp" class="rv" aria-label="Radio harder">+</button></div>
     </div>
     <div id="objective"></div>
     <div id="hudR">
@@ -92,8 +93,8 @@
     <h2>BESTURING</h2>
     <div class="cols">
       <div><h3>Te voet</h3><p><b>WASD / pijltjes</b> lopen<br><b>Shift</b> rennen<br><b>Spatie / J</b> slaan of schieten (snel achter elkaar: stoot, stoot, trap... en uiteindelijk een Boston crab)<br><b>G</b> vasthouden = iemand aan zijn oor trekken (lopen sleept hem mee)<br><b>X</b> springen (handig voor de politie)<br><b>E</b> praten, winkelen, instappen<br><b>Q</b> ander wapen<br><b>U</b> gebruiken (joint, hasj, cake uit De Crackschuur) - <b>I</b> ander spul</p></div>
-      <div><h3>In het voertuig</h3><p><b>W / ↑</b> gas<br><b>S / ↓</b> remmen en achteruit<br><b>A D / ← →</b> sturen<br><b>Spatie</b> handrem<br><b>H</b> claxon - <b>E</b> uitstappen<br><b>R</b> volgend nummer op Radio Arge. - <b>T</b> radio uit/aan (alleen in een voertuig)<br><b>X</b> wheelie (op de motor)<br><b>F</b> of <b>Q</b> vlammenwerper (Vurige Droomkever)</p></div>
-      <div><h3>Op je telefoon</h3><p>Sleep links op het scherm om te lopen en te sturen (in een voertuig: duw naar waar je heen wilt, bij de third-person camera werkt hij als stuur en gas). De knoppen rechts wisselen mee: <b>te voet</b> ACTIE, SLA, REN, SPRING, WAPEN, OOR (vasthouden) en (als je iets bij je hebt) GEBRUIK; <b>in een voertuig</b> REM, TOET, RADIO en UIT; op de <b>motor</b> ook WHEELIE; in de <b>Droomkever</b> ook VUUR.</p></div>
+      <div><h3>In het voertuig</h3><p><b>W / ↑</b> gas<br><b>S / ↓</b> remmen en achteruit<br><b>A D / ← →</b> sturen<br><b>Spatie</b> handrem<br><b>H</b> claxon - <b>E</b> uitstappen<br><b>R</b> volgend nummer op Radio Arge. - <b>T</b> radio uit/aan (alleen in een voertuig) - <b>+</b> / <b>−</b> radio harder / zachter<br><b>X</b> wheelie (op de motor)<br><b>F</b> of <b>Q</b> vlammenwerper (Vurige Droomkever)<br><b>E</b> bij een <b>GARAGE</b> (elke stad heeft er één): auto stallen of wisselen. Te voet: <b>E</b> haalt hem er weer uit.</p></div>
+      <div><h3>Op je telefoon</h3><p>Sleep links op het scherm om te lopen en te sturen (in een voertuig: duw naar waar je heen wilt, bij de third-person camera werkt hij als stuur en gas). De knoppen rechts wisselen mee: <b>te voet</b> ACTIE, SLA, REN, SPRING, WAPEN, OOR (vasthouden) en (als je iets bij je hebt) GEBRUIK; <b>in een voertuig</b> REM, TOET, RADIO en UIT; op de <b>motor</b> ook WHEELIE; in de <b>Droomkever</b> ook VUUR; bij een garage doet UIT/ACTIE het stallen. Radio: ♪+ en ♪−.</p></div>
     </div>
     <p class="small"><b>Camera</b>: pauzemenu → <i>Camera</i> wisselt tussen recht, schuin en third-person (achter je personage of voertuig; de camera draait mee en je stuurt relatief aan de camera; op je telefoon werkt de joystick in een voertuig dan als stuur en gas).</p>
     <p class="small">Doel: werk de missies af van De Kets naar Tilly en Eindje. Vind de vergeelde dürüm döners, eet niet te veel en trap niet in de politie.</p>
@@ -122,7 +123,8 @@
   <!-- touch -->
   <div id="radioPanel" class="panel hidden">
     <h2>RADIO ARGE.</h2>
-    <p class="small">Staat aan in elke auto. <b>R</b> (of de RADIO-knop) = volgend nummer, <b>T</b> = radio uit/aan.</p>
+    <p class="small">Staat aan in elke auto. <b>R</b> (of de RADIO-knop) = volgend nummer, <b>T</b> = radio uit/aan, <b>+</b> / <b>−</b> = harder / zachter (op de telefoon: de ♪+ en ♪− knoppen in de auto).</p>
+    <div class="row" id="radioVolRow"><label for="radioVol">Volume</label><input type="range" id="radioVol" min="0" max="150" step="5" value="100"><span id="radioVolV">100%</span></div>
     <div id="radioList"></div>
     <p id="radioCount" class="small"></p>
     <p id="radioNote" class="small"></p>
@@ -139,6 +141,8 @@
       <button data-btn="ear" class="tb sm">OOR</button>
       <button data-btn="radio" class="tb sm">RADIO</button>
       <button data-btn="horn" class="tb sm">TOET</button>
+      <button data-btn="volup" class="tb sm vol" aria-label="Radio harder">♪+</button>
+      <button data-btn="voldn" class="tb sm vol" aria-label="Radio zachter">♪−</button>
       <button data-btn="jump" class="tb">SPRING</button>
       <button data-btn="use" class="tb sm">GEBRUIK</button>
     </div>

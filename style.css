@@ -2,7 +2,8 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 html { font-size: clamp(11px, 2.3vmin, 22px); }
 html, body { margin: 0; height: 100%; background: #0c0714; overflow: hidden; overscroll-behavior: none; touch-action: none; }
-body { font-family: "Courier New", Courier, ui-monospace, monospace; font-weight: 700; color: #fff; -webkit-font-smoothing: none; }
+@font-face { font-family: "Lilita One"; src: url(fonts/lilita-one-latin-400-normal.woff2) format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }   /* Lilita One, SIL Open Font License (zie fonts/OFL-LilitaOne.txt) */
+body { font-family: "Lilita One", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; font-weight: 400; font-synthesis: none; letter-spacing: .02em; color: #fff; -webkit-font-smoothing: antialiased; }
 .hidden { display: none !important; }
 #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0c0714; }
 #view { position: relative; background: #1c2a1a; flex: none; }
@@ -29,7 +30,15 @@ body.touch #hudL { top: .6rem; bottom: auto; }
 #nlabel { position: absolute; left: 50%; top: -.1rem; transform: translateX(-50%); font-size: .7rem; color: #1c1424; background: #f3ead2; padding: 0 .3rem; text-shadow: none; }
 #cityName { margin-top: .3rem; font-size: .95rem; color: #ffe13c; }
 #clock { font-size: .95rem; }
+#radioHud { display: flex; align-items: center; gap: .3rem; margin-top: .1rem; }
 #radioName { font-size: .8rem; color: #ff9ad8; }
+#radioName:empty ~ .rv { display: none; }
+.rv { pointer-events: auto; touch-action: manipulation; font: inherit; font-size: 1rem; line-height: 1; width: 1.7rem; height: 1.7rem; padding: 0; color: #fff; background: rgba(40, 24, 70, .7); border: .12rem solid #f3ead2; border-radius: .3rem; cursor: pointer; text-shadow: none; }
+.rv:active { background: #6a3aa8; }
+body.touch .rv { width: 2.3rem; height: 2.3rem; font-size: 1.3rem; }
+#radioVolRow { align-items: center; gap: .6rem; margin: .5rem 0; }
+#radioVol { flex: 1; accent-color: #ff9ad8; min-width: 0; }
+#radioVolV { min-width: 3.2rem; text-align: right; color: #ff9ad8; }
 #objective { position: absolute; top: .7rem; left: 50%; transform: translateX(-50%); max-width: 52%; text-align: center; font-size: 1.15rem; line-height: 1.2; color: #fffbe0; }
 body.touch #objective { max-width: 40%; font-size: 1rem; left: 52%; }
 #hudR { position: absolute; right: .9rem; top: .6rem; width: 15rem; display: flex; flex-direction: column; align-items: flex-end; gap: .25rem; }
@@ -75,8 +84,8 @@ body.touch #toasts { width: 50%; left: 52%; top: 3.4rem; }
 #over { position: absolute; inset: 0; z-index: 25; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1rem; }
 #over.busted { background: rgba(20, 20, 30, .35); }
 #over.wasted { background: rgba(60, 0, 0, .45); }
-@font-face { font-family: "Bungee"; src: url(fonts/bungee-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }   /* Bungee, SIL Open Font License (zie fonts/OFL-Bungee.txt) */
-#overTitle { font-family: "Bungee", Impact, "Arial Black", sans-serif; font-weight: 400; font-size: min(5.4rem, 9vw); letter-spacing: .2rem; line-height: 1.1; text-shadow: .12em .12em 0 #000, 0 0 .5em rgba(0, 0, 0, .6); transform: rotate(-2deg); animation: tin .6s; -webkit-font-smoothing: antialiased; }
+@font-face { font-family: "Bangers"; src: url(fonts/bangers-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }   /* Bangers, SIL Open Font License (zie fonts/OFL-Bangers.txt) */
+#overTitle { font-family: "Bangers", Impact, "Arial Black", sans-serif; font-weight: 400; font-size: min(8.2rem, 15vw); letter-spacing: .1rem; line-height: 1; text-shadow: .08em .08em 0 #000, 0 0 .5em rgba(0, 0, 0, .6); -webkit-text-stroke: .02em rgba(0, 0, 0, .55); transform: rotate(-3deg); animation: tin .6s; }
 #over.busted #overTitle { color: #3a7bf0; text-shadow: .12em .12em 0 #000, 0 0 .6em rgba(58, 123, 240, .55); }
 #over.wasted #overTitle { color: #e8283c; text-shadow: .12em .12em 0 #000, 0 0 .6em rgba(232, 40, 60, .6); }
 #overText { font-size: 1.3rem; max-width: 34rem; margin-top: .6rem; text-shadow: .15rem .15rem 0 #000; }
@@ -228,7 +237,11 @@ body.touch #carName { font-size: 1.3rem; bottom: 30%; }
 #btns [data-btn] { display: none; }
 body.m-foot #btns [data-btn="act"], body.m-foot #btns [data-btn="atk"], body.m-foot #btns [data-btn="sprint"], body.m-foot #btns [data-btn="wpn"], body.m-foot #btns [data-btn="jump"], body.m-foot #btns [data-btn="ear"] { display: block; }
 body.m-foot.hasitem #btns [data-btn="use"] { display: block; }
-body.m-car #btns [data-btn="act"], body.m-car #btns [data-btn="atk"], body.m-car #btns [data-btn="horn"], body.m-car #btns [data-btn="radio"] { display: block; }
+body.m-car #btns [data-btn="act"], body.m-car #btns [data-btn="atk"], body.m-car #btns [data-btn="horn"], body.m-car #btns [data-btn="radio"], body.m-car #btns [data-btn="volup"], body.m-car #btns [data-btn="voldn"] { display: block; }
+#btns [data-btn="volup"] { right: 13.2rem; bottom: 5.6rem; }
+#btns [data-btn="voldn"] { right: 13.2rem; bottom: 9.2rem; }
+#btns .vol { font-size: .75rem; background: rgba(120, 40, 110, .62); }
+body.touch .rv { display: none; }
 body.m-moto #btns [data-btn="jump"] { display: block; }
 body.m-flame #btns [data-btn="wpn"] { display: block; width: 4.6rem; height: 4.6rem; font-size: .8rem; background: rgba(230, 110, 20, .72); border-color: #ffd23f; }
 body.m-car #btns [data-btn="radio"] { right: 8.6rem; bottom: 6.6rem; }

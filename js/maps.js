@@ -24,6 +24,7 @@
         { id: 'police', blk: [0, 0], dx: 3, w: 9, h: 5, kind: 'flat', sign: 'POLITIE', signCol: '#8fb8ff', emblem: 'stripe', wall: '#e8ecf4', roof: '#7a8494', glassDoor: true },
         { id: 'hospital', blk: [1, 0], dx: 3, w: 10, h: 6, kind: 'tall', sign: 'ZIEKENHUIS', signCol: '#ff8a8a', emblem: 'cross', wall: '#f4f6f8', roof: '#c4cad2', glassDoor: true },
         { id: 'spray', blk: [2, 0], dx: 3, w: 7, h: 4, kind: 'shop', sign: 'SPUIT EN ZO', signCol: '#ffd23f', awning: '#555', wall: '#c8d0d8', roof: '#8a9098' },
+        { id: 'garagebox', blk: [0, 1], dx: 13, w: 4, h: 3, kind: 'shop', garage: true, door: false, sign: 'GARAGE', signCol: '#ffd23f', wall: '#8d98a8', roof: '#3a3f4c' },
         { id: 'gerrie', blk: [1, 1], dx: 3, top: 3, w: 6, h: 5, kind: 'house', wall: '#d8e4ec', roof: '#5a5f6a', doorCol: '#6a4a2a', shutters: '#9a4a4a' },
       ],
       free: { park: [9, 48], zand: [84, 32], garage: [9, 66], ijsco: [48, 22], hangplek: [8, 47] },
@@ -39,6 +40,7 @@
       arrive: { kets: [48, 68], eindje: [93, 36] },
       pois: [
         { id: 'station', blk: [0, 1], dx: 3, w: 8, h: 4, kind: 'shop', sign: 'STATION TILLY', signCol: '#ffffff', awning: '#2f5bd8', wall: '#f0d040', roof: '#6a7078', glassDoor: true },
+        { id: 'garagebox', blk: [0, 1], dx: 13, w: 4, h: 3, kind: 'shop', garage: true, door: false, sign: 'GARAGE', signCol: '#ffd23f', wall: '#8d98a8', roof: '#3a3f4c' },
         { id: 'theater', blk: [1, 1], dx: 3, w: 10, h: 5, kind: 'flat', sign: 'SCHOUWBURG', signCol: '#ffd23f', emblem: 'flag', wall: '#b83a4a', roof: '#6a2a3a', glassDoor: true },
         { id: 'frietkot', blk: [1, 1], dx: 15, w: 5, h: 4, kind: 'shop', sign: 'DE NEEF VAN GEKKE AHMET', signCol: '#ffd23f', awning: '#e8403a', wall: '#f2d9a0', roof: '#c0392b' },
         { id: 'casino', blk: [2, 1], dx: 4, w: 7, h: 4, kind: 'shop', sign: 'CASINO KRUIK', signCol: '#ff4a8a', awning: '#8a1a5a', wall: '#3a2a4a', roof: '#2a1a3a' },
@@ -63,6 +65,7 @@
       arrive: { tilly: [3, 38] },
       pois: [
         { id: 'station', blk: [0, 1], dx: 3, w: 8, h: 4, kind: 'shop', sign: 'STATION EINDJE', signCol: '#ffffff', awning: '#2f5bd8', wall: '#f0d040', roof: '#6a7078', glassDoor: true },
+        { id: 'garagebox', blk: [1, 1], dx: 12, w: 3, h: 3, kind: 'shop', garage: true, door: false, sign: 'GARAGE', signCol: '#ffd23f', wall: '#8d98a8', roof: '#3a3f4c' },
         { id: 'stadion', blk: [2, 1], dx: 3, w: 16, h: 8, kind: 'flat', roofType: 'oval', sign: 'STADION', signCol: '#ff6a6a', wall: '#aab4c0', roof: '#6a7078', glassDoor: true },
         { id: 'gemeentehuis', blk: [1, 0], dx: 5, w: 12, h: 6, kind: 'house', sign: 'GEMEENTEHUIS', signCol: '#ffd23f', emblem: 'flag', wall: '#e8dcc0', roof: '#5a5f78', chimney: false, glassDoor: true, doorCol: '#2a2a40' },
         { id: 'club', blk: [1, 1], dx: 4, w: 7, h: 4, kind: 'shop', sign: 'CLUB NEON', signCol: '#ff4aff', awning: '#6a1a8a', wall: '#2a1a4a', roof: '#1a1030' },

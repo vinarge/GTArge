@@ -236,7 +236,7 @@
       S.parts.push({ x: nx, y: ny, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life, max: life, col: pick(FLAME_COL), size: 1.4, g: 0, fl: true });
     }
     // schade in de kegel
-    const hit = (e, dmg) => { if (S.time - (e._ft || -9) < 0.12) return false; e._ft = S.time; GT.hurtPed(e, dmg, 'p', co * 30, si * 30); e.burnT = 2.6; e.burnTick = 0; return true; };
+    const hit = (e, dmg) => { if (S.time - (e._ft || -9) < 0.12) return false; e._ft = S.time; GT.hurtPed(e, dmg, 'p', co * 30, si * 30, 'fire'); e.burnT = 2.6; e.burnTick = 0; return true; };
     let any = false;
     for (const e of S.peds) {
       if (e.dead || e.inCar || e.rm) continue;

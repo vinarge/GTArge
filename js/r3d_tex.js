@@ -154,26 +154,37 @@
     const dot = (i, a, b, w, h, col) => { const o = cell(i); px(x, col, o[0] + a, o[1] + b, w, h); };
     const base = (i) => { const o = cell(i); px(x, '#ffffff', o[0], o[1], FC, FC); };
     for (let i = 0; i < 16; i++) base(i);
-    const EY = '#1a1822', MO = '#8a4040', BR = '#6a5a52';
-    // 1 = standaard
-    const std = (i) => { dot(i, 3, 5, 2, 2, EY); dot(i, 7, 5, 2, 2, EY); dot(i, 3, 4, 2, 1, BR); dot(i, 7, 4, 2, 1, BR); dot(i, 5, 7, 1, 2, '#d8bfae'); dot(i, 4, 9, 4, 1, MO); };
-    std(1);
-    // 2 = zonnebril
-    base(2); dot(2, 1, 4, 10, 3, '#101018'); dot(2, 5, 4, 2, 1, '#101018'); dot(2, 2, 4, 2, 1, '#5a6a8a'); dot(2, 7, 4, 2, 1, '#5a6a8a'); dot(2, 4, 9, 4, 1, MO);
+    // De ogen zijn echte (witte) bolletjes in het model zelf; hier staan mond, snor, baard, bril-poten en dergelijke.
+    const EY = '#1a1822', MO = '#7a2c2c', DK = '#4a1414';
+    const smile = (i) => { dot(i, 3, 10, 6, 1, MO); dot(i, 2, 9, 1, 1, MO); dot(i, 9, 9, 1, 1, MO); };
+    const shout = (i) => { dot(i, 3, 9, 6, 3, DK); dot(i, 4, 9, 4, 1, '#ffffff'); dot(i, 2, 8, 1, 1, MO); dot(i, 9, 8, 1, 1, MO); };   // boos: open mond met tanden
+    const sideTemple = (i) => { dot(i, 0, 4, 1, 2, '#26262e'); dot(i, 11, 4, 1, 2, '#26262e'); };
+    const beard = (i) => { dot(i, 0, 7, 12, 5, '#40302a'); dot(i, 0, 4, 1, 3, '#40302a'); dot(i, 11, 4, 1, 3, '#40302a'); };
+    const grill = (i) => { dot(i, 3, 9, 6, 1, '#fff2a0'); dot(i, 3, 10, 6, 1, '#f0c030'); dot(i, 2, 9, 1, 1, MO); dot(i, 9, 9, 1, 1, MO); };
+    // 1 = standaard (blij)
+    smile(1);
+    // 2 = zonnebril (de glazen zijn 3D; hier de band om het hoofd)
+    dot(2, 0, 4, 12, 2, '#101018'); smile(2);
     // 3 = bril
-    base(3); dot(3, 2, 4, 4, 1, '#26262e'); dot(3, 2, 7, 4, 1, '#26262e'); dot(3, 2, 4, 1, 4, '#26262e'); dot(3, 5, 4, 1, 4, '#26262e'); dot(3, 6, 4, 4, 1, '#26262e'); dot(3, 6, 7, 4, 1, '#26262e'); dot(3, 6, 4, 1, 4, '#26262e'); dot(3, 9, 4, 1, 4, '#26262e'); dot(3, 3, 5, 2, 2, EY); dot(3, 7, 5, 2, 2, EY); dot(3, 4, 9, 4, 1, MO);
-    // 4 = snor
-    base(4); dot(4, 3, 5, 2, 2, EY); dot(4, 7, 5, 2, 2, EY); dot(4, 3, 4, 2, 1, BR); dot(4, 7, 4, 2, 1, BR); dot(4, 3, 8, 6, 1, '#3a2a20'); dot(4, 4, 9, 4, 1, MO);
+    sideTemple(3); smile(3);
+    // 4 = snor (de snor zelf is 3D)
+    smile(4);
     // 5 = baard
-    base(5); dot(5, 3, 5, 2, 2, EY); dot(5, 7, 5, 2, 2, EY); dot(5, 0, 7, 12, 5, '#40302a'); dot(5, 3, 7, 6, 1, '#d8bfae'); dot(5, 4, 9, 4, 1, MO);
-    // 6 = boos
-    base(6); dot(6, 3, 5, 2, 2, EY); dot(6, 7, 5, 2, 2, EY); dot(6, 2, 3, 3, 1, '#2a2020'); dot(6, 3, 4, 2, 1, '#2a2020'); dot(6, 7, 4, 2, 1, '#2a2020'); dot(6, 7, 3, 3, 1, '#2a2020'); dot(6, 4, 9, 4, 1, MO); dot(6, 3, 10, 1, 1, MO); dot(6, 8, 10, 1, 1, MO);
+    beard(5); dot(5, 3, 9, 6, 2, '#ffffff'); dot(5, 4, 10, 4, 1, MO);
+    // 6 = boos (open mond; wenkbrauwen zijn 3D)
+    shout(6);
     // 7 = grill
-    base(7); dot(7, 3, 5, 2, 2, EY); dot(7, 7, 5, 2, 2, EY); dot(7, 4, 8, 4, 2, '#f0c030'); dot(7, 4, 8, 4, 1, '#fff2a0');
-    // 8 = verbaasd / kapperszaak: grote ogen
-    base(8); dot(8, 3, 4, 2, 3, EY); dot(8, 7, 4, 2, 3, EY); dot(8, 3, 3, 2, 1, BR); dot(8, 7, 3, 2, 1, BR); dot(8, 5, 8, 2, 2, MO);
-    // 9 = kap-opening (skin-gezicht voor hoodie): zelfde als standaard met donkerder rand
-    std(9);
+    grill(7);
+    // 8 = verbaasd: mond een 'O'
+    dot(8, 4, 9, 4, 3, DK); dot(8, 5, 9, 2, 1, '#ffffff');
+    // 9 = kap-opening
+    smile(9);
+    // 10..14 = boze varianten van zonnebril, bril, snor, baard, grill
+    dot(10, 0, 4, 12, 2, '#101018'); shout(10);
+    sideTemple(11); shout(11);
+    shout(12);
+    beard(13); dot(13, 3, 9, 6, 3, DK); dot(13, 4, 9, 4, 1, '#ffffff');
+    dot(14, 3, 9, 6, 1, '#fff2a0'); dot(14, 3, 10, 6, 2, '#f0c030'); dot(14, 2, 8, 1, 1, MO); dot(14, 9, 8, 1, 1, MO);
     const t = mkTex(c, { mip: false });
     return (TX._f = { tex: t, canvas: c, cell: (i) => { const o = cell(i); return [o[0] / (FC * 4), 1 - (o[1] + FC) / (FC * 4), (o[0] + FC) / (FC * 4), 1 - o[1] / (FC * 4)]; } });
   };

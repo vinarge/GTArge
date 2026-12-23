@@ -242,19 +242,19 @@
     // levensbalken
     const bar = (x, v, colr) => { c.fillStyle = '#000'; c.fillRect(x, 8, 100, 8); c.fillStyle = colr; c.fillRect(x + 1, 9, Math.max(0, v - 1), 6); };
     bar(8, r.hpP, '#5aff8a'); bar(252, r.hpF, '#ff5a5a');
-    c.fillStyle = '#fff'; c.font = 'bold 10px monospace'; c.fillText('KETSER', 8, 28); c.fillText('BITTERBAL', 252, 28);
-    c.font = 'bold 12px monospace'; c.fillStyle = '#ffe13c'; c.fillText('COMBO ' + r.combo, 140, 28);
+    c.fillStyle = '#fff'; c.font = '10px "Lilita One", sans-serif'; c.fillText('KETSER', 8, 28); c.fillText('BITTERBAL', 252, 28);
+    c.font = '12px "Lilita One", sans-serif'; c.fillStyle = '#ffe13c'; c.fillText('COMBO ' + r.combo, 140, 28);
     if (r.msgT > 0) { r.msgT -= 0.016; c.fillStyle = '#fff'; c.fillText(r.msg, 150, 140); }
     const li = Math.min(LINES.length - 1, Math.floor(Math.max(0, now - 1) / 3.6));
     const L = LINES[li]; $('rapLine').textContent = GT.CAST[L[0]].name + ': ' + L[1]; $('rapLine').className = L[0];
-    if (now < 1.6) { c.fillStyle = '#fff'; c.font = 'bold 20px monospace'; c.fillText(now < 0.8 ? 'KLAAR?' : 'BEATS!', 135, 100); }
+    if (now < 1.6) { c.fillStyle = '#fff'; c.font = '20px "Lilita One", sans-serif'; c.fillText(now < 0.8 ? 'KLAAR?' : 'BEATS!', 135, 100); }
     const done = now > r.notes[r.notes.length - 1].t + 0.6 || r.hpP <= 0 || r.hpF <= 0;
     if (done) {
       r.over = true; cancelAnimationFrame(r.raf); A.beat(false);
       const ratio = r.hits / r.total, win = (ratio >= 0.6 && r.hpP > 0) || r.hpF <= 0;
       const cb = r.cb; rap = null;
-      c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(0, 0, W, H); c.fillStyle = win ? '#5aff8a' : '#ff5a5a'; c.font = 'bold 22px monospace'; c.fillText(win ? 'GEWONNEN!' : 'VERLOREN', 100, 90);
-      c.fillStyle = '#fff'; c.font = 'bold 12px monospace'; c.fillText(Math.round(ratio * 100) + '% geraakt (60% nodig)', 80, 115);
+      c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(0, 0, W, H); c.fillStyle = win ? '#5aff8a' : '#ff5a5a'; c.font = '22px "Lilita One", sans-serif'; c.fillText(win ? 'GEWONNEN!' : 'VERLOREN', 100, 90);
+      c.fillStyle = '#fff'; c.font = '12px "Lilita One", sans-serif'; c.fillText(Math.round(ratio * 100) + '% geraakt (60% nodig)', 80, 115);
       setTimeout(() => { hide('rap'); S.state = 'play'; cb(win); }, 1900);
     }
   }
@@ -323,6 +323,7 @@
     if (A.ctx) { if (S.state !== 'play' || !(S.p && S.p.car)) A.setEngine(false); if (S.state !== 'play') A.setSiren(false); }
     if (A.update) A.update(dt);
     if (IN.hit('radiotog') && S.state === 'play' && S.p && S.p.car) GT.radio.toggle();
+    if (S.state === 'play' && S.p && S.p.car) { if (IN.hit('volup')) GT.radio.volStep(0.1); if (IN.hit('voldn')) GT.radio.volStep(-0.1); }
     GT.radio.tick(dt);
     if (!S.p || S.state === 'title') { IN.endFrame(); return; }
     const p = S.p;
@@ -374,6 +375,10 @@
     $('btnRadio').onclick = () => { GT.radio.panel(); show('radioPanel'); };
     $('btnRadioOn').onclick = () => { if (!(S.p && S.p.car)) return; GT.radio.toggle(); GT.radio.panel(); };
     $('btnRadioClose').onclick = () => hide('radioPanel');
+    $('rvUp').addEventListener('pointerdown', (e) => { GT.radio.volStep(0.1); e.preventDefault(); e.stopPropagation(); });
+    $('rvDn').addEventListener('pointerdown', (e) => { GT.radio.volStep(-0.1); e.preventDefault(); e.stopPropagation(); });
+    $('radioVol').addEventListener('input', (e) => { A.init(); GT.radio.setVol(+e.target.value / 100); });
+    $('radioVol').value = Math.round(A.radioVol * 100); $('radioVolV').textContent = Math.round(A.radioVol * 100) + '%';
     $('btnQuit').onclick = () => { GT.save(); hide('pause'); UI.title(); };
     $('shopClose').onclick = () => UI.closeShop();
     $('slotClose').onclick = () => { if (spinning) return; hide('slots'); S.state = 'play'; };

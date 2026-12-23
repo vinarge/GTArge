@@ -6,7 +6,7 @@
   /* ---------- cast (allemaal verzonnen personages) ---------- */
   const C = (GT.CAST = {
     ketser: { name: 'Ketser', look: { skin: '#b8825a', hair: '#1a1410', style: 'hood', shirt: '#1c1c24', pants: '#22304a', shoes: '#f0f0f0', acc: ['chain'] }, port: { skin: '#b8825a', hair: '#1a1410', style: 'hood', shirt: '#1c1c24', acc: ['chain'], bg: '#7aa0b8', brows: 'flat', mouth: 'flat' } },
-    mama: { name: 'Mama Ketser', look: { skin: '#e8c4a0', hair: '#a8a8a8', style: 'bun', shirt: '#e87aa0', pants: '#6a5a8a', acc: ['glasses', 'apron'] }, port: { skin: '#e8c4a0', hair: '#a8a8a8', style: 'bun', shirt: '#e87aa0', acc: ['glasses', 'apron'], mouth: 'smile', bg: '#e8c8a8', brows: 'happy' } },
+    mama: { name: 'Mama Ketser', look: { fem: true, skin: '#e8c4a0', hair: '#a8a8a8', style: 'bun', shirt: '#e87aa0', pants: '#6a5a8a', acc: ['glasses', 'apron'] }, port: { skin: '#e8c4a0', hair: '#a8a8a8', style: 'bun', shirt: '#e87aa0', acc: ['glasses', 'apron'], mouth: 'smile', bg: '#e8c8a8', brows: 'happy' } },
     dolf: { name: 'Gekke Ahmet', look: { skin: '#d8a880', hair: '#0c0c10', style: 'short', shirt: '#f4f0e8', pants: '#3a3a44', fat: 2, acc: ['stache', 'apron'] }, port: { skin: '#d8a880', hair: '#0c0c10', style: 'short', shirt: '#f4f0e8', fat: 1, acc: ['stache'], mouth: 'grin', bg: '#e8d078', brows: 'happy' } },
     gerrie: { name: 'Gerrie Gordijn', look: { skin: '#e8c4a8', hair: '#8a8a8a', style: 'comb', shirt: '#8a7a5a', pants: '#5a5a4a', acc: ['glasses'] }, port: { skin: '#e8c4a8', hair: '#8a8a8a', style: 'comb', shirt: '#8a7a5a', acc: ['glasses'], mouth: 'frown', brows: 'angry', bg: '#b8c8a8' } },
     rudi: { name: 'Rudi Raaf', look: { skin: '#ead0b4', hair: '#101018', style: 'wild', shirt: '#14141c', pants: '#14141c', acc: ['bow'] }, port: { skin: '#ead0b4', hair: '#101018', style: 'wild', shirt: '#14141c', acc: ['bow'], mouth: 'grin', brows: 'raised', bg: '#a8a0c8' } },
@@ -15,7 +15,7 @@
     piet: { name: 'Piet Pistache', look: { skin: '#e8b898', hair: '#5a3a1a', style: 'short', shirt: '#f4f4f4', pants: '#5ba4e6', acc: ['icehat', 'stache'] }, port: { skin: '#e8b898', hair: '#5a3a1a', style: 'short', shirt: '#f4f4f4', acc: ['icehat', 'stache'], mouth: 'open', brows: 'raised', bg: '#f8c8d8' } },
     conducteur: { name: 'Conducteur Koos', look: { skin: '#d8a880', hair: '#333', style: 'short', shirt: '#2f5bd8', pants: '#223', acc: ['cap', 'tie'], cap: '#2f5bd8' }, port: { skin: '#d8a880', hair: '#333', style: 'short', shirt: '#2f5bd8', acc: ['cap', 'tie'], cap: '#2f5bd8', mouth: 'smile', bg: '#9ac0e8' } },
     wethouder: { name: 'Wethouder Wanbeleid', look: { skin: '#f0d0b8', hair: '#bbb', style: 'comb', shirt: '#2a2a40', pants: '#2a2a40', acc: ['tie', 'glasses'] }, port: { skin: '#f0d0b8', hair: '#bbb', style: 'comb', shirt: '#2a2a40', acc: ['tie', 'glasses'], mouth: 'smile', brows: 'raised', bg: '#c8b8a0' } },
-    karin: { name: 'Kapster Karin', look: { skin: '#e8c4a0', hair: '#d03080', style: 'long', shirt: '#f0e0f0', pants: '#222' }, port: { skin: '#e8c4a0', hair: '#d03080', style: 'long', shirt: '#f0e0f0', mouth: 'smile', bg: '#f0c0e0', brows: 'happy' } },
+    karin: { name: 'Kapster Karin', look: { fem: true, skin: '#e8c4a0', hair: '#d03080', style: 'long', shirt: '#f0e0f0', pants: '#222' }, port: { skin: '#e8c4a0', hair: '#d03080', style: 'long', shirt: '#f0e0f0', mouth: 'smile', bg: '#f0c0e0', brows: 'happy' } },
     piethuis: { name: 'Pieter van Ammu', look: { skin: '#e0b890', hair: '#222', style: 'short', shirt: '#4a4f58', pants: '#222', acc: ['beard'] }, port: { skin: '#e0b890', hair: '#222', style: 'short', shirt: '#4a4f58', acc: ['beard'], bg: '#9aa0a8' } },
     menno: { name: 'Mellow Menno', look: { skin: '#c89a70', hair: '#3a2a1a', style: 'beanie', cap: '#3a8a3a', shirt: '#7a8a3a', pants: '#4a4a3a', acc: ['shades'] }, port: { skin: '#c89a70', hair: '#3a2a1a', style: 'beanie', cap: '#3a8a3a', shirt: '#7a8a3a', acc: ['shades'], mouth: 'smile', brows: 'flat', bg: '#a8d8a0' } },
     trainer: { name: 'Trainer Tjeerd', look: { skin: '#c89868', hair: '#111', style: 'bald', shirt: '#3a6ad0', pants: '#222', acc: ['shades'] }, port: { skin: '#c89868', hair: '#111', style: 'bald', shirt: '#3a6ad0', acc: ['shades'], mouth: 'grin', bg: '#9ac0e8' } },
@@ -32,13 +32,14 @@
   const HAIRS = ['#2a1c14', '#4a3a2a', '#7a4a2a', '#a8a8a8', '#d8b868', '#111', '#8a3a2a'];
   const SHIRTS = ['#d94f3a', '#3a7bd5', '#e8c33a', '#4aa86b', '#e8e8e8', '#9b59b6', '#f0884a', '#2aa8b8', '#e87aa0', '#555'];
   const PANTS = ['#2a4a8a', '#3a3a44', '#6a5a3a', '#222', '#5a7a9a', '#7a3a3a'];
-  const STYLES = ['short', 'short', 'afro', 'long', 'bald', 'bun', 'wild', 'comb'];
+  const STYLES_M = ['short', 'short', 'afro', 'bald', 'wild', 'comb', 'short'], STYLES_F = ['long', 'long', 'bun', 'short', 'wild', 'long'];
   GT.randomLook = function () {
     const p = GT.pick, acc = [];
     if (Math.random() < 0.15) acc.push('glasses');
     if (Math.random() < 0.12) acc.push('strawhat');
     if (Math.random() < 0.1) acc.push('shades');
-    return { skin: p(SKINS), hair: p(HAIRS), style: p(STYLES), shirt: p(SHIRTS), pants: p(PANTS), shoes: p(['#eee', '#333', '#8a5a30']), acc, fat: Math.random() < 0.2 ? 1 : 0, long: Math.random() > 0.3 };
+    const fem = Math.random() < 0.5;   // bepaalt ook of het poppetje met een vrouwen- of mannenstem reageert
+    return { fem, skin: p(SKINS), hair: p(HAIRS), style: p(fem ? STYLES_F : STYLES_M), shirt: p(SHIRTS), pants: p(PANTS), shoes: p(['#eee', '#333', '#8a5a30']), acc, fat: Math.random() < 0.2 ? 1 : 0, long: Math.random() > 0.3 };
   };
   GT.LOOKS = {
     cop: { skin: '#e8c4a0', hair: '#333', style: 'short', shirt: '#2a4a9a', pants: '#1a2240', shoes: '#111', acc: ['cap', 'badge'] },
@@ -84,9 +85,9 @@
   };
   GT.HAIRCOLS = ['#1a1410', '#4a3a2a', '#a8a8a8', '#d8b868', '#d03080', '#2a8ad0', '#8a3a2a', '#eee'];
   GT.OUTFITS = [
-    { n: 'Zwarte hoodie', shirt: '#1c1c24', pants: '#22304a', price: 0 },
+    { n: 'Zwarte hoodie', shirt: '#1c1c24', pants: '#22304a', price: 0, hoodie: true },
     { n: 'Oranje trainingspak', shirt: '#f08a2a', pants: '#f08a2a', price: 40 },
-    { n: 'Rode hoodie', shirt: '#c83030', pants: '#2a2a2a', price: 40 },
+    { n: 'Rode hoodie', shirt: '#c83030', pants: '#2a2a2a', price: 40, hoodie: true },
     { n: 'Groene joggingbroek', shirt: '#4aa86b', pants: '#2a5a3a', price: 40 },
     { n: 'Paars pak', shirt: '#7a3aa8', pants: '#7a3aa8', price: 60 },
     { n: 'Wit overhemd', shirt: '#f0f0f0', pants: '#2a2a44', price: 80 },
@@ -123,6 +124,16 @@
         { t: 'goto', at: 'home', text: 'Breng de pinpas terug naar Mama', r: 30 },
       ],
       outro: [["piet", "Oké, oké! Ik dacht dat het een klantenkaart was! Tien ijsjes en de elfde is gratis! Ik ben ook maar een man met een belletje!"], ["mama", "Dank je, schat. Er ligt een broodje in de keuken. Van gisteren. Net als alles hier. Ik ook."], ["mama", "Oh, en er heeft een Rudi gebeld. Uit Tilly. Hij klonk als een man die ongelukkig is en dat lekker vindt."], ["ketser", "Tilly?"], ["mama", "Draag een muts. Het is er koud en de mensen zijn er hartelijk. Dat is erger."]],
+    },
+    {
+      id: 'm3b', city: 'kets', start: 'gerrie', giver: 'gerrie', title: 'Sleep Het Weg', reward: 350,
+      intro: [["gerrie", "Ah, de capuchon. Kijk daar. Die camper. Staat er sinds 2019 en rijdt niet. Hij staat. Hij heeft ook een mening, maar rijden doet hij niet."], ["ketser", "Is dat van de buurman?"], ["gerrie", "Van de buurman. Die is op vakantie. Al vier jaar. Naar Spanje, zegt hij. Ik heb hem nooit zien vertrekken. De camper wel. Elke dag, in mijn raam."], ["ketser", "En wat moet ik ermee?"], ["gerrie", "Weg. Slepen. Bij het park staat een tractor, een Scheve Mesttrekker. Van boer Wim. Ook op vakantie. Iedereen is hier op vakantie. Dit dorp is een wachtkamer met gras."], ["gerrie", "Rij achteruit tegen de camper, druk op ACTIE en hij zit vast aan de trekhaak. Sleep hem naar de zandvlakte aan de oostkant en koppel hem los. Daar mag alles liggen. Zelfs ik, volgens mijn huisarts."], ["ketser", "Wat zegt die huisarts nog meer?"], ["gerrie", "Geen idee. Ik luister nooit naar het einde. Dat is mijn methode."]],
+      steps: [
+        { t: 'getcar', car: 'tractor', at: 'park', off: [44, 8], text: 'Pak de tractor bij het park' },
+        { t: 'tow', car: 'van', at: 'gerrie', off: [-6, 40], name: 'Kapotte Camper van de Buurman', text: 'Rij achteruit tegen de kapotte camper en haak hem aan (ACTIE)' },
+        { t: 'towdrop', at: 'zand', r: 64, text: 'Sleep de camper naar de zandvlakte (oostkant)' },
+      ],
+      outro: [["gerrie", "Weg! Ik zie weer straat. En grind. En een kat. Wie had gedacht dat hier een kat woonde."], ["gerrie", "Hier is $350. En als de buurman terugkomt: de camper is gestolen. Door een tractor. Dat is geen leugen, dat is een beschrijving."]],
     },
     {
       id: 'm4', city: 'kets', start: 'station', giver: 'conducteur', title: 'Tilly Roept', reward: 200,

@@ -201,6 +201,24 @@
           windowL(gd, gd, x, 10, z1, 7, glassH, wopt);
           if (k.shutters) { const sc = hx(k.shutters); gd.box(x - 3.4, 9, z1, x - 1.4, 18, z1 + 0.8, sc, { sh: 1 }); gd.box(x + 8.4, 9, z1, x + 10.4, 18, z1 + 0.8, sc, { sh: 1 }); }
         });
+      } else if (kind === 'shop' && k.garage) {
+        /* garagebox: groot rolluik met lamellen, waarschuwingsband en een lamp erboven */
+        const rw = Math.min(W - 6, 34), rh = 16, rx0 = doorCx - rw / 2, rx1 = doorCx + rw / 2, zz = z1 + 0.25;
+        gd.quad([rx0 - 1.6, 0, zz], [rx1 + 1.6, 0, zz], [rx1 + 1.6, rh + 1.8, zz], [rx0 - 1.6, rh + 1.8, zz], hx('#262a32'));
+        const nl = 8, sh = rh / nl;
+        for (let i = 0; i < nl; i++) {
+          const y0 = i * sh, c = i % 2 ? hx('#cdd2da') : hx('#aeb5c0');
+          gd.quad([rx0, y0, z1 + 0.45], [rx1, y0, z1 + 0.45], [rx1, y0 + sh - 0.4, z1 + 0.45], [rx0, y0 + sh - 0.4, z1 + 0.45], [mulc(c, 0.85), mulc(c, 0.85), c, c]);
+        }
+        gd.box(rx0 + rw * 0.4, 5.2, z1, rx0 + rw * 0.6, 5.9, z1 + 1.2, '#2a2e36', { sh: 1 });   // handgreep
+        const ns = Math.max(4, Math.round(rw / 3.4)), sw2 = (rw + 3.2) / ns;
+        for (let i = 0; i < ns; i++) {
+          const a = rx0 - 1.6 + i * sw2, c = i % 2 ? hx('#1c1c20') : hx('#f2c418');
+          gd.quad([a, rh + 1.8, z1 + 0.3], [a + sw2, rh + 1.8, z1 + 0.3], [a + sw2, rh + 4.4, z1 + 0.3], [a, rh + 4.4, z1 + 0.3], c);
+        }
+        gd.box(doorCx - 1.5, rh + 5, z1, doorCx + 1.5, rh + 6.4, z1 + 3.2, '#3a3f4a', { sh: 1 });          // lamp
+        litGeo.quad([doorCx - 1.2, rh + 5.1, z1 + 3.3], [doorCx + 1.2, rh + 5.1, z1 + 3.3], [doorCx + 1.2, rh + 6.2, z1 + 3.3], [doorCx - 1.2, rh + 6.2, z1 + 3.3], [1, 0.9, 0.6]);
+        gd.box(x0 + 1, 0, z1, x1 - 1, 2.4, z1 + 0.6, mulc(wallc, 0.72), { sh: 1, skip: 'nt' });
       } else if (kind === 'shop') {
         const bw = 15, by = 4, bh = 11;
         const left = doorCx - 5 - bw - 3, right = doorCx + 5 + 3;
