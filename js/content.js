@@ -20,8 +20,8 @@
     menno: { name: 'Mellow Menno', look: { skin: '#c89a70', hair: '#3a2a1a', style: 'beanie', cap: '#3a8a3a', shirt: '#7a8a3a', pants: '#4a4a3a', acc: ['shades'] }, port: { skin: '#c89a70', hair: '#3a2a1a', style: 'beanie', cap: '#3a8a3a', shirt: '#7a8a3a', acc: ['shades'], mouth: 'smile', brows: 'flat', bg: '#a8d8a0' } },
     trainer: { name: 'Trainer Tjeerd', look: { skin: '#c89868', hair: '#111', style: 'bald', shirt: '#3a6ad0', pants: '#222', acc: ['shades'] }, port: { skin: '#c89868', hair: '#111', style: 'bald', shirt: '#3a6ad0', acc: ['shades'], mouth: 'grin', bg: '#9ac0e8' } },
     kees: { name: 'Kledingkees', look: { skin: '#e8c4a0', hair: '#7a4a2a', style: 'short', shirt: '#2aa88a', pants: '#222' }, port: { skin: '#e8c4a0', hair: '#7a4a2a', style: 'short', shirt: '#2aa88a', mouth: 'smile', bg: '#a8e0d0' } },
-    croupier: { name: 'Croupier Cor', look: { skin: '#e8c4a0', hair: '#222', style: 'comb', shirt: '#f4f4f4', pants: '#111', acc: ['bow', 'stache'] }, port: { skin: '#e8c4a0', hair: '#222', style: 'comb', shirt: '#f4f4f4', acc: ['bow', 'stache'], mouth: 'smile', brows: 'raised', bg: '#8a3a5a' } },
-    ivo: { name: 'Impresario Ivo', look: { skin: '#cbb59c', hair: '#5a4a3a', style: 'wild', shirt: '#6a5a68', pants: '#3a3a3a', shoes: '#5a4a3a', acc: ['stache'], thin: true }, port: { skin: '#cbb59c', hair: '#5a4a3a', style: 'wild', shirt: '#6a5a68', acc: ['stache'], mouth: 'frown', brows: 'flat', bg: '#8a8a78' } },
+    croupier: { name: 'Croupier Cor', look: { skin: '#e8c4a0', hair: '#222', style: 'comb', shirt: '#f4f4f4', pants: '#111', acc: ['bow', 'stache'], stype: 'pencil' }, port: { skin: '#e8c4a0', hair: '#222', style: 'comb', shirt: '#f4f4f4', acc: ['bow', 'stache'], mouth: 'smile', brows: 'raised', bg: '#8a3a5a' } },
+    ivo: { name: 'Impresario Ivo', look: { skin: '#cbb59c', hair: '#5a4a3a', style: 'wild', shirt: '#6a5a68', pants: '#3a3a3a', shoes: '#5a4a3a', acc: ['stache'], stype: 'handlebar', thin: true }, port: { skin: '#cbb59c', hair: '#5a4a3a', style: 'wild', shirt: '#6a5a68', acc: ['stache'], mouth: 'frown', brows: 'flat', bg: '#8a8a78' } },
     edwin: { name: 'Berookte Edwin', look: { skin: '#d2a07a', hair: '#3a2a1a', style: 'wild', shirt: '#8a9a4a', pants: '#4a4a3a', shoes: '#c8c0a8', acc: ['shades', 'stache'] }, port: { skin: '#d2a07a', hair: '#3a2a1a', style: 'wild', shirt: '#8a9a4a', acc: ['shades', 'stache'], mouth: 'smile', brows: 'flat', bg: '#c8d8a0' } },
     spuiter: { name: 'Spuiter Sjaak', look: { skin: '#d8a880', hair: '#555', style: 'short', shirt: '#e07a2a', pants: '#333', acc: ['cap'], cap: '#e07a2a' }, port: { skin: '#d8a880', hair: '#555', style: 'short', shirt: '#e07a2a', acc: ['cap'], cap: '#e07a2a', mouth: 'smile', bg: '#e8c898' } },
   });
@@ -39,7 +39,9 @@
     if (Math.random() < 0.12) acc.push('strawhat');
     if (Math.random() < 0.1) acc.push('shades');
     const fem = Math.random() < 0.5;   // bepaalt ook of het poppetje met een vrouwen- of mannenstem reageert
-    return { fem, skin: p(SKINS), hair: p(HAIRS), style: p(fem ? STYLES_F : STYLES_M), shirt: p(SHIRTS), pants: p(PANTS), shoes: p(['#eee', '#333', '#8a5a30']), acc, fat: Math.random() < 0.2 ? 1 : 0, long: Math.random() > 0.3 };
+    let stype; if (!fem) { const r = Math.random(); if (r < 0.2) { acc.push('stache'); stype = p(['thick', 'thick', 'pencil', 'walrus', 'handlebar']); } else if (r < 0.27) acc.push('beard'); }   // mannen hebben vaker een snor (of baard)
+    const hair = p(HAIRS);
+    return { fem, skin: p(SKINS), hair, style: p(fem ? STYLES_F : STYLES_M), shirt: p(SHIRTS), pants: p(PANTS), shoes: p(['#eee', '#333', '#8a5a30']), acc, stype, fat: Math.random() < 0.2 ? 1 : 0, long: Math.random() > 0.3 };
   };
   GT.LOOKS = {
     cop: { skin: '#e8c4a0', hair: '#333', style: 'short', shirt: '#2a4a9a', pants: '#1a2240', shoes: '#111', acc: ['cap', 'badge'] },
@@ -95,7 +97,7 @@
   ];
 
   /* ---------- missies ---------- */
-  /* stap-types: goto, kill, ram, getcar, collect, escape, rap, wait, wanted */
+  /* stap-types: goto, kill, ram, getcar, garage, tow, towdrop, collect, escape, rap, wait, wanted */
   GT.MISSIONS = [
     {
       id: 'm1', city: 'kets', start: 'frietkot', giver: 'dolf', title: 'Dürüm Speciaal', reward: 300,
@@ -109,12 +111,12 @@
     },
     {
       id: 'm2', city: 'kets', start: 'gerrie', giver: 'gerrie', title: 'Gordijnen Dicht', reward: 400,
-      intro: [["gerrie", "Jij daar. Capuchon. Het is elf uur 's ochtends en ik hoor BASDREUNEN. Mijn pacemaker doet mee. Ik ben eenenzeventig en ik moet dansen."], ["ketser", "Meneer, dat is een nummer. Het heet 'Kapsalon Remix'."], ["gerrie", "Het is een aanslag. Op mijn tuinkabouter, op mijn rust, op het restje leven dat ik nog heb. De buurman start zijn oranje sportwagen om half zeven. Hij kijkt me aan terwijl hij gas geeft."], ["ketser", "Wat wil je dat ik doe?"], ["gerrie", "Ik wil niks. Ik zeg alleen dat de sleutels erin zitten. En dat ik niks heb gezien. Ik zie al jaren niks. Mijn ogen zijn mijn beste alibi."], ["gerrie", "Zet hem in mijn garage. Rustig rijden, hè. Ik heb een reputatie. Op papier."]],
+      intro: [["gerrie", "Jij daar. Capuchon. Het is elf uur 's ochtends en ik hoor BASDREUNEN. Mijn pacemaker doet mee. Ik ben eenenzeventig en ik moet dansen."], ["ketser", "Meneer, dat is een nummer. Het heet 'Kapsalon Remix'."], ["gerrie", "Het is een aanslag. Op mijn tuinkabouter, op mijn rust, op het restje leven dat ik nog heb. De buurman start zijn oranje sportwagen om half zeven. Hij kijkt me aan terwijl hij gas geeft."], ["ketser", "Wat wil je dat ik doe?"], ["gerrie", "Ik wil niks. Ik zeg alleen dat de sleutels erin zitten. En dat ik niks heb gezien. Ik zie al jaren niks. Mijn ogen zijn mijn beste alibi."], ["gerrie", "Zet hem in jóuw garagebox. Dat blauwe gebouwtje met het gele bord GARAGE. Heeft de gemeente aan iedereen uitgedeeld. Behalve aan mij, ik heb een rolator."], ["ketser", "In elke stad zo'n box?"], ["gerrie", "In élke stad. Kets, Tilly, Eindje, overal een eigen box. Eén plekje per stad, en wat je erin zet blijft staan tot je terugkomt. Rijd naar de deur, druk op ACTIE en klaar."], ["gerrie", "Rustig rijden, hè. Ik heb een reputatie. Op papier."]],
       steps: [
         { t: 'getcar', car: 'sport', at: 'gerrie', off: [60, 40], text: 'Pak de oranje auto van de buurman' },
-        { t: 'goto', at: 'garage', text: 'Rij de auto naar de garage (rustig aan!)', r: 36, needCar: true },
+        { t: 'garage', at: 'garagebox', text: 'Zet de auto in je garagebox (blauw gebouwtje, geel GARAGE-bord)' },
       ],
-      outro: [["gerrie", "Stilte. Eindelijk. Hoor je dat? Dat is het geluid van een man die wint."], ["gerrie", "Hier is $400. Als iemand vraagt: ik was thuis. Ik ben altijd thuis. Dat is mijn tragedie."]],
+      outro: [["gerrie", "Stilte. Eindelijk. Hoor je dat? Dat is het geluid van een man die wint."], ["ketser", "De auto staat in mijn garagebox. Kan ik hem daar later weer uithalen?"], ["gerrie", "Altijd. Gratis gerepareerd, zonder vragen. En in elke stad heb je zo'n box, dus je kunt in Tilly of Eindje ook een leuke auto wegzetten. Handig als je niet wilt dat de politie er een mening over krijgt."], ["gerrie", "Hier is $400. Als iemand vraagt: ik was thuis. Ik ben altijd thuis. Dat is mijn tragedie."]],
     },
     {
       id: 'm3', city: 'kets', start: 'home', giver: 'mama', title: 'IJsco-Run', reward: 500, unlock: 'tilly',
@@ -127,7 +129,7 @@
     },
     {
       id: 'm3b', city: 'kets', start: 'gerrie', giver: 'gerrie', title: 'Sleep Het Weg', reward: 350,
-      intro: [["gerrie", "Ah, de capuchon. Kijk daar. Die camper. Staat er sinds 2019 en rijdt niet. Hij staat. Hij heeft ook een mening, maar rijden doet hij niet."], ["ketser", "Is dat van de buurman?"], ["gerrie", "Van de buurman. Die is op vakantie. Al vier jaar. Naar Spanje, zegt hij. Ik heb hem nooit zien vertrekken. De camper wel. Elke dag, in mijn raam."], ["ketser", "En wat moet ik ermee?"], ["gerrie", "Weg. Slepen. Bij het park staat een tractor, een Scheve Mesttrekker. Van boer Wim. Ook op vakantie. Iedereen is hier op vakantie. Dit dorp is een wachtkamer met gras."], ["gerrie", "Rij achteruit tegen de camper, druk op ACTIE en hij zit vast aan de trekhaak. Sleep hem naar de zandvlakte aan de oostkant en koppel hem los. Daar mag alles liggen. Zelfs ik, volgens mijn huisarts."], ["ketser", "Wat zegt die huisarts nog meer?"], ["gerrie", "Geen idee. Ik luister nooit naar het einde. Dat is mijn methode."]],
+      intro: [["gerrie", "Ah, de capuchon. Kijk daar. Die camper. Staat er sinds 2019 en rijdt niet. Hij staat. Hij heeft ook een mening, maar rijden doet hij niet."], ["ketser", "Is dat van de buurman?"], ["gerrie", "Van de buurman. Die is op vakantie. Al vier jaar. Naar Spanje, zegt hij. Ik heb hem nooit zien vertrekken. De camper wel. Elke dag, in mijn raam."], ["ketser", "En wat moet ik ermee?"], ["gerrie", "Weg. Slepen. Bij het park staat een tractor, een Ouwe Mesttrekker. Van boer Wim. Ook op vakantie. Iedereen is hier op vakantie. Dit dorp is een wachtkamer met gras."], ["gerrie", "Rij achteruit tegen de camper, druk op ACTIE en hij zit vast aan de trekhaak. Sleep hem naar de zandvlakte aan de oostkant en koppel hem los. Daar mag alles liggen. Zelfs ik, volgens mijn huisarts."], ["ketser", "Wat zegt die huisarts nog meer?"], ["gerrie", "Geen idee. Ik luister nooit naar het einde. Dat is mijn methode."]],
       steps: [
         { t: 'getcar', car: 'tractor', at: 'park', off: [44, 8], text: 'Pak de tractor bij het park' },
         { t: 'tow', car: 'van', at: 'gerrie', off: [-6, 40], name: 'Kapotte Camper van de Buurman', text: 'Rij achteruit tegen de kapotte camper en haak hem aan (ACTIE)' },

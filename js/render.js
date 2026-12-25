@@ -255,6 +255,13 @@
     for (const e of S.peds) { if (e.dead) continue; if (e.kind === 'cop' || e.kind === 'me') bl(e.x, e.y, Math.floor(S.time * 6) % 2 ? '#ff4040' : '#4080ff', 3); else if (e.hostile && e.mission) bl(e.x, e.y, '#ff4040', 2); }
     for (const k2 of S.pickups) if (k2.kind === 'tape') bl(k2.x, k2.y, Math.floor(S.time * 3) % 2 ? '#ff5aa8' : '#ffe13c', 3);
     for (const c of S.cars) { if (c.ai && c.ai.mode === 'chase') bl(c.x, c.y, Math.floor(S.time * 6) % 2 ? '#ff4040' : '#4080ff', 3); }
+    const gbx = S.M.pois.garagebox;   // vast garage-teken op de minimap (blauw vierkantje met G), zodat je hem altijd terugvindt
+    if (gbx) {
+      const q = mp(gbx.x, gbx.y), cx = GT.clamp(q[0], 5, 59), cy = GT.clamp(q[1], 5, 59);
+      mctx.fillStyle = '#14101c'; mctx.fillRect(Math.round(cx) - 4, Math.round(cy) - 4, 8, 8);
+      mctx.fillStyle = '#7fa8e8'; mctx.fillRect(Math.round(cx) - 3, Math.round(cy) - 3, 6, 6);
+      mctx.fillStyle = '#14101c'; mctx.fillRect(Math.round(cx) - 1, Math.round(cy) - 2, 3, 1); mctx.fillRect(Math.round(cx) - 2, Math.round(cy) - 2, 1, 4); mctx.fillRect(Math.round(cx) - 1, Math.round(cy) + 1, 3, 1); mctx.fillRect(Math.round(cx) + 1, Math.round(cy), 1, 2);
+    }
     const tg = GT.missions.target();
     if (tg) {
       const q = mp(tg.x, tg.y), mx = q[0], my = q[1];

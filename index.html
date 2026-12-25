@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="preload" href="fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/bangers-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jersey-15-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jersey-10-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -91,13 +91,54 @@
 
   <div id="help" class="panel hidden">
     <h2>BESTURING</h2>
-    <div class="cols">
-      <div><h3>Te voet</h3><p><b>WASD / pijltjes</b> lopen<br><b>Shift</b> rennen<br><b>Spatie / J</b> slaan of schieten (snel achter elkaar: stoot, stoot, trap... en uiteindelijk een Boston crab)<br><b>G</b> vasthouden = iemand aan zijn oor trekken (lopen sleept hem mee)<br><b>X</b> springen (handig voor de politie)<br><b>E</b> praten, winkelen, instappen<br><b>Q</b> ander wapen<br><b>U</b> gebruiken (joint, hasj, cake uit De Crackschuur) - <b>I</b> ander spul</p></div>
-      <div><h3>In het voertuig</h3><p><b>W / ↑</b> gas<br><b>S / ↓</b> remmen en achteruit<br><b>A D / ← →</b> sturen<br><b>Spatie</b> handrem<br><b>H</b> claxon - <b>E</b> uitstappen<br><b>R</b> volgend nummer op Radio Arge. - <b>T</b> radio uit/aan (alleen in een voertuig) - <b>+</b> / <b>−</b> radio harder / zachter<br><b>X</b> wheelie (op de motor)<br><b>F</b> of <b>Q</b> vlammenwerper (Vurige Droomkever)<br><b>E</b> bij een <b>GARAGE</b> (elke stad heeft er één): auto stallen of wisselen. Te voet: <b>E</b> haalt hem er weer uit.</p></div>
-      <div><h3>Op je telefoon</h3><p>Sleep links op het scherm om te lopen en te sturen (in een voertuig: duw naar waar je heen wilt, bij de third-person camera werkt hij als stuur en gas). De knoppen rechts wisselen mee: <b>te voet</b> ACTIE, SLA, REN, SPRING, WAPEN, OOR (vasthouden) en (als je iets bij je hebt) GEBRUIK; <b>in een voertuig</b> REM, TOET, RADIO en UIT; op de <b>motor</b> ook WHEELIE; in de <b>Droomkever</b> ook VUUR; bij een garage doet UIT/ACTIE het stallen. Radio: ♪+ en ♪−.</p></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" data-tab="foot" role="tab">Te voet</button>
+      <button class="tab" data-tab="car" role="tab">In het voertuig</button>
+      <button class="tab" data-tab="phone" role="tab">Op je telefoon</button>
     </div>
-    <p class="small"><b>Camera</b>: pauzemenu → <i>Camera</i> wisselt tussen recht, schuin en third-person (achter je personage of voertuig; de camera draait mee en je stuurt relatief aan de camera; op je telefoon werkt de joystick in een voertuig dan als stuur en gas).</p>
-    <p class="small">Doel: werk de missies af van De Kets naar Tilly en Eindje. Vind de vergeelde dürüm döners, eet niet te veel en trap niet in de politie.</p>
+    <div class="tabBody">
+      <div class="tabp" data-tab="foot">
+        <div class="kr"><span class="kk"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <i>of</i> <kbd>&uarr;</kbd><kbd>&larr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd></span><span class="kd">Lopen</span></div>
+        <div class="kr"><span class="kk"><kbd class="w">Shift</kbd></span><span class="kd">Rennen</span></div>
+        <div class="kr"><span class="kk"><kbd class="w">Spatie</kbd> <i>of</i> <kbd>J</kbd></span><span class="kd">Slaan of schieten. Snel achter elkaar: stoot, stoot, trap&hellip; en uiteindelijk een Boston crab</span></div>
+        <div class="kr"><span class="kk"><kbd>G</kbd> <i>vasthouden</i></span><span class="kd">Iemand aan zijn oor trekken (lopen sleept hem mee)</span></div>
+        <div class="kr"><span class="kk"><kbd>X</kbd></span><span class="kd">Springen (handig voor de politie)</span></div>
+        <div class="kr"><span class="kk"><kbd>E</kbd></span><span class="kd">Praten, winkelen, instappen, aankoppelen</span></div>
+        <div class="kr"><span class="kk"><kbd>Q</kbd></span><span class="kd">Ander wapen</span></div>
+        <div class="kr"><span class="kk"><kbd>U</kbd></span><span class="kd">Gebruiken: joint, hasj, cake uit De Crackschuur</span></div>
+        <div class="kr"><span class="kk"><kbd>I</kbd></span><span class="kd">Ander spul kiezen</span></div>
+      </div>
+      <div class="tabp" data-tab="car">
+        <div class="kr"><span class="kk"><kbd>W</kbd> <i>of</i> <kbd>&uarr;</kbd></span><span class="kd">Gas</span></div>
+        <div class="kr"><span class="kk"><kbd>S</kbd> <i>of</i> <kbd>&darr;</kbd></span><span class="kd">Remmen en achteruit</span></div>
+        <div class="kr"><span class="kk"><kbd>A</kbd><kbd>D</kbd> <i>of</i> <kbd>&larr;</kbd><kbd>&rarr;</kbd></span><span class="kd">Sturen</span></div>
+        <div class="kr"><span class="kk"><kbd class="w">Spatie</kbd></span><span class="kd">Handrem</span></div>
+        <div class="kr"><span class="kk"><kbd>H</kbd></span><span class="kd">Claxon</span></div>
+        <div class="kr"><span class="kk"><kbd>E</kbd></span><span class="kd">Uitstappen. Bij een garage: stallen of wisselen. Bij een tractor naast iets sleepbaars: aan- en loskoppelen</span></div>
+        <div class="kr"><span class="kk"><kbd>R</kbd></span><span class="kd">Volgend nummer op Radio Arge.</span></div>
+        <div class="kr"><span class="kk"><kbd>T</kbd></span><span class="kd">Radio uit of aan (alleen in een voertuig)</span></div>
+        <div class="kr"><span class="kk"><kbd>+</kbd><kbd>&minus;</kbd></span><span class="kd">Radio harder of zachter</span></div>
+        <div class="kr"><span class="kk"><kbd>X</kbd></span><span class="kd">Wheelie (op de motor)</span></div>
+        <div class="kr"><span class="kk"><kbd>F</kbd> <i>of</i> <kbd>Q</kbd></span><span class="kd">Vlammenwerper (Vurige Droomkever)</span></div>
+        <div class="kr"><span class="kk"><b class="gar">GARAGE</b></span><span class="kd">Elke stad heeft er één. In het voertuig: <kbd>E</kbd> stalt of wisselt. Te voet: <kbd>E</kbd> haalt hem er weer uit</span></div>
+      </div>
+      <div class="tabp" data-tab="phone">
+        <div class="kr"><span class="kk"><b class="chip">Joystick</b></span><span class="kd">Sleep links op het scherm om te lopen of te sturen. In een voertuig: duw naar waar je heen wilt (bij de third-person camera werkt hij als stuur en gas)</span></div>
+        <div class="kr"><span class="kk"><b class="chip">ACTIE</b></span><span class="kd">Praten, winkelen, instappen, aankoppelen</span></div>
+        <div class="kr"><span class="kk"><b class="chip red">SLA</b></span><span class="kd">Slaan of schieten</span></div>
+        <div class="kr"><span class="kk"><b class="chip">REN</b> <b class="chip">SPRING</b></span><span class="kd">Rennen en springen</span></div>
+        <div class="kr"><span class="kk"><b class="chip">WAPEN</b> <b class="chip">OOR</b></span><span class="kd">Ander wapen. OOR (vasthouden) trekt iemand aan zijn oor</span></div>
+        <div class="kr"><span class="kk"><b class="chip">GEBRUIK</b></span><span class="kd">Verschijnt als je iets bij je hebt (joint, hasj, cake)</span></div>
+        <div class="kr"><span class="kk"><b class="chip">REM</b> <b class="chip">TOET</b></span><span class="kd">In een voertuig: handrem en claxon</span></div>
+        <div class="kr"><span class="kk"><b class="chip">RADIO</b> <b class="chip">UIT</b></span><span class="kd">Volgend nummer en uitstappen. Bij een garage of tractor doet UIT/ACTIE het stallen of koppelen</span></div>
+        <div class="kr"><span class="kk"><b class="chip">WHEELIE</b> <b class="chip">VUUR</b></span><span class="kd">Alleen op de motor (wheelie) en in de Droomkever (vuur)</span></div>
+        <div class="kr"><span class="kk"><b class="chip">&#9834;+</b> <b class="chip">&#9834;&minus;</b></span><span class="kd">Radio harder en zachter</span></div>
+      </div>
+      <div class="notes">
+        <p class="small"><b>Camera</b>: pauzemenu &rarr; <i>Camera</i> wisselt tussen recht, schuin en third-person (achter je personage of voertuig; de camera draait mee en je stuurt relatief aan de camera).</p>
+        <p class="small">Doel: werk de missies af van De Kets naar Tilly en Eindje. Vind de vergeelde d&uuml;r&uuml;m d&ouml;ners, eet niet te veel en trap niet in de politie.</p>
+      </div>
+    </div>
     <button id="btnHelpClose" class="btn go">Sluiten</button>
   </div>
 

@@ -254,7 +254,7 @@
       const D = car ? 38 + cl * 1.1 + 34 * spk : 46, H = car ? 27 + cl * 0.25 + 8 * spk : 21, L = car ? 46 + 34 * spk : 30, Ht = car ? 4 : 5;
       // niet door gebouwen en boomkruinen heen kijken: loop de lijn achter het personage af en stop vlak voor het eerste massieve punt.
       // Is er te weinig ruimte (rug tegen een muur), dan schuift de camera niet in het lichaam maar omhoog: steeds meer van bovenaf (zoals de 'recht'-camera).
-      const MG = 3, sol = (x, z) => GT.solidAt(M, x, z);
+      const MG = 3, WT = GT.TL.WATER, sol = (x, z) => { const tx = Math.floor(x / 16), ty = Math.floor(z / 16); if (tx < 0 || ty < 0 || tx >= M.w || ty >= M.h) return true; const i = ty * M.w + tx; return M.solid[i] === 1 && M.tiles[i] !== WT; };   // water is niet massief: boven een meer (hovercraft) kijkt de camera gewoon over het water
       const clear = (x, z) => !sol(x, z) && !sol(x + MG, z) && !sol(x - MG, z) && !sol(x, z + MG) && !sol(x, z - MG);
       let d = 0; for (let t = 2; t <= D; t += 2) { if (!clear(ax - fx * t, az - fz * t)) break; d = t; }
       if (TP.d < 0 || d < TP.d) TP.d = d; else TP.d += (d - TP.d) * Math.min(1, rdt * 3);

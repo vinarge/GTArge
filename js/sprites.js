@@ -272,7 +272,7 @@
     cop: { n: 'Bonzende Boevenbak', l: 27, w: 13, v: 190, a: 160, t: 2.9, hp: 120, cols: ['#f2f2f2'] },
     me: { n: 'Flinke Klapperbak', l: 33, w: 15, v: 170, a: 120, t: 2.2, hp: 260, cols: ['#2d3a52'] },
     bus: { n: 'Uit de baarmoeder getrokken kutbus', l: 46, w: 13, v: 105, a: 55, t: 1.5, hp: 240, cols: ['#e07a2a'] },
-    tractor: { n: 'Scheve Mesttrekker', l: 22, w: 13, v: 80, a: 50, t: 2.2, hp: 170, cols: ['#3fa04a'] },
+    tractor: { n: 'Ouwe Mesttrekker', l: 22, w: 13, v: 80, a: 50, t: 2.2, hp: 170, cols: ['#3fa04a'] },
     hover: { n: 'Groene Heer', l: 30, w: 18, v: 205, a: 150, t: 3.3, hp: 110, cols: ['#8fd14a'], hover: true },
     copHover: { n: 'Zwetende Blauwe Zweefmobiel', l: 30, w: 18, v: 225, a: 175, t: 3.3, hp: 150, cols: ['#f2f2f2'], hover: true },
     droom: { n: 'Vurige Droomkever', l: 22, w: 12, v: 170, a: 150, t: 3.0, hp: 130, cols: ['#ff8ad8'] },
@@ -667,6 +667,10 @@
     icon('shotgun', 22, 12, (x) => { rect(x, '#44444e', 1, 4, 20, 2); rect(x, '#2a2a34', 1, 6, 14, 1); rect(x, '#6b4524', 0, 6, 8, 4); rect(x, '#8a5a30', 0, 6, 8, 1); rect(x, '#6b4524', 9, 7, 5, 2); });
     icon('klapper', 22, 12, (x) => { rect(x, '#e6dcc0', 1, 5, 17, 4); rect(x, '#f8f2de', 1, 5, 17, 1); rect(x, '#cdbf9a', 1, 8, 17, 1); rect(x, '#4a8a3a', 5, 6, 2, 1); rect(x, '#4a8a3a', 10, 7, 2, 1); rect(x, '#8a7a5a', 0, 6, 2, 2); rect(x, '#ff7a2a', 18, 5, 3, 4); rect(x, '#ffd23a', 20, 6, 1, 2); rect(x, '#d8d8e4', 19, 2, 2, 1); rect(x, '#b8b8c8', 17, 1, 2, 1); });
     icon('rpg', 24, 12, (x) => { rect(x, '#2a3a24', 1, 3, 21, 5); rect(x, '#4a6a3a', 2, 3, 19, 2); rect(x, '#7a9a5a', 3, 3, 8, 1); rect(x, '#111', 0, 2, 2, 7); rect(x, '#111', 21, 3, 2, 5); rect(x, '#8a2a1a', 22, 4, 1, 3); rect(x, '#2a2a34', 8, 8, 3, 4); rect(x, '#6a4a2a', 9, 8, 2, 3); rect(x, '#2a2a34', 15, 8, 2, 2); });
+    icon('durum', 22, 12, (x) => {   // vergeelde dürüm: opgerold, geel van ouderdom, met schimmelvlekjes en slierten sla
+      rect(x, '#d8c262', 2, 4, 15, 5); rect(x, '#ecdc8a', 2, 4, 15, 1); rect(x, '#b49c3c', 2, 8, 15, 1); rect(x, '#a88a3c', 5, 5, 2, 2); rect(x, '#a88a3c', 11, 6, 3, 2); rect(x, '#6a8a3a', 8, 5, 1, 1); rect(x, '#6a8a3a', 13, 4, 1, 1);
+      rect(x, '#cfd2d8', 1, 4, 2, 5); rect(x, '#9a9ea8', 1, 8, 2, 1); rect(x, '#7a8a4a', 17, 3, 3, 3); rect(x, '#5a3a2a', 17, 6, 3, 2); rect(x, '#b0607a', 19, 5, 2, 1); rect(x, '#9aaa5a', 18, 2, 2, 1);
+    });
     icon('bat', 18, 12, (x) => { rect(x, '#d8b070', 1, 5, 14, 3); rect(x, '#e8c888', 1, 5, 14, 1); rect(x, '#b08840', 13, 4, 4, 5); rect(x, '#333', 0, 5, 2, 3); });
   })();
 

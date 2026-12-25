@@ -118,6 +118,9 @@
     if (S.mission && cur() && cur().t === 'collect') { S.mission.n++; toast('Hoed ' + S.mission.n + '/' + cur().n, 1200); }
   };
   MS.onEnterCar = function () {};
+  /* garagebox-stap: mag de missie-auto erin? en melden dat hij erin staat */
+  MS.wantsGarage = function (c) { const st = cur(); return !!(S.mission && st && st.t === 'garage' && S.mission.car === c && stepCity(st) === S.city); };
+  MS.onGarage = function (c) { if (MS.wantsGarage(c)) { S.mission.garaged = true; c.mission = false; return true; } return false; };
   MS.onCarLost = function (c) {
     if (!S.mission) return;
     if (S.mission.tow && c === S.mission.tow) return MS.fail('De kapotte camper is totaal vernield!');
@@ -157,6 +160,7 @@
         if (S.p.car === ms.car && ms.car) next();
         break;
       case 'collect': if (ms.n >= st.n) next(); break;
+      case 'garage': if (ms.garaged) next(); break;   // zet de missie-auto in je garagebox (zie GT.missions.onGarage)
       case 'tow': { const pc = S.p.car; if (ms.tow && pc && pc.tow && pc.tow.car === ms.tow) next(); break; }
       case 'towdrop': {
         const o = poiPos(st.at), t = ms.tow;
@@ -186,6 +190,7 @@
     if (st.t === 'collect') t += ' (' + ms.n + '/' + st.n + ')';
     if (st.t === 'goto' && st.needCar && !(S.p.car && (!ms.car || S.p.car === ms.car))) t = ms.car ? 'Stap terug in de missie-auto' : 'Stap in een auto en ' + t.toLowerCase();
     if (st.t === 'ram' && !S.p.car) t += ' - pak een auto!';
+    if (st.t === 'garage' && !(S.p.car && S.p.car === ms.car)) t = 'Stap terug in de gestolen auto en zet hem in je garagebox';
     if (st.t === 'tow' && !(S.p.car && S.p.car.type === 'tractor')) t = 'Stap in de tractor en ' + t.charAt(0).toLowerCase() + t.slice(1);
     if (st.t === 'towdrop') {
       const o = S.M.pois[st.at], t2 = ms.tow;
@@ -203,6 +208,7 @@
     }
     const st = cur(); if (!st || stepCity(st) !== S.city) return null;
     if (st.t === 'goto') { const o = poiPos(st.at); return { x: o.x, y: o.y, kind: 'goto' }; }
+    if (st.t === 'garage') { if (ms.car && S.p.car !== ms.car && !ms.car.rm) return { x: ms.car.x, y: ms.car.y, kind: 'car' }; const o = poiPos(st.at); return { x: o.x, y: o.y, kind: 'goto' }; }
     if (st.t === 'tow' && ms.tow) return { x: ms.tow.x, y: ms.tow.y, kind: 'car' };
     if (st.t === 'towdrop') { const t2 = ms.tow, o = poiPos(st.at); if (t2 && !t2.towBy) return { x: t2.x, y: t2.y, kind: 'car' }; return { x: o.x, y: o.y, kind: 'goto' }; }
     if ((st.t === 'ram' || st.t === 'getcar') && ms.car && !(S.p.car === ms.car)) return { x: ms.car.x, y: ms.car.y, kind: 'car' };

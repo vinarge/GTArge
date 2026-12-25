@@ -238,7 +238,12 @@
         for (let r = 0; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
           const tx = at[0] + dx, ty = at[1] + dy;
-          if (signOK(tx, ty)) { M.statics.push({ k: 'p', x: tx * T + 8, y: ty * T + 15, spr: S.signSprite(items, kind), kind, items }); solid[I(tx, ty)] = 1; return true; }
+          if (signOK(tx, ty)) {
+            // plaatsnaamborden hangen met één paal op het trottoir en steken uit boven de weg: sx = kant van de dichtstbijzijnde weg (-1/1, 0 = geen)
+            let sx = 0;
+            if (kind === 'townsign') for (let q = 1; q <= 8 && !sx; q++) { if (tx + q < w && tiles[I(tx + q, ty)] === TL.ROAD) sx = 1; else if (tx - q >= 0 && tiles[I(tx - q, ty)] === TL.ROAD) sx = -1; }
+            M.statics.push({ k: 'p', x: tx * T + 8, y: ty * T + 15, spr: S.signSprite(items, kind), kind, items, sx }); solid[I(tx, ty)] = 1; return true;
+          }
         }
         return false;
       };

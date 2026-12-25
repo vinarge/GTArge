@@ -443,11 +443,16 @@
           signGeo.quad([x - 18, y0, cz2], [x + 18, y0, cz2], [x + 18, y0 + 13, cz2], [x - 18, y0 + 13, cz2], [1, 1, 1], [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]);
         } break;
         case 'dirsign': case 'townsign': {
-          const town = kd === 'townsign', n = s.items.length, bh = town ? 13 : 13.5, top = (town ? 16 : 20) + n * bh, k = town ? 1.15 : 0.95;
+          const town = kd === 'townsign', n = s.items.length, bh = town ? 13 : 13.5, top = (town ? 31 : 20) + n * bh, k = town ? 1.15 : 0.95, sx = town ? (s.sx || 0) : 0;
           s.items.forEach((it, i) => {
-            const r = signs.addX(it.t, town ? 'town' : 'dir', it.a), uv = signs.uv(r), ww = r.uw * k, hh = r.uh * k, y0 = e + top - (i + 1) * bh, a = 14 * Math.PI / 180, dz = Math.sin(a) * hh, dy = Math.cos(a) * hh, zf = z + 1.4, x0 = x - ww / 2, x1 = x + ww / 2;
+            const r = signs.addX(it.t, town ? 'town' : 'dir', it.a), uv = signs.uv(r), ww = r.uw * k, hh = r.uh * k, y0 = e + top - (i + 1) * bh, a = 14 * Math.PI / 180, dz = Math.sin(a) * hh, dy = Math.cos(a) * hh, zf = z + 1.4;
+            const bx = x + sx * (ww / 2 - 4), x0 = bx - ww / 2, x1 = bx + ww / 2;   // plaatsnaambord: hangt hoog en steekt uit over de weg, één paal op het trottoir
             signGeo.quad([x0, y0, zf], [x1, y0, zf], [x1, y0 + dy, zf - dz], [x0, y0 + dy, zf - dz], [1, 1, 1], [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]);
-            if (town) { B(-ww / 2 + 2, 0, -0.6, -ww / 2 + 3.6, y0 - e + 1, 0.6, '#6a6f78', { sh: 0.8 }); B(ww / 2 - 3.6, 0, -0.6, ww / 2 - 2, y0 - e + 1, 0.6, '#6a6f78', { sh: 0.8 }); }
+            if (town) {
+              const a0 = Math.min(0, bx - x) - 1, a1 = Math.max(0, bx - x) + 1;
+              B(a0, y0 - e + 1.2, -0.5, a1, y0 - e + 2.8, 1.0, '#6a6f78', { sh: 0.8 }); B(a0, y0 - e + dy - 3.2, -0.5, a1, y0 - e + dy - 1.6, 1.0, '#6a6f78', { sh: 0.8 });
+              B(-1, 0, -1, 1, y0 - e + dy + 1.6, 1, '#6a6f78', { sh: 0.8 }); B(-1.6, 0, -1.6, 1.6, 2.4, 1.6, '#555a62', { sh: 0.8 });
+            }
           });
           if (!town) B(-0.8, 0, -0.8, 0.8, top - 1, 0.8, '#6a6f78', { sh: 0.8 });
         } break;

@@ -156,7 +156,7 @@
     for (let i = 0; i < 16; i++) base(i);
     // De ogen zijn echte (witte) bolletjes in het model zelf; hier staan mond, snor, baard, bril-poten en dergelijke.
     const EY = '#1a1822', MO = '#7a2c2c', DK = '#4a1414';
-    const smile = (i) => { dot(i, 3, 10, 6, 1, MO); dot(i, 2, 9, 1, 1, MO); dot(i, 9, 9, 1, 1, MO); };
+    const smile = (i) => { };   // gewone monden zijn nu 3D lippen in het model (r3d_dyn.js); alleen de boze (open) en bange monden staan nog in de textuur
     const shout = (i) => { dot(i, 3, 9, 6, 3, DK); dot(i, 4, 9, 4, 1, '#ffffff'); dot(i, 2, 8, 1, 1, MO); dot(i, 9, 8, 1, 1, MO); };   // boos: open mond met tanden
     const sideTemple = (i) => { dot(i, 0, 4, 1, 2, '#26262e'); dot(i, 11, 4, 1, 2, '#26262e'); };
     const beard = (i) => { dot(i, 0, 7, 12, 5, '#40302a'); dot(i, 0, 4, 1, 3, '#40302a'); dot(i, 11, 4, 1, 3, '#40302a'); };
@@ -170,7 +170,7 @@
     // 4 = snor (de snor zelf is 3D)
     smile(4);
     // 5 = baard
-    beard(5); dot(5, 3, 9, 6, 2, '#ffffff'); dot(5, 4, 10, 4, 1, MO);
+    beard(5);
     // 6 = boos (open mond; wenkbrauwen zijn 3D)
     shout(6);
     // 7 = grill
